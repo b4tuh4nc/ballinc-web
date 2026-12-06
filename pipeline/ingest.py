@@ -197,7 +197,8 @@ def ingest_fotmob(leagues: list[str], seasons: list[str]) -> int:
                               f"({type(exc).__name__}: {exc})")
                     else:
                         print(f"  ✗ {label:24s} {type(exc).__name__}: {exc}")
-                        failures += 1
+                        if season in ARCHIVE_SEASONS:
+                            failures += 1
                     continue
 
             if df.empty:
@@ -242,7 +243,8 @@ def ingest_national(leagues: list[str]) -> int:
                           f"({type(exc).__name__}: {exc})")
                 else:
                     print(f"  ✗ {label:24s} {type(exc).__name__}: {exc}")
-                    failures += 1
+                    if not is_latest:
+                        failures += 1
                 continue
 
             if df.empty:
