@@ -138,7 +138,8 @@ def ingest_understat(leagues: list[str], seasons: list[str]) -> int:
                             print(f"  ✗ {label:24s} Understat, FotMob ve ESPN yedeği "
                                   f"başarısız ({type(exc).__name__}: {exc}; "
                                   f"{type(espn_exc).__name__}: {espn_exc})")
-                            failures += 1
+                            if season in ARCHIVE_SEASONS:
+                                failures += 1
                         else:
                             print(f"  · {label:24s} fikstür yok, yedek kaynaklar da "
                                   f"başarısız ({type(espn_exc).__name__})")
