@@ -147,7 +147,8 @@ def ingest_understat(leagues: list[str], seasons: list[str]) -> int:
                     if understat_unavailable:
                         print(f"  ✗ {label:24s} Understat erişilemiyor ve "
                               "yedek kaynaklarda fikstür yok")
-                        failures += 1
+                        if season in ARCHIVE_SEASONS:
+                            failures += 1
                     else:
                         print(f"  · {label:24s} fikstür henüz yayınlanmamış, atlandı")
                     continue
