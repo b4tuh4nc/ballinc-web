@@ -20,7 +20,7 @@ def test_understat_outage_uses_fotmob_fallback(monkeypatch, capsys):
                         lambda df, path: written.append((df, path)))
     monkeypatch.setattr(ingest, "raw_path", lambda *args: Path("fallback.parquet"))
 
-    assert ingest.ingest_understat(["EPL"], ["2025_2026"]) == 0
+    assert ingest.ingest_understat(["EPL"], ["2025_2026"]) == 1
     assert len(written) == 1
     assert written[0][0] is fallback
     assert written[0][1] == Path("fallback.parquet")
