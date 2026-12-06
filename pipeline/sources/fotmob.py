@@ -11,6 +11,7 @@ olduğu gibi, isim eşleştirme koduna gerek yok.
 
 from __future__ import annotations
 
+import json
 import re
 import time
 from typing import Any
@@ -38,6 +39,42 @@ class FotmobError(RuntimeError):
     pass
 
 
+def _get_public_league_page(params: dict) -> Any:
+    league_id = str(params.get("id", ""))
+    season = params.get("season")
+    if not league_id.isdigit() or not season:
+        raise FotmobError("FotMob herkese açık lig sayfası için lig/sezon parametresi eksik")
+
+    url = f"https://www.fotmob.com/leagues/{league_id}/overview"
+    try:
+        response = requests.get(
+            url,
+            params={"season": season},
+            headers={**HEADERS, "Accept": "text/html,application/xhtml+xml"},
+            timeout=30,
+        )
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        raise FotmobError(f"herkese açık lig sayfası alınamadı ({exc})") from exc
+
+    match = re.search(
+        r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>',
+        response.text,
+        re.DOTALL,
+    )
+    if not match:
+        raise FotmobError("herkese açık lig sayfasında maç verisi bulunamadı")
+
+    try:
+        payload = json.loads(match.group(1))
+        page_data = payload["props"]["pageProps"]
+    except (json.JSONDecodeError, KeyError, TypeError) as exc:
+        raise FotmobError("herkese açık lig sayfasındaki maç verisi okunamadı") from exc
+    if not isinstance(page_data, dict) or not isinstance(page_data.get("fixtures"), dict):
+        raise FotmobError("herkese açık lig sayfasında fikstür verisi eksik")
+    return page_data
+
+
 def _season_param(season: str) -> str:
     """'2026_2027' -> '2026/2027'"""
     return season.replace("_", "/")
@@ -51,6 +88,15 @@ def _get(url: str, params: dict, retries: int = 3, backoff: float = 2.0) -> Any:
             if response.status_code == 200:
                 return response.json()
             last = f"HTTP {response.status_code}"
+            if response.status_code in (401, 403):
+                rejected = response.headers.get("x-mas-rejected")
+                if rejected:
+                    last += f" (x-mas-rejected: {rejected})"
+                try:
+                    return _get_public_league_page(params)
+                except FotmobError as exc:
+                    last += f"; herkese açık sayfa yedeği başarısız ({exc})"
+                break
         except (requests.RequestException, ValueError) as exc:
             last = f"{type(exc).__name__}: {exc}"
         if attempt < retries - 1:

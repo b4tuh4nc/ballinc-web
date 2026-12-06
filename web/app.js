@@ -3109,6 +3109,7 @@ const LIVE_ACTIVE = 25_000;   // canlı maç varken daha sık bak
 let liveTimer = null;
 let liveInterval = 0;
 let liveData = new Map();
+let liveFetchFailed = false;
 
 /* Puan durumu ve sonuçlar sekmelerinde ekranda canlı maç satırı yok; o
    yüzden hangi günlerin çekilmesi gerektiğini görünüm ayrıca bildiriyor.
@@ -3306,26 +3307,7 @@ async function paintGoals() {
 /** Maçı canlı veriyle eşleştiren anahtar. İsimle değil kimlikle eşleşiyor. */
 function liveKey(match) {
   const h = match.home?.fm, a = match.away?.fm;
-  if (h && a) {
-    const nameKey = nameLiveKey(match.home?.name, match.away?.name);
-    if (nameKey) return nameKey;
-    return `${h}|${a}`;
-  }
-  return nameLiveKey(match.home?.name, match.away?.name);
-}
-
-function normalizeLiveName(value) {
-  return String(value ?? "")
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9]/gi, "")
-    .toLowerCase();
-}
-
-function nameLiveKey(home, away) {
-  const h = normalizeLiveName(home), a = normalizeLiveName(away);
-  return h && a ? `name:${h}|${a}` : null;
+  return h && a ? `${h}|${a}` : null;
 }
 
 /** FotMob maçları UTC gününe göre grupluyor; kick-off zaten UTC. */
@@ -3353,23 +3335,30 @@ async function fetchLive() {
   const liveUrl = goalProxy
     ? `${goalProxy}?date=`
     : LIVE_URL;
+  const failures = [];
   const payloads = await Promise.all(liveDays().map(async (day) => {
     if (goalProxy) {
       try {
         const proxyResponse = await fetch(liveUrl + day, { cache: "no-store" });
         if (proxyResponse.ok) return await proxyResponse.json();
+        const detail = (await proxyResponse.text()).trim().slice(0, 120);
+        failures.push(`Worker ${proxyResponse.status}${detail ? `: ${detail}` : ""}`);
       } catch {
-        // Proxy geçici olarak erişilemezse doğrudan liste kaynağına düş.
+        failures.push("Worker bağlantı hatası");
       }
     }
     try {
       const response = await fetch(LIVE_URL + day, { cache: "no-store" });
-      return response.ok ? await response.json() : null;
+      if (response.ok) return await response.json();
+      failures.push(`FotMob ${response.status}`);
     } catch {
-      return null;
+      failures.push("FotMob bağlantı hatası");
     }
+    return null;
   }));
-  if (payloads.every((p) => !p)) throw new Error("canlı veri alınamadı");
+  if (payloads.every((p) => !p)) {
+    throw new Error(`canlı veri alınamadı: ${[...new Set(failures)].join("; ")}`);
+  }
 
   const map = new Map();
   for (const payload of payloads.filter(Boolean)) {
@@ -3378,7 +3367,7 @@ async function fetchLive() {
       const status = match.status ?? {};
       if (!status.started) continue;
       const state = {
-        matchId: match.source === "espn" ? null : match.id,
+        matchId: match.id,
         home: match.home?.score,
         away: match.away?.score,
         // Bildirim metni icin: sayfada olmayan bir mac icin de ad gerekiyor.
@@ -3396,8 +3385,6 @@ async function fetchLive() {
       if (match.home?.id && match.away?.id) {
         map.set(`${match.home.id}|${match.away.id}`, state);
       }
-      const names = nameLiveKey(match.home?.name, match.away?.name);
-      if (names) map.set(names, state);
     }
   }
   }
@@ -3460,6 +3447,7 @@ async function refreshLive() {
   if (document.hidden) return;
   try {
     await fetchLive();
+    liveFetchFailed = false;
     const events = detectEvents();
     applyLive();
     events.filter((e) => FLASH_TEXT[e.kind]).forEach((e) => flashEvent(e.key, e));
@@ -3483,8 +3471,9 @@ async function refreshLive() {
       if (affected) route();
     }
     lastFinishedSig = sig;
-  } catch {
-    /* canlı veri isteğe bağlı; sessizce geç */
+  } catch (error) {
+    if (!liveFetchFailed) console.warn("Canlı veri alınamadı:", error);
+    liveFetchFailed = true;
   }
 }
 
