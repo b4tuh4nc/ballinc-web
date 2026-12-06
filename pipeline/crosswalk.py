@@ -156,7 +156,16 @@ def build(verbose: bool = True, strict: bool = True) -> tuple[dict, list[str]]:
                 understat_teams[row.home_id] = row.home_team
                 understat_teams[row.away_id] = row.away_team
 
-            matches = fotmob.fetch_matches(league, season)
+            missing = set(understat_teams) - set(crosswalk)
+            if not missing:
+                continue
+
+            try:
+                matches = fotmob.fetch_matches(league, season)
+            except fotmob.FotmobError as exc:
+                if verbose:
+                    print(f"  ! {league:24s} FotMob eşlemesi atlandı ({exc})")
+                continue
             if not matches:
                 continue
             fotmob_teams, _ = fotmob.teams_and_rounds(matches)
