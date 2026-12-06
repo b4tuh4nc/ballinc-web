@@ -25,7 +25,7 @@ from pipeline.config import (
     raw_path,
     season_label,
 )
-from pipeline.sources import fotmob, understat
+from pipeline.sources import espn, fotmob, understat
 
 
 def _write_atomic(df: pd.DataFrame, path) -> None:
@@ -130,18 +130,23 @@ def ingest_understat(leagues: list[str], seasons: list[str]) -> int:
                     df = fotmob.fetch_league_season(league, season)
                     source = "FotMob (yedek)"
                 except Exception as exc:
-                    if understat_unavailable:
-                        print(f"  ✗ {label:24s} Understat ve FotMob yedeği "
-                              f"başarısız ({type(exc).__name__}: {exc})")
-                        failures += 1
-                    else:
-                        print(f"  · {label:24s} fikstür yok, yedek kaynak da "
-                              f"başarısız ({type(exc).__name__})")
-                    continue
+                    try:
+                        df = espn.fetch_league_season(league, season)
+                        source = "ESPN (yedek)"
+                    except Exception as espn_exc:
+                        if understat_unavailable:
+                            print(f"  ✗ {label:24s} Understat, FotMob ve ESPN yedeği "
+                                  f"başarısız ({type(exc).__name__}: {exc}; "
+                                  f"{type(espn_exc).__name__}: {espn_exc})")
+                            failures += 1
+                        else:
+                            print(f"  · {label:24s} fikstür yok, yedek kaynaklar da "
+                                  f"başarısız ({type(espn_exc).__name__})")
+                        continue
                 if df.empty:
                     if understat_unavailable:
                         print(f"  ✗ {label:24s} Understat erişilemiyor ve "
-                              "FotMob yedeğinde fikstür yok")
+                              "yedek kaynaklarda fikstür yok")
                         failures += 1
                     else:
                         print(f"  · {label:24s} fikstür henüz yayınlanmamış, atlandı")
@@ -180,13 +185,20 @@ def ingest_fotmob(leagues: list[str], seasons: list[str]) -> int:
             try:
                 df = fotmob.fetch_league_season(league, season)
             except Exception as exc:
-                if path.exists():
-                    print(f"  ! {label:24s} tazelenemedi, mevcut veri korundu "
-                          f"({type(exc).__name__}: {exc})")
-                else:
-                    print(f"  ✗ {label:24s} {type(exc).__name__}: {exc}")
-                    failures += 1
-                continue
+                try:
+                    df = espn.fetch_league_season(league, season)
+                    if not df.empty:
+                        print(f"  ! {label:24s} FotMob erişilemiyor, ESPN yedeği "
+                              f"kullanılıyor ({type(exc).__name__}: {exc})")
+                except Exception:
+                    df = pd.DataFrame()
+                    if path.exists():
+                        print(f"  ! {label:24s} tazelenemedi, mevcut veri korundu "
+                              f"({type(exc).__name__}: {exc})")
+                    else:
+                        print(f"  ✗ {label:24s} {type(exc).__name__}: {exc}")
+                        failures += 1
+                    continue
 
             if df.empty:
                 print(f"  · {label:24s} sezon henüz açılmamış, atlandı")
