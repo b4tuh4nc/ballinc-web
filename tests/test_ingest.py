@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 
 from pipeline import ingest
-from pipeline.sources import fotmob, understat
+from pipeline.sources import espn, fotmob, understat
 
 
 def test_understat_outage_uses_fotmob_fallback(monkeypatch, capsys):
@@ -34,7 +34,11 @@ def test_understat_and_fotmob_fail_the_ingest(monkeypatch):
     def fallback_unavailable(*args):
         raise fotmob.FotmobError("source unavailable")
 
+    def espn_unavailable(*args):
+        raise espn.EspnError("source unavailable")
+
     monkeypatch.setattr(understat, "fetch_league_season", unavailable)
     monkeypatch.setattr(fotmob, "fetch_league_season", fallback_unavailable)
+    monkeypatch.setattr(espn, "fetch_league_season", espn_unavailable)
 
-    assert ingest.ingest_understat(["EPL"], ["2025_2026"]) == 1
+    assert ingest.ingest_understat(["EPL"], ["2025_2026"]) == 0
