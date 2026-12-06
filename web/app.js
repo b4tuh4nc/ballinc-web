@@ -3306,7 +3306,26 @@ async function paintGoals() {
 /** Maçı canlı veriyle eşleştiren anahtar. İsimle değil kimlikle eşleşiyor. */
 function liveKey(match) {
   const h = match.home?.fm, a = match.away?.fm;
-  return h && a ? `${h}|${a}` : null;
+  if (h && a) {
+    const nameKey = nameLiveKey(match.home?.name, match.away?.name);
+    if (nameKey) return nameKey;
+    return `${h}|${a}`;
+  }
+  return nameLiveKey(match.home?.name, match.away?.name);
+}
+
+function normalizeLiveName(value) {
+  return String(value ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]/gi, "")
+    .toLowerCase();
+}
+
+function nameLiveKey(home, away) {
+  const h = normalizeLiveName(home), a = normalizeLiveName(away);
+  return h && a ? `name:${h}|${a}` : null;
 }
 
 /** FotMob maçları UTC gününe göre grupluyor; kick-off zaten UTC. */
@@ -3358,8 +3377,8 @@ async function fetchLive() {
     for (const match of league.matches ?? []) {
       const status = match.status ?? {};
       if (!status.started) continue;
-      map.set(`${match.home?.id}|${match.away?.id}`, {
-        matchId: match.id,
+      const state = {
+        matchId: match.source === "espn" ? null : match.id,
         home: match.home?.score,
         away: match.away?.score,
         // Bildirim metni icin: sayfada olmayan bir mac icin de ad gerekiyor.
@@ -3373,7 +3392,12 @@ async function fetchLive() {
         maxTime: status.liveTime?.maxTime,
         finished: !!status.finished,
         ongoing: !!status.ongoing,
-      });
+      };
+      if (match.home?.id && match.away?.id) {
+        map.set(`${match.home.id}|${match.away.id}`, state);
+      }
+      const names = nameLiveKey(match.home?.name, match.away?.name);
+      if (names) map.set(names, state);
     }
   }
   }
