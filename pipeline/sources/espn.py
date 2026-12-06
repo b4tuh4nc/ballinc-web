@@ -23,6 +23,17 @@ LEAGUE_SLUGS = {
     "Bundesliga": "ger.1",
     "Ligue_1": "fra.1",
     "TSL": "tur.1",
+    "NED": "ned.1",
+    "POR": "por.1",
+    "BEL": "bel.1",
+    "SCO": "sco.1",
+    "GRE": "gre.1",
+    "CZE": "cze.1",
+    "DEN": "den.1",
+    "AUT": "aut.1",
+    "SUI": "sui.1",
+    "POL": "pol.1",
+    "CRO": "cro.1",
 }
 
 
