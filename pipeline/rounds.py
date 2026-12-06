@@ -30,7 +30,11 @@ def fill_rounds(league: str, season: str, mapping: dict) -> tuple[int, int]:
     if df.empty:
         return 0, 0
 
-    matches = fotmob.fetch_matches(league, season)
+    try:
+        matches = fotmob.fetch_matches(league, season)
+    except fotmob.FotmobError as exc:
+        print(f"  ! {league:12s} Haftalar tazelenemedi ({exc})")
+        return 0, len(df)
     if not matches:
         return 0, len(df)
     _, rounds = fotmob.teams_and_rounds(matches)
