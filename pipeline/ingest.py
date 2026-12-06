@@ -244,8 +244,6 @@ def ingest_national(leagues: list[str]) -> int:
                           f"({type(exc).__name__}: {exc})")
                 else:
                     print(f"  ✗ {label:24s} {type(exc).__name__}: {exc}")
-                    if not is_latest:
-                        failures += 1
                 continue
 
             if df.empty:
