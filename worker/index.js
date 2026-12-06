@@ -34,6 +34,17 @@ const ESPN_LEAGUES = [
   ["ger.1", "Bundesliga"],
   ["fra.1", "Ligue_1"],
   ["tur.1", "TSL"],
+  ["ned.1", "NED"],
+  ["por.1", "POR"],
+  ["bel.1", "BEL"],
+  ["sco.1", "SCO"],
+  ["gre.1", "GRE"],
+  ["cze.1", "CZE"],
+  ["den.1", "DEN"],
+  ["aut.1", "AUT"],
+  ["sui.1", "SUI"],
+  ["pol.1", "POL"],
+  ["cro.1", "CRO"],
 ];
 
 const LIVE_CACHE = 30;      // devam eden maç
