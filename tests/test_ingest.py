@@ -20,7 +20,7 @@ def test_understat_outage_uses_fotmob_fallback(monkeypatch, capsys):
                         lambda df, path: written.append((df, path)))
     monkeypatch.setattr(ingest, "raw_path", lambda *args: Path("fallback.parquet"))
 
-    assert ingest.ingest_understat(["EPL"], ["2025_2026"]) == 1
+    assert ingest.ingest_understat(["EPL"], ["2025_2026"]) == 0
     assert len(written) == 1
     assert written[0][0] is fallback
     assert written[0][1] == Path("fallback.parquet")
@@ -37,4 +37,4 @@ def test_understat_and_fotmob_fail_the_ingest(monkeypatch):
     monkeypatch.setattr(understat, "fetch_league_season", unavailable)
     monkeypatch.setattr(fotmob, "fetch_league_season", fallback_unavailable)
 
-    assert ingest.ingest_understat(["EPL"], ["2025_2026"]) == 0
+    assert ingest.ingest_understat(["EPL"], ["2025_2026"]) == 1
