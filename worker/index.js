@@ -25,6 +25,16 @@ const ALLOWED_ORIGINS = new Set([
 
 const DETAILS = "https://www.fotmob.com/api/data/matchDetails?matchId=";
 const BY_DATE = "https://www.fotmob.com/api/data/matches?date=";
+const ESPN_DATE = "https://site.api.espn.com/apis/site/v2/sports/soccer";
+
+const ESPN_LEAGUES = [
+  ["eng.1", "EPL"],
+  ["esp.1", "La_Liga"],
+  ["ita.1", "Serie_A"],
+  ["ger.1", "Bundesliga"],
+  ["fra.1", "Ligue_1"],
+  ["tur.1", "TSL"],
+];
 
 const LIVE_CACHE = 30;      // devam eden maç
 const DONE_CACHE = 21600;   // bitmiş maç
@@ -83,6 +93,53 @@ function corsHeaders(origin) {
 
 function upstream(url) {
   return fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" } });
+}
+
+async function fetchEspnDate(date) {
+  const matches = [];
+  await Promise.all(ESPN_LEAGUES.map(async ([slug, league]) => {
+    try {
+      const response = await upstream(`${ESPN_DATE}/${slug}/scoreboard?dates=${date}&limit=1000`);
+      if (!response.ok) return;
+      const payload = await response.json();
+      for (const event of payload.events ?? []) {
+        const competition = (event.competitions ?? [])[0] ?? {};
+        const competitors = competition.competitors ?? [];
+        const home = competitors.find((item) => item.homeAway === "home");
+        const away = competitors.find((item) => item.homeAway === "away");
+        if (!home || !away) continue;
+        const statusType = event.status?.type ?? {};
+        const completed = !!statusType.completed
+          || statusType.name === "STATUS_FULL_TIME";
+        const ongoing = statusType.state === "in"
+          || statusType.name === "STATUS_IN_PROGRESS";
+        matches.push({
+          id: String(event.id),
+          source: "espn",
+          league,
+          status: {
+            started: completed || ongoing,
+            finished: completed,
+            ongoing,
+          },
+          home: {
+            id: String(home.team?.id ?? ""),
+            name: home.team?.displayName ?? home.team?.name ?? "",
+            score: home.score == null ? null : Number(home.score),
+          },
+          away: {
+            id: String(away.team?.id ?? ""),
+            name: away.team?.displayName ?? away.team?.name ?? "",
+            score: away.score == null ? null : Number(away.score),
+          },
+        });
+      }
+    } catch {
+      // Bir lig erişilemiyorsa diğer liglerin gün listesi eksik olmasın.
+    }
+  }));
+  if (!matches.length) return null;
+  return { leagues: [{ matches }] };
 }
 
 /** Bitmiş maçlarda FotMob maç kimliği elimizde olmuyor: site yalnızca takım
@@ -327,10 +384,16 @@ export default {
         });
       }
       const response = await upstream(BY_DATE + date);
-      if (!response.ok) {
-        return new Response(`kaynak hatası: ${response.status}`, { status: 502, headers: cors });
+      let body;
+      if (response.ok) {
+        body = await response.text();
+      } else {
+        const fallback = await fetchEspnDate(date);
+        if (!fallback) {
+          return new Response(`kaynak hatası: ${response.status}`, { status: 502, headers: cors });
+        }
+        body = JSON.stringify(fallback);
       }
-      const body = await response.text();
       memorySet(key, body, LIVE_CACHE);
       return new Response(body, {
         headers: { "Content-Type": "application/json; charset=utf-8", ...cors },
