@@ -25,6 +25,7 @@ const ALLOWED_ORIGINS = new Set([
 
 const DETAILS = "https://www.fotmob.com/api/data/matchDetails?matchId=";
 const BY_DATE = "https://www.fotmob.com/api/data/matches?date=";
+const PUBLIC_LEAGUES = [47, 87, 55, 54, 53, 71, 42, 73, 10216, 57, 61, 40, 64, 135, 122, 46, 38, 69, 196, 252];
 
 const LIVE_CACHE = 30;      // devam eden maç
 const DONE_CACHE = 21600;   // bitmiş maç
@@ -83,6 +84,48 @@ function corsHeaders(origin) {
 
 function upstream(url) {
   return fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" } });
+}
+
+export function buildLivePayload(date, leagueMatches) {
+  return {
+    leagues: leagueMatches.map(({ leagueId, matches }) => ({
+      id: leagueId,
+      matches,
+    })),
+  };
+}
+
+async function fetchPublicLive(date) {
+  const season = `${date.slice(0, 4)}/${Number(date.slice(0, 4)) + 1}`;
+  const out = [];
+  await Promise.all(PUBLIC_LEAGUES.map(async (leagueId) => {
+    const url = `https://www.fotmob.com/leagues/${leagueId}/overview?season=${encodeURIComponent(season)}`;
+    try {
+      const response = await fetch(url, {
+        headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml" },
+      });
+      if (!response.ok) return;
+      const html = await response.text();
+      const match = html.match(/<script id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/s);
+      if (!match) return;
+      const payload = JSON.parse(match[1]);
+      const fixtures = payload?.props?.pageProps?.fixtures?.allMatches ?? [];
+      const matches = fixtures.filter((item) =>
+        String(item?.status?.utcTime ?? "").startsWith(
+          `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`
+        )
+      ).map((item) => ({
+        id: item.id,
+        home: item.home,
+        away: item.away,
+        status: item.status,
+      }));
+      if (matches.length) out.push({ leagueId, matches });
+    } catch {
+      // Tek ligdeki erişim sorunu bütün canlı akışı öldürmesin.
+    }
+  }));
+  return buildLivePayload(date, out);
 }
 
 /** Bitmiş maçlarda FotMob maç kimliği elimizde olmuyor: site yalnızca takım
@@ -331,12 +374,17 @@ export default {
       if (response.ok) {
         body = await response.text();
       } else {
-        const rejected = response.headers.get("x-mas-rejected");
-        const reason = rejected ? ` (${rejected})` : "";
-        return new Response(`FotMob kaynak hatası: ${response.status}${reason}`, {
-          status: 502,
-          headers: cors,
-        });
+        const publicPayload = await fetchPublicLive(date);
+        const hasMatches = publicPayload.leagues.some((league) => league.matches.length);
+        if (!hasMatches) {
+          const rejected = response.headers.get("x-mas-rejected");
+          const reason = rejected ? ` (${rejected})` : "";
+          return new Response(`FotMob kaynak hatası: ${response.status}${reason}`, {
+            status: 502,
+            headers: cors,
+          });
+        }
+        body = JSON.stringify(publicPayload);
       }
       memorySet(key, body, LIVE_CACHE);
       return new Response(body, {
