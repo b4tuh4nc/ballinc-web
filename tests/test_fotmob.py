@@ -5,11 +5,7 @@ from pipeline.sources import fotmob
 
 def test_unauthorized_response_uses_public_page_from_same_source(monkeypatch):
     calls = []
-    page_data = {
-        "allAvailableSeasons": ["2026/2027"],
-        "details": {"selectedSeason": "2026/2027"},
-        "fixtures": {"allMatches": [{"id": "123"}]},
-    }
+    page_data = {"fixtures": {"allMatches": [{"id": "123"}]}}
 
     class Response:
         def __init__(self, status_code, text="", headers=None):
@@ -42,6 +38,8 @@ def test_unauthorized_response_uses_public_page_from_same_source(monkeypatch):
     )
 
     assert result["fixtures"]["allMatches"] == [{"id": "123"}]
+    assert result["allAvailableSeasons"] == ["2026/2027"]
+    assert result["details"]["selectedSeason"] == "2026/2027"
     assert len(calls) == 2
     assert calls[1][0][0] == "https://www.fotmob.com/leagues/47/overview"
     assert calls[1][1]["params"] == {"season": "2026/2027"}

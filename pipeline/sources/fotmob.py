@@ -72,7 +72,12 @@ def _get_public_league_page(params: dict) -> Any:
         raise FotmobError("herkese açık lig sayfasındaki maç verisi okunamadı") from exc
     if not isinstance(page_data, dict) or not isinstance(page_data.get("fixtures"), dict):
         raise FotmobError("herkese açık lig sayfasında fikstür verisi eksik")
-    return page_data
+    fixtures = page_data["fixtures"]
+    return {
+        "allAvailableSeasons": [season],
+        "fixtures": fixtures,
+        "details": {"selectedSeason": season},
+    }
 
 
 def _season_param(season: str) -> str:
