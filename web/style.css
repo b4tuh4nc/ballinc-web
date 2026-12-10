@@ -82,12 +82,171 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+html.boot-loading,
+html.boot-loading body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 a { color: var(--accent); }
 img { max-width: 100%; }
 
 .wrap { width: min(940px, 100% - 1.75rem); margin-inline: auto; }
 .muted { color: var(--text-muted); }
-.loading { padding: 3rem 0; text-align: center; color: var(--text-muted); }
+.svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.loading {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  min-height: 220px;
+  padding: 3rem 0;
+  color: var(--text-muted);
+}
+.loading-cradle {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 184px;
+  height: 82px;
+  padding-inline: 8px;
+}
+.loading-rail {
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  right: 8px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.loading-pendulum {
+  position: relative;
+  z-index: 1;
+  width: 32px;
+  height: 76px;
+  flex: 0 0 32px;
+  transform-origin: 50% 0;
+}
+.loading-cord {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 2px;
+  height: 43px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 48%, var(--border));
+  transform: translateX(-50%);
+}
+.loading-ball {
+  position: absolute;
+  top: 47px;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--accent) 22%, transparent);
+  transform: translateX(-50%);
+}
+.loading-ball svg { display: block; width: 100%; height: 100%; }
+.swing-left { animation: cradle-left 1.2s linear infinite; }
+.swing-right { animation: cradle-right 1.2s linear infinite; }
+.loading-label { font-size: .82rem; font-weight: 600; }
+.boot-loader {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 2rem;
+  background: var(--bg);
+  color: var(--text-muted);
+  opacity: 1;
+  transition: opacity .25s ease, visibility .25s ease;
+}
+.boot-loader.is-done {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.boot-loader[hidden] { display: none; }
+.boot-progress {
+  width: min(260px, 70vw);
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+.boot-progress > span {
+  display: block;
+  width: 5%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width .3s ease;
+}
+.boot-progress-text {
+  color: var(--accent);
+  font-size: .78rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+@keyframes cradle-left {
+  0% { transform: rotate(32deg); }
+  6.25% { transform: rotate(29.6deg); }
+  12.5% { transform: rotate(22.6deg); }
+  18.75% { transform: rotate(12.2deg); }
+  25% { transform: rotate(0); }
+  75% { transform: rotate(0); }
+  81.25% { transform: rotate(12.2deg); }
+  87.5% { transform: rotate(22.6deg); }
+  93.75% { transform: rotate(29.6deg); }
+  100% { transform: rotate(32deg); }
+}
+@keyframes cradle-right {
+  0% { transform: rotate(0); }
+  25% { transform: rotate(0); }
+  31.25% { transform: rotate(-12.2deg); }
+  37.5% { transform: rotate(-22.6deg); }
+  43.75% { transform: rotate(-29.6deg); }
+  50% { transform: rotate(-32deg); }
+  56.25% { transform: rotate(-29.6deg); }
+  62.5% { transform: rotate(-22.6deg); }
+  68.75% { transform: rotate(-12.2deg); }
+  75% { transform: rotate(0); }
+  100% { transform: rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swing-left { animation: cradle-left-reduced 1.4s linear infinite; }
+  .swing-right { animation: cradle-right-reduced 1.4s linear infinite; }
+  .boot-loader, .boot-progress > span { transition: none; }
+}
+@keyframes cradle-left-reduced {
+  0% { transform: rotate(20deg); }
+  6.25% { transform: rotate(18.5deg); }
+  12.5% { transform: rotate(14.1deg); }
+  18.75% { transform: rotate(7.7deg); }
+  25% { transform: rotate(0); }
+  75% { transform: rotate(0); }
+  81.25% { transform: rotate(7.7deg); }
+  87.5% { transform: rotate(14.1deg); }
+  93.75% { transform: rotate(18.5deg); }
+  100% { transform: rotate(20deg); }
+}
+@keyframes cradle-right-reduced {
+  0% { transform: rotate(0); }
+  25% { transform: rotate(0); }
+  31.25% { transform: rotate(-7.7deg); }
+  37.5% { transform: rotate(-14.1deg); }
+  43.75% { transform: rotate(-18.5deg); }
+  50% { transform: rotate(-20deg); }
+  56.25% { transform: rotate(-18.5deg); }
+  62.5% { transform: rotate(-14.1deg); }
+  68.75% { transform: rotate(-7.7deg); }
+  75% { transform: rotate(0); }
+  100% { transform: rotate(0); }
+}
 
 /* Lig logoları: koyu temada okunmayanlar için ayrı varyant var. */
 .logo-dark { display: none; }
@@ -1589,6 +1748,36 @@ body.cal-open .datestrip { z-index: 60; }
   background: var(--away); overflow: hidden;
 }
 .stat-bar i { display: block; height: 100%; background: var(--home); }
+
+.corner-card { margin-top: .8rem; }
+.corner-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .65rem;
+}
+.corner-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: .18rem;
+  min-width: 0;
+  font-size: .78rem;
+}
+.corner-grid span { color: var(--text-muted); }
+.corner-grid .corner-pred {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border);
+  padding-top: .55rem;
+}
+.corner-pred span { color: var(--accent); font-weight: 700; }
+.corner-live {
+  display: flex;
+  gap: 1rem;
+  margin-top: .55rem;
+  padding-top: .55rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: .75rem;
+}
 
 /* ─── Oynanmış maç sayfası ───────────────────────────────────────────────── */
 

@@ -62,6 +62,8 @@ DEFAULT_BUDGET = 4000
 COLUMNS = [
     "match_id", "fotmob_id",
     "home_xg", "away_xg",
+    "home_corners", "away_corners",
+    "home_ht_corners", "away_ht_corners",
     "home_value", "away_value",
     "home_age", "away_age",
     "home_coach", "away_coach",
@@ -103,6 +105,54 @@ def _xg(content: dict) -> tuple[float | None, float | None]:
             if len(pair) == 2 and pair[0] is not None and pair[1] is not None:
                 return _number(pair[0]), _number(pair[1])
     return None, None
+
+
+def _corners(content: dict) -> tuple[float | None, float | None, float | None, float | None]:
+    """FotMob dönem istatistiklerinden toplam ve ilk yarı kornerleri."""
+    periods = ((content.get("stats") or {}).get("Periods") or {})
+
+    def period_pair(period_name: str) -> tuple[float | None, float | None]:
+        period = periods.get(period_name)
+        if not isinstance(period, dict):
+            for key, value in periods.items():
+                if str(key).lower().replace(" ", "") == period_name.lower().replace(" ", ""):
+                    period = value
+                    break
+        groups = (period or {}).get("stats") or []
+        for group in groups:
+            for stat in group.get("stats", []):
+                if stat.get("key") == "corners":
+                    pair = stat.get("stats") or []
+                    if len(pair) == 2:
+                        return _number(pair[0]), _number(pair[1])
+        return None, None
+
+    first_names = ("FirstHalf", "1H", "First half", "1st half")
+    second_names = ("SecondHalf", "2H", "Second half", "2nd half")
+    total_names = ("All", "Total")
+
+    h_total, a_total = None, None
+    for name in total_names:
+        h_total, a_total = period_pair(name)
+        if h_total is not None or a_total is not None:
+            break
+
+    h_first, a_first = None, None
+    for name in first_names:
+        h_first, a_first = period_pair(name)
+        if h_first is not None or a_first is not None:
+            break
+    if h_first is None and a_first is None:
+        for name in second_names:
+            h_second, a_second = period_pair(name)
+            if h_second is not None and h_total is not None:
+                h_first = h_total - h_second
+            if a_second is not None and a_total is not None:
+                a_first = a_total - a_second
+            if h_first is not None or a_first is not None:
+                break
+
+    return h_total, a_total, h_first, a_first
 
 
 def _side(team: dict | None) -> dict:
@@ -154,6 +204,7 @@ def fetch_detail(fotmob_id: str) -> dict | None:
     # o maçı atlamakla sonuçlanır, işi durdurmakla değil.
     try:
         home_xg, away_xg = _xg(content)
+        home_corners, away_corners, home_ht_corners, away_ht_corners = _corners(content)
         lineup = content.get("lineup") or {}
         home = _side(lineup.get("homeTeam"))
         away = _side(lineup.get("awayTeam"))
@@ -162,6 +213,8 @@ def fetch_detail(fotmob_id: str) -> dict | None:
         return None
     return {
         "home_xg": home_xg, "away_xg": away_xg,
+        "home_corners": home_corners, "away_corners": away_corners,
+        "home_ht_corners": home_ht_corners, "away_ht_corners": away_ht_corners,
         "home_value": home.get("value"), "away_value": away.get("value"),
         "home_age": home.get("age"), "away_age": away.get("age"),
         "home_coach": home.get("coach"), "away_coach": away.get("coach"),
@@ -207,7 +260,21 @@ def process(league: str, season: str, budget: int) -> tuple[int, int]:
 
     cache = load_cache(league, season)
     have = set(cache["match_id"]) if not cache.empty else set()
-    todo = ours[~ours["match_id"].isin(have)]
+    corner_missing = set()
+    if not cache.empty:
+        corner_columns = ("home_corners", "away_corners",
+                          "home_ht_corners", "away_ht_corners")
+        available_columns = set(cache.columns)
+        if not set(corner_columns).issubset(available_columns):
+            # Eski önbellekte korner alanları yok: mevcut maçları yeniden çekmek gerekir.
+            corner_missing = set(cache["match_id"])
+        else:
+            corner_missing = set(cache.loc[
+                cache[list(corner_columns)].isna().all(axis=1),
+                "match_id",
+            ])
+    complete = have - corner_missing
+    todo = ours[~ours["match_id"].isin(complete)]
     if todo.empty:
         return 0, 0
     missing = list(todo["match_id"])

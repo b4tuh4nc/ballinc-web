@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr" data-theme="auto">
+<html lang="tr" data-theme="auto" class="boot-loading">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,9 +15,38 @@
 <meta property="og:url" content="https://ballinc.batuhanciftci.com/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=theme-reverted-20261112">
+<link rel="stylesheet" href="style.css?v=football-loader-20261210-11">
 </head>
 <body>
+
+<svg class="svg-defs" aria-hidden="true" focusable="false">
+  <symbol id="loading-football" viewBox="0 0 360 360">
+    <path fill="var(--accent)" d="M172 49C194 47 208 49 217 50 238 63 262 78 289 83L293 160C269 166 243 171 216 173L168 101C162 81 163 62 172 49ZM64 72C72 83 78 95 84 106 71 131 59 156 49 181L3 181C9 138 29 99 64 72ZM97 258C123 257 151 258 177 257 191 274 204 293 217 311 200 334 180 349 157 356 134 349 113 338 94 325 92 303 92 280 97 258Z"/>
+    <g fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M64 72C91 45 122 20 153 4M177 4C193 17 206 33 217 50M289 83C306 80 322 77 337 74"/>
+      <path d="M84 106C111 98 140 96 168 99 186 123 202 148 216 173 209 202 194 231 177 257 151 260 123 260 97 258 78 233 60 206 49 181 59 156 71 130 84 106Z"/>
+      <path d="M216 173C244 168 270 163 294 159 315 180 333 203 348 225M97 258C91 280 92 303 94 325M177 257C188 277 202 296 217 311M94 325C117 339 137 349 157 356M217 311C244 309 270 300 292 288M292 288C317 271 335 250 348 225"/>
+    </g>
+    <circle cx="180" cy="180" r="176" fill="none" stroke="var(--accent)" stroke-width="8"/>
+  </symbol>
+</svg>
+
+<div id="boot-loader" class="boot-loader" role="status" aria-live="polite">
+  <div class="loading-cradle" aria-hidden="true">
+    <span class="loading-rail"></span>
+    <span class="loading-pendulum swing-left"><span class="loading-cord"></span><span class="loading-ball"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#loading-football"/></svg></span></span>
+    <span class="loading-pendulum"><span class="loading-cord"></span><span class="loading-ball"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#loading-football"/></svg></span></span>
+    <span class="loading-pendulum"><span class="loading-cord"></span><span class="loading-ball"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#loading-football"/></svg></span></span>
+    <span class="loading-pendulum"><span class="loading-cord"></span><span class="loading-ball"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#loading-football"/></svg></span></span>
+    <span class="loading-pendulum swing-right"><span class="loading-cord"></span><span class="loading-ball"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#loading-football"/></svg></span></span>
+  </div>
+  <span id="boot-loader-label" class="loading-label">Sayfa hazırlanıyor…</span>
+  <div class="boot-progress" role="progressbar" aria-label="Yükleme ilerlemesi"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="5">
+    <span id="boot-progress-fill"></span>
+  </div>
+  <span id="boot-progress-text" class="boot-progress-text">5%</span>
+</div>
 
 <header class="topbar">
   <div class="wrap topbar-inner">
@@ -80,7 +109,17 @@
 </aside>
 
 <main id="view" class="wrap" aria-live="polite">
-  <div class="loading">Yükleniyor…</div>
+  <div class="loading" role="status" aria-label="Sayfa yükleniyor">
+    <div class="loading-cradle" aria-hidden="true">
+      <span class="loading-rail"></span>
+      <span class="loading-pendulum swing-left"><span class="loading-cord"></span><span class="loading-ball"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#loading-football"/></svg></span></span>
+      <span class="loading-pendulum"><span class="loading-cord"></span><span class="loading-ball"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#loading-football"/></svg></span></span>
+      <span class="loading-pendulum"><span class="loading-cord"></span><span class="loading-ball"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#loading-football"/></svg></span></span>
+      <span class="loading-pendulum"><span class="loading-cord"></span><span class="loading-ball"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#loading-football"/></svg></span></span>
+      <span class="loading-pendulum swing-right"><span class="loading-cord"></span><span class="loading-ball"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#loading-football"/></svg></span></span>
+    </div>
+    <span class="loading-label">Yükleniyor…</span>
+  </div>
 </main>
 
 <footer class="footer">
@@ -95,6 +134,6 @@
   </div>
 </footer>
 
-<script src="app.js?v=preserve-filter-date-20261124"></script>
+<script src="app.js?v=live-sync-20261210-7"></script>
 </body>
 </html>

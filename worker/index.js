@@ -25,7 +25,28 @@ const ALLOWED_ORIGINS = new Set([
 
 const DETAILS = "https://www.fotmob.com/api/data/matchDetails?matchId=";
 const BY_DATE = "https://www.fotmob.com/api/data/matches?date=";
-const PUBLIC_LEAGUES = [47, 87, 55, 54, 53, 71, 42, 73, 10216, 57, 61, 40, 64, 135, 122, 46, 38, 69, 196, 252];
+const PUBLIC_LEAGUES = {
+  EPL: 47,
+  La_Liga: 87,
+  Serie_A: 55,
+  Bundesliga: 54,
+  Ligue_1: 53,
+  TSL: 71,
+  UCL: 42,
+  UEL: 73,
+  UECL: 10216,
+  NED: 57,
+  POR: 61,
+  BEL: 40,
+  SCO: 64,
+  GRE: 135,
+  CZE: 122,
+  DEN: 46,
+  AUT: 38,
+  SUI: 69,
+  POL: 196,
+  CRO: 252,
+};
 
 const LIVE_CACHE = 30;      // devam eden maç
 const DONE_CACHE = 21600;   // bitmiş maç
@@ -95,10 +116,10 @@ export function buildLivePayload(date, leagueMatches) {
   };
 }
 
-async function fetchPublicLive(date) {
+async function fetchPublicLive(date, leagueIds = Object.values(PUBLIC_LEAGUES)) {
   const season = `${date.slice(0, 4)}/${Number(date.slice(0, 4)) + 1}`;
   const out = [];
-  await Promise.all(PUBLIC_LEAGUES.map(async (leagueId) => {
+  await Promise.all(leagueIds.map(async (leagueId) => {
     const url = `https://www.fotmob.com/leagues/${leagueId}/overview?season=${encodeURIComponent(season)}`;
     try {
       const response = await fetch(url, {
@@ -116,9 +137,29 @@ async function fetchPublicLive(date) {
         )
       ).map((item) => ({
         id: item.id,
-        home: item.home,
-        away: item.away,
-        status: item.status,
+        home: (() => {
+          const found = /^(\d+)\s*-\s*(\d+)$/.exec(
+            String(item.status?.scoreStr ?? "").trim(),
+          );
+          return found
+            ? { ...item.home, score: Number(found[1]) }
+            : item.home;
+        })(),
+        away: (() => {
+          const found = /^(\d+)\s*-\s*(\d+)$/.exec(
+            String(item.status?.scoreStr ?? "").trim(),
+          );
+          return found
+            ? { ...item.away, score: Number(found[2]) }
+            : item.away;
+        })(),
+        status: {
+          ...item.status,
+          started: item.status?.started ?? !!item.status?.ongoing,
+          ongoing: item.status?.ongoing ?? (
+            !!item.status?.started && !item.status?.finished
+          ),
+        },
       }));
       if (matches.length) out.push({ leagueId, matches });
     } catch {
@@ -333,6 +374,37 @@ function buildStats(periods) {
   return out;
 }
 
+export function buildCornerStats(periods) {
+  const periodMap = periods || {};
+  const getPair = (period) => {
+    if (!period || typeof period !== "object") return null;
+    for (const group of period.stats ?? []) {
+      for (const stat of group.stats ?? []) {
+        if (stat.key !== "corners") continue;
+        const pair = stat.stats ?? [];
+        if (pair.length !== 2 || pair[0] == null || pair[1] == null) return null;
+        return [String(pair[0]), String(pair[1])];
+      }
+    }
+    return null;
+  };
+  const findPeriod = (names) => {
+    for (const [key, period] of Object.entries(periodMap)) {
+      const normalized = String(key).toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (names.some((name) => normalized.includes(name))) {
+        const pair = getPair(period);
+        if (pair) return pair;
+      }
+    }
+    return null;
+  };
+
+  return {
+    all: findPeriod(["all", "total"]),
+    first: findPeriod(["first", "1h", "1st"]),
+  };
+}
+
 export default {
   async fetch(request) {
     const origin = request.headers.get("Origin") ?? "";
@@ -362,10 +434,29 @@ export default {
       if (!num(date, 8) || date.length !== 8) {
         return new Response("geçersiz tarih", { status: 400, headers: cors });
       }
-      const key = `date:${date}`;
+      const requestedCodes = params.has("leagues")
+        ? params.get("leagues").split(",").filter(Boolean)
+        : null;
+      if (requestedCodes?.some((code) => !/^[A-Z0-9_]+$/.test(code))) {
+        return new Response("geçersiz lig", { status: 400, headers: cors });
+      }
+      const leagueIds = requestedCodes === null
+        ? Object.values(PUBLIC_LEAGUES)
+        : [...new Set(requestedCodes
+            .map((code) => PUBLIC_LEAGUES[code])
+            .filter(Number.isInteger))]
+          .sort((a, b) => a - b);
+      const key = `date:${date}:${requestedCodes === null ? "*" : leagueIds.join(",") || "none"}`;
       const cached = memoryGet(key);
       if (cached) {
         return new Response(cached, {
+          headers: { "Content-Type": "application/json; charset=utf-8", ...cors },
+        });
+      }
+      if (leagueIds.length === 0) {
+        const body = JSON.stringify(buildLivePayload(date, []));
+        memorySet(key, body, LIVE_CACHE);
+        return new Response(body, {
           headers: { "Content-Type": "application/json; charset=utf-8", ...cors },
         });
       }
@@ -374,7 +465,7 @@ export default {
       if (response.ok) {
         body = await response.text();
       } else {
-        const publicPayload = await fetchPublicLive(date);
+        const publicPayload = await fetchPublicLive(date, leagueIds);
         const hasMatches = publicPayload.leagues.some((league) => league.matches.length);
         if (!hasMatches) {
           const rejected = response.headers.get("x-mas-rejected");
@@ -462,6 +553,7 @@ export default {
       redCards,
       timeline: buildTimeline(events),
       stats: buildStats(payload?.content?.stats?.Periods),
+      cornerStats: buildCornerStats(payload?.content?.stats?.Periods),
       lineup: buildLineup(payload?.content?.lineup),
       h2h: buildH2H(payload?.content?.h2h,
                     payload?.general?.homeTeam?.id ?? payload?.header?.teams?.[0]?.id),

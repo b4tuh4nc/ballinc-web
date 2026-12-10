@@ -1,7 +1,80 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildTimeline } from "./index.js";
+import worker, { buildCornerStats, buildTimeline } from "./index.js";
+
+test("corner periods expose total and first-half values", () => {
+  assert.deepEqual(buildCornerStats({
+    All: { stats: [{ stats: [{ key: "corners", stats: ["7", "4"], type: "normal" }] }] },
+    FirstHalf: { stats: [{ stats: [{ key: "corners", stats: ["3", "2"], type: "normal" }] }] },
+  }), {
+    all: ["7", "4"],
+    first: ["3", "2"],
+  });
+});
+
+test("daily fallback fetches only the requested league pages", async () => {
+  const requests = [];
+  const fixture = {
+    id: 1,
+    home: { id: 10, name: "Home" },
+    away: { id: 20, name: "Away" },
+    status: {
+      utcTime: "2099-12-31T12:00:00.000Z",
+      started: true,
+      ongoing: true,
+      scoreStr: "1 - 0",
+    },
+  };
+  const html = `<script id="__NEXT_DATA__">${JSON.stringify({
+    props: { pageProps: { fixtures: { allMatches: [fixture] } } },
+  })}</script>`;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    requests.push(url);
+    if (url.includes("/api/data/matches?date=")) {
+      return new Response("unauthorized", { status: 401 });
+    }
+    return new Response(html, { status: 200 });
+  };
+
+  try {
+    const response = await worker.fetch(new Request(
+      "https://worker.test/?date=20991231&leagues=UECL",
+      { headers: { Origin: "http://localhost:8080" } },
+    ));
+    assert.equal(response.status, 200);
+    const payload = await response.json();
+    assert.equal(payload.leagues[0].id, 10216);
+    assert.equal(payload.leagues[0].matches[0].status.ongoing, true);
+    assert.equal(
+      requests.filter((url) => url.includes("/leagues/")).length,
+      1,
+    );
+    assert.ok(requests.some((url) => url.includes("/leagues/10216/overview")));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("empty daily league filter does not scrape every league", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error("unexpected upstream request");
+  };
+
+  try {
+    const response = await worker.fetch(new Request(
+      "https://worker.test/?date=20991230&leagues=",
+      { headers: { Origin: "http://localhost:8080" } },
+    ));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { leagues: [] });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
 
 test("own goals count for the side FotMob credits", () => {
   const timeline = buildTimeline([{

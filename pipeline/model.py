@@ -66,20 +66,6 @@ def score_matrix(lam_home: np.ndarray, lam_away: np.ndarray, rho: float) -> np.n
     tau[:, 1, 1] = 1.0 - rho
     matrix = np.clip(matrix * tau, 1e-12, None)
 
-    # Ridge Mantığı Entegrasyonu (Dinamik Beraberlik Güçlendirici):
-    # XGBoost'un bulduğu xG'ler arasındaki fark ne kadar küçükse (maç ne kadar başa başsa),
-    # beraberlik ihtimalini o kadar fazla güçlendiriyoruz. 
-    # Fark 0 ise maks güçlendirme, fark açıldıkça güçlendirme azalır ve 1.0'a (etkisiz) düşer.
-    diff = np.abs(lam_home - lam_away)
-    
-    # Fark 0 iken 1.70 katı, fark 0.6 iken 1.0 katı (etkisiz) olacak lineer bir çarpan.
-    dynamic_boost = np.clip(1.20 - (diff * (0.20 / 0.60)), 1.0, 1.20)
-    
-    idx = np.arange(MAX_GOALS)
-    # Numpy broadcasting: matrix[:, idx, idx] shape'i (N, MAX_GOALS)
-    # dynamic_boost shape'i (N,), bunu (N, 1) yapıp çaprazlara çarpıyoruz.
-    matrix[:, idx, idx] *= dynamic_boost[:, None]
-
     return matrix / matrix.sum(axis=(1, 2), keepdims=True)
 
 

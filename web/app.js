@@ -1299,8 +1299,8 @@ function detailQuery(match) {
 function h2hSlot(match) {
   const query = detailQuery(match);
   if (!query || !goalProxy) return "";
-  const names = JSON.stringify({ home: { name: match.home.name },
-                                 away: { name: match.away.name } });
+  const names = JSON.stringify({ home: { name: match.home.name, stats: match.home.stats },
+                                 away: { name: match.away.name, stats: match.away.stats } });
   return `<div id="match-h2h" data-query="${esc(query)}"
                data-match="${esc(names)}"></div>`;
 }
@@ -1316,8 +1316,8 @@ function detailSlot(match, tab) {
   if (!query || !goalProxy) return "";
   // Kadro başlıklarında takım adı gerekiyor; yer tutucuda taşınıyor ki
   // dolduran fonksiyonun maçı yeniden bulmasına gerek kalmasın.
-  const names = JSON.stringify({ home: { name: match.home.name },
-                                 away: { name: match.away.name } });
+  const names = JSON.stringify({ home: { name: match.home.name, stats: match.home.stats },
+                                 away: { name: match.away.name, stats: match.away.stats } });
   return `<div id="match-detail" data-query="${esc(query)}"
                data-match="${esc(names)}" data-tab="${esc(tab ?? "")}"></div>`;
 }
@@ -1446,9 +1446,9 @@ function eventBody(e) {
 
 /** Çubuk, iki takımın payını gösteriyor. Sayısal olmayan değerlerde
     ("562 (89%)") baştaki sayı alınıyor; alınamazsa çubuk çizilmiyor. */
-function statsHTML(stats) {
-  if (!stats?.length) return "";
-  const rows = stats.map((s) => {
+function statsHTML(stats, match, cornerStats) {
+  if (!stats?.length && !match?.home?.stats && !match?.away?.stats) return "";
+  const rows = (stats ?? []).map((s) => {
     const h = Number.parseFloat(s.home), a = Number.parseFloat(s.away);
     const total = (Number.isFinite(h) ? h : 0) + (Number.isFinite(a) ? a : 0);
     const share = Number.isFinite(h) && Number.isFinite(a) && total > 0
@@ -1458,8 +1458,56 @@ function statsHTML(stats) {
         <span>${esc(s.label)}</span><b>${esc(s.away)}</b></div>
       ${share === null ? "" : `<div class="stat-bar"><i style="width:${share.toFixed(1)}%"></i></div>`}
     </div>`;
-  });
-  return `<section class="card"><h2>İstatistikler</h2>${rows.join("")}</section>`;
+  }).join("");
+
+  const hs = match?.home?.stats ?? {};
+  const as = match?.away?.stats ?? {};
+  const hTotal = hs.corners, aTotal = as.corners;
+  const hFirst = hs.ht_corners, aFirst = as.ht_corners;
+  const predictedTotal = hTotal != null && aTotal != null ? hTotal + aTotal : null;
+  const predictedFirst = hFirst != null && aFirst != null ? hFirst + aFirst : null;
+
+  let prediction = "";
+  if (hTotal != null || aTotal != null || hFirst != null || aFirst != null
+      || predictedTotal != null || predictedFirst != null
+      || cornerStats?.all || cornerStats?.first) {
+    prediction = `<section class="card corner-card">
+      <h2>Korner tahmini <span class="badge soft">son 10 maç</span></h2>
+      <div class="corner-grid">
+        <div><b>${esc(match.home.name)}</b><span>Toplam ${hTotal != null ? hTotal.toFixed(1) : "-"} / İY ${hFirst != null ? hFirst.toFixed(1) : "-"}</span></div>
+        <div><b>${esc(match.away.name)}</b><span>Toplam ${aTotal != null ? aTotal.toFixed(1) : "-"} / İY ${aFirst != null ? aFirst.toFixed(1) : "-"}</span></div>
+        <div class="corner-pred"><b>Maç tahmini</b><span>${predictedTotal != null || predictedFirst != null
+          ? `Toplam ${predictedTotal != null ? predictedTotal.toFixed(1) : "-"} · İlk yarı ${predictedFirst != null ? predictedFirst.toFixed(1) : "-"}`
+          : "Geçmiş korner verisi henüz yeterli değil"}</span></div>
+      </div>
+      ${cornerStats?.all || cornerStats?.first ? `<div class="corner-live">
+        ${cornerStats.all ? `<span>Canlı toplam: <b>${esc(cornerStats.all[0])}-${esc(cornerStats.all[1])}</b></span>` : ""}
+        ${cornerStats.first ? `<span>İlk yarı: <b>${esc(cornerStats.first[0])}-${esc(cornerStats.first[1])}</b></span>` : ""}
+      </div>` : ""}
+    </section>`;
+  }
+
+  return `<section class="card"><h2>İstatistikler</h2>${rows}</section>${prediction}`;
+}
+
+function cornerPredictionHTML(match) {
+  const hs = match?.home?.stats ?? {};
+  const as = match?.away?.stats ?? {};
+  const hTotal = hs.corners, aTotal = as.corners;
+  const hFirst = hs.ht_corners, aFirst = as.ht_corners;
+  const predictedTotal = hTotal != null && aTotal != null ? hTotal + aTotal : null;
+  const predictedFirst = hFirst != null && aFirst != null ? hFirst + aFirst : null;
+
+  return `<section class="card corner-card">
+    <h2>Korner tahmini <span class="badge soft">son 10 maç</span></h2>
+    <div class="corner-grid">
+      <div><b>${esc(match.home.name)}</b><span>Toplam ${hTotal != null ? hTotal.toFixed(1) : "-"} / İY ${hFirst != null ? hFirst.toFixed(1) : "-"}</span></div>
+      <div><b>${esc(match.away.name)}</b><span>Toplam ${aTotal != null ? aTotal.toFixed(1) : "-"} / İY ${aFirst != null ? aFirst.toFixed(1) : "-"}</span></div>
+      <div class="corner-pred"><b>Maç tahmini</b><span>${predictedTotal != null || predictedFirst != null
+        ? `Toplam ${predictedTotal != null ? predictedTotal.toFixed(1) : "-"} · İlk yarı ${predictedFirst != null ? predictedFirst.toFixed(1) : "-"}`
+        : "Geçmiş korner verisi henüz yeterli değil"}</span></div>
+    </div>
+  </section>`;
 }
 
 /* Kadrolar. Oynanmamış maçta FotMob tahmini 11'i veriyor; bunu kesin
@@ -1733,7 +1781,7 @@ async function fillMatchDetail() {
     still.innerHTML = still.dataset.tab === "kadro"
       ? (lineupHTML(payload.lineup, match, payload.timeline)
          || `<div class="empty">Bu maç için kadro bilgisi yok.</div>`)
-      : timelineHTML(payload.timeline) + statsHTML(payload.stats)
+      : timelineHTML(payload.timeline) + statsHTML(payload.stats, match, payload.cornerStats)
         + h2hHTML(payload.h2h, match);
   } catch { /* akış gösterilemezse sayfanın geri kalanı çalışmaya devam eder */ }
 }
@@ -2194,12 +2242,16 @@ async function viewMatch(id, tab) {
     for (const league of meta.leagues) {
       const candidate = await getJSON(`${league.code}.json`);
       const found = (candidate.results ?? []).find((m) => m.id === id);
-      if (found) return viewResult(found, candidate, meta, tab);
+      if (found) {
+        noteLiveDays([found]);
+        return viewResult(found, candidate, meta, tab);
+      }
     }
     return `<a class="back" href="#/"><span class="arrow">←</span>Maçlar</a>
       <div class="empty">Bu maç bulunamadı.</div>`;
   }
 
+  noteLiveDays([match]);
   const standing = Object.fromEntries(data.standings.map((r) => [r.team_id, r]));
   const [lh, la] = match.lambdas;
   const [ph, pd, pa] = match.markets.result;
@@ -2276,6 +2328,7 @@ async function viewMatch(id, tab) {
     ${marketHTML(match)}
 
     ${h2hSlot(match)}
+    ${cornerPredictionHTML(match)}
 
     <section class="card">
       <h2>Takım karşılaştırması</h2>
@@ -2781,10 +2834,21 @@ async function route() {
   const version = ++routeVersion;
   const view = el("view");
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  setBootProgress(12, "Sayfa verileri hazırlanıyor…");
   // İlk boyamada yükleniyor göster; sonrasında mevcut içerik yerinde kalsın.
   // Her gezinmede ekranı boşaltmak sayfa yenileniyormuş gibi hissettiriyordu.
   if (!view.dataset.painted) {
-    view.innerHTML = '<div class="loading">Yükleniyor…</div>';
+    view.innerHTML = `<div class="loading" role="status" aria-label="Sayfa yükleniyor">
+      <div class="loading-cradle" aria-hidden="true">
+        <span class="loading-rail"></span>
+        <span class="loading-pendulum swing-left"><span class="loading-cord"></span><span class="loading-ball"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#loading-football"/></svg></span></span>
+        <span class="loading-pendulum"><span class="loading-cord"></span><span class="loading-ball"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#loading-football"/></svg></span></span>
+        <span class="loading-pendulum"><span class="loading-cord"></span><span class="loading-ball"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#loading-football"/></svg></span></span>
+        <span class="loading-pendulum"><span class="loading-cord"></span><span class="loading-ball"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#loading-football"/></svg></span></span>
+        <span class="loading-pendulum swing-right"><span class="loading-cord"></span><span class="loading-ball"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#loading-football"/></svg></span></span>
+      </div>
+      <span class="loading-label">Yükleniyor…</span>
+    </div>`;
   }
 
   try {
@@ -2803,6 +2867,7 @@ async function route() {
     if (version !== routeVersion) return;
     view.innerHTML = html;
     view.dataset.painted = "1";
+    setBootProgress(55, "Maç fikstürü yüklendi…");
     // Filtre yalnızca ana sayfada var; başka görünüme geçilince kalıntı
     // kalmasın (kap #view dışında olduğu için kendiliğinden temizlenmiyor).
     if (parts.length) {
@@ -2811,10 +2876,6 @@ async function route() {
     }
     document.body.classList.toggle("cal-open", state.calOpen);
     document.body.classList.toggle("filter-open", state.filterOpen);
-    // Canlı yoklama her görünümde çalışıyor: puan durumu ve sonuçlar da
-    // biten maçlarla tamamlanıyor, orada canlı satır olmasa bile.
-    applyLive();
-    startLive();
     fillMatchDetail();
     // Gerçek gezinmede sayfa başına dön. Gün/hafta seçimi gibi yerinde
     // durum değişikliklerinde kaydırma korunuyor, yoksa listede aşağıdayken
@@ -2833,6 +2894,16 @@ async function route() {
       <span class="muted">${esc(err.message)}</span></div>`;
   }
   await paintNav();
+  // Proxy adresi meta.json'dan paintNav içinde ayarlanıyor; ilk canlı isteği
+  // bundan önce başlarsa yanlışlıkla FotMob'a doğrudan gidiyor.
+  applyLive();
+  setBootProgress(78, "Canlı maçlar bekleniyor…");
+  startBootProgress();
+  startLive().then((success) => {
+    finishBootLoader(success
+      ? "Canlı maç kontrolü tamamlandı"
+      : "Canlı veri alınamadı, tekrar denenecek");
+  });
 }
 
 /** Seçili hafta/gün şeridin görünmeyen kısmındaysa kendiliğinden ortalansın. */
@@ -3086,7 +3157,11 @@ async function paintNav() {
     + group(2, "Diğer ligler")
     + group(3, "Milli Takımlar");
 
-  goalProxy = meta.goal_proxy || "";
+  const isLocalHost = location.hostname === "localhost"
+    || location.hostname === "127.0.0.1";
+  goalProxy = isLocalHost
+    ? `${location.protocol}//${location.hostname}:8787/`
+    : meta.goal_proxy || "";
 
   el("generated-at").textContent = `Son güncelleme: ${new Date(meta.generated_at)
     .toLocaleString("tr-TR", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" })}`;
@@ -3112,12 +3187,17 @@ let liveData = new Map();
 let liveFetchFailed = false;
 
 /* Puan durumu ve sonuçlar sekmelerinde ekranda canlı maç satırı yok; o
-   yüzden hangi günlerin çekilmesi gerektiğini görünüm ayrıca bildiriyor.
-   Aksi halde canlı tamamlama o sekmelerde hiç çalışmıyordu. */
-let extraLiveDays = new Set();
+   yüzden hangi liglerin çekilmesi gerektiğini görünüm ayrıca bildiriyor. */
+let extraLiveLeagues = new Map();
 
 function noteLiveDays(matches) {
-  extraLiveDays = new Set((matches ?? []).map((m) => fotmobDay(m.kickoff)));
+  extraLiveLeagues = new Map();
+  for (const match of matches ?? []) {
+    if (!match.league) continue;
+    const day = fotmobDay(match.kickoff);
+    if (!extraLiveLeagues.has(day)) extraLiveLeagues.set(day, new Set());
+    extraLiveLeagues.get(day).add(match.league);
+  }
 }
 
 /* Gol bildirimi skor değişiminden anlaşılıyor; golcü bilgisine gerek yok.
@@ -3322,24 +3402,24 @@ function liveDays() {
   // Nitelik adı bilerek `data-fmday`: `data-day` tarih şeridi düğmelerinde
   // kullanılıyor ve orada tarih tireli biçimde duruyor. Aynı adı paylaşınca
   // şeridin günleri de çekilmeye çalışılıyor, canlı veri hiç gelmiyordu.
-  const days = new Set();
-  for (const day of extraLiveDays) days.add(day);
-  for (const node of document.querySelectorAll("[data-fmday]")) {
-    if (node.dataset.fmday) days.add(node.dataset.fmday);
-  }
-  if (!days.size) days.add(todayKey().replaceAll("-", ""));
-  return [...days].slice(-7);   // geçmiş günler sonucu gecikmeden tamamlasın
+  const today = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+  const yesterday = new Date(Date.now() - 86_400_000)
+    .toISOString().slice(0, 10).replaceAll("-", "");
+  return [today, yesterday];
 }
 
 async function fetchLive() {
-  const liveUrl = goalProxy
-    ? `${goalProxy}?date=`
-    : LIVE_URL;
   const failures = [];
-  const payloads = await Promise.all(liveDays().map(async (day) => {
+  const days = liveDays();
+  const fetchDay = async (day) => {
     if (goalProxy) {
       try {
-        const proxyResponse = await fetch(liveUrl + day, { cache: "no-store" });
+        const leagues = [...(extraLiveLeagues.get(day) ?? [])].join(",");
+        const leagueQuery = leagues
+          ? `&leagues=${encodeURIComponent(leagues)}`
+          : "";
+        const proxyUrl = `${goalProxy}?date=${day}${leagueQuery}`;
+        const proxyResponse = await fetch(proxyUrl, { cache: "no-store" });
         if (proxyResponse.ok) return await proxyResponse.json();
         const detail = (await proxyResponse.text()).trim().slice(0, 120);
         failures.push(`Worker ${proxyResponse.status}${detail ? `: ${detail}` : ""}`);
@@ -3355,7 +3435,8 @@ async function fetchLive() {
       failures.push("FotMob bağlantı hatası");
     }
     return null;
-  }));
+  };
+  const payloads = await Promise.all(days.map(fetchDay));
   if (payloads.every((p) => !p)) {
     throw new Error(`canlı veri alınamadı: ${[...new Set(failures)].join("; ")}`);
   }
@@ -3365,11 +3446,21 @@ async function fetchLive() {
   for (const league of payload.leagues ?? []) {
     for (const match of league.matches ?? []) {
       const status = match.status ?? {};
-      if (!status.started) continue;
+      const started = !!status.started || !!status.ongoing;
+      if (!started) continue;
+      let homeScore = match.home?.score;
+      let awayScore = match.away?.score;
+      const found = /^(\d+)\s*-\s*(\d+)$/.exec(
+        String(status.scoreStr ?? "").trim(),
+      );
+      if (found) {
+        homeScore ??= Number(found[1]);
+        awayScore ??= Number(found[2]);
+      }
       const state = {
         matchId: match.id,
-        home: match.home?.score,
-        away: match.away?.score,
+        home: homeScore,
+        away: awayScore,
         // Bildirim metni icin: sayfada olmayan bir mac icin de ad gerekiyor.
         homeName: match.home?.name,
         awayName: match.away?.name,
@@ -3443,8 +3534,8 @@ function finishedSignature() {
 // null olsaydı puan durumu ilk yüklemede tamamlanmadan kalıyordu.
 let lastFinishedSig = "";
 
-async function refreshLive() {
-  if (document.hidden) return;
+async function refreshLive(force = false) {
+  if (document.hidden && !force) return false;
   try {
     await fetchLive();
     liveFetchFailed = false;
@@ -3471,9 +3562,11 @@ async function refreshLive() {
       if (affected) route();
     }
     lastFinishedSig = sig;
+    return true;
   } catch (error) {
     if (!liveFetchFailed) console.warn("Canlı veri alınamadı:", error);
     liveFetchFailed = true;
+    return false;
   }
 }
 
@@ -3488,10 +3581,73 @@ function retimeLive() {
 }
 
 function startLive() {
-  if (liveTimer) return;
+  if (liveTimer) return liveStartupPromise ?? Promise.resolve(false);
   liveInterval = LIVE_IDLE;
   liveTimer = setInterval(refreshLive, liveInterval);
-  refreshLive();
+  const check = refreshLive(true);
+  liveStartupPromise = Promise.race([
+    check,
+    new Promise((resolve) => setTimeout(() => resolve(false), 12_000)),
+  ]);
+  return liveStartupPromise;
+}
+
+let liveStartupPromise = null;
+let bootProgressTimer = null;
+
+function startBootProgress() {
+  const loader = el("boot-loader");
+  if (!loader || loader.hidden || loader.classList.contains("is-done")
+      || loader.dataset.finishing === "1") return;
+  clearInterval(bootProgressTimer);
+  bootProgressTimer = setInterval(() => {
+    const current = Number(loader.dataset.progress) || 0;
+    if (loader.hidden || loader.classList.contains("is-done")
+        || loader.dataset.finishing === "1" || current >= 96) {
+      clearInterval(bootProgressTimer);
+      bootProgressTimer = null;
+      return;
+    }
+    setBootProgress(Math.min(96, current + 1), "Canlı maçlar bekleniyor…");
+  }, 300);
+}
+
+function stopBootProgress() {
+  if (bootProgressTimer) clearInterval(bootProgressTimer);
+  bootProgressTimer = null;
+}
+
+function setBootProgress(percent, label) {
+  const loader = el("boot-loader");
+  if (!loader || loader.hidden || loader.classList.contains("is-done")
+      || loader.dataset.finishing === "1") return;
+  const previous = Number(loader.dataset.progress) || 0;
+  const progress = Math.max(previous, Math.min(100, percent));
+  loader.dataset.progress = String(progress);
+  const bar = el("boot-progress-fill");
+  const text = el("boot-progress-text");
+  const progressbar = loader.querySelector('[role="progressbar"]');
+  if (bar) bar.style.width = `${progress}%`;
+  if (text) text.textContent = `${progress}%`;
+  if (progressbar) progressbar.setAttribute("aria-valuenow", String(progress));
+  const status = el("boot-loader-label");
+  if (status) status.textContent = label;
+}
+
+function finishBootLoader(label) {
+  const loader = el("boot-loader");
+  if (!loader || loader.hidden || loader.classList.contains("is-done")
+      || loader.dataset.finishing === "1") return;
+  stopBootProgress();
+  setBootProgress(100, label);
+  loader.dataset.finishing = "1";
+  setTimeout(() => {
+    loader.classList.add("is-done");
+    setTimeout(() => {
+      loader.hidden = true;
+      document.documentElement.classList.remove("boot-loading");
+    }, 300);
+  }, 320);
 }
 
 /* Başlama bildirimi canlı yoklamadan ayrı: canlı yoklama yalnızca ekranda

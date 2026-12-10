@@ -37,7 +37,7 @@ ELO_HOME_ADV = 60.0
 ELO_NT_HOME_ADV = 15.0
 ELO_SEASON_CARRY = 0.75  # sezon arası ortalamaya dönüş
 
-STAT_COLS = ["gf", "ga", "xgf", "xga", "pts"]
+STAT_COLS = ["gf", "ga", "xgf", "xga", "pts", "corners", "ht_corners"]
 
 
 # ─── Ham veri ────────────────────────────────────────────────────────────────
@@ -68,13 +68,18 @@ def load_raw() -> pd.DataFrame:
 
 
 def merge_detail_xg(matches: pd.DataFrame, details: pd.DataFrame) -> pd.DataFrame:
-    """FotMob maç detaylarından xG ekle; mevcut kaynak xG'sini koru."""
+    """FotMob maç detaylarından xG ve korner ekle; mevcut kaynak değerlerini koru."""
     if details.empty:
         return matches
 
-    detail_xg = details[["match_id", "home_xg", "away_xg"]].copy()
-    detail_xg = detail_xg.dropna(subset=["home_xg", "away_xg"])
-    detail_xg = detail_xg.drop_duplicates("match_id", keep="last")
+    detail_columns = [c for c in (
+        "match_id", "home_xg", "away_xg",
+        "home_corners", "away_corners",
+        "home_ht_corners", "away_ht_corners",
+    ) if c in details.columns]
+    detail_xg = details[detail_columns].copy().drop_duplicates("match_id", keep="last")
+    if {"home_xg", "away_xg"}.issubset(detail_xg.columns):
+        detail_xg = detail_xg.dropna(subset=["home_xg", "away_xg"])
     if detail_xg.empty:
         return matches
 
@@ -82,12 +87,18 @@ def merge_detail_xg(matches: pd.DataFrame, details: pd.DataFrame) -> pd.DataFram
         detail_xg, on="match_id", how="left", suffixes=("", "_detail"),
         validate="one_to_one",
     )
-    for column in ("home_xg", "away_xg"):
+    for column in detail_columns:
+        if column == "match_id":
+            continue
         detail_column = f"{column}_detail"
-        merged[column] = merged[column].where(
-            merged[column].notna(), merged[detail_column],
-        )
-        merged = merged.drop(columns=detail_column)
+        if detail_column in merged:
+            if column in ("home_xg", "away_xg") and column in merged:
+                merged[column] = merged[column].where(
+                    merged[column].notna(), merged[detail_column],
+                )
+            else:
+                merged[column] = merged[detail_column]
+            merged = merged.drop(columns=detail_column)
     if "has_xg" in merged:
         merged["has_xg"] = merged["home_xg"].notna() & merged["away_xg"].notna()
     return merged
@@ -101,12 +112,16 @@ def _long_form(df: pd.DataFrame) -> pd.DataFrame:
                "home_goals", "away_goals", "home_xg", "away_xg"]].copy()
     home.columns = ["match_id", "datetime", "league", "season", "team",
                     "gf", "ga", "xgf", "xga"]
+    home["corners"] = df["home_corners"] if "home_corners" in df else np.nan
+    home["ht_corners"] = df["home_ht_corners"] if "home_ht_corners" in df else np.nan
     home["is_home"] = True
 
     away = df[["match_id", "datetime", "league", "season", "away_id",
                "away_goals", "home_goals", "away_xg", "home_xg"]].copy()
     away.columns = ["match_id", "datetime", "league", "season", "team",
                     "gf", "ga", "xgf", "xga"]
+    away["corners"] = df["away_corners"] if "away_corners" in df else np.nan
+    away["ht_corners"] = df["away_ht_corners"] if "away_ht_corners" in df else np.nan
     away["is_home"] = False
 
     long = pd.concat([home, away], ignore_index=True)
@@ -179,6 +194,11 @@ def _elo(df: pd.DataFrame) -> pd.DataFrame:
       ELO_HOME_ADV yerine ELO_NT_HOME_ADV kullanılır.
     """
     from pipeline.config import LEAGUES
+    df = df.copy()
+    if "is_result" in df:
+        df["is_result"] = df["is_result"].fillna(False).astype(bool)
+    if "round" in df:
+        df["round"] = pd.to_numeric(df["round"], errors="coerce").astype("float64")
     rating: dict[str, float] = {}
     season_of: dict[str, str] = {}
     home_out, away_out = [], []
@@ -335,6 +355,7 @@ def feature_columns(df: pd.DataFrame) -> list[str]:
         "match_id", "datetime", "league", "season",
         "home_id", "away_id", "home_team", "away_team", "home_short", "away_short",
         "home_goals", "away_goals", "home_xg", "away_xg",
+        "home_corners", "away_corners", "home_ht_corners", "away_ht_corners",
         "is_result", "has_xg", "result", "over_2_5", "btts",
         # Hafta numarası maç öncesi bilinir ama tahmin gücü yok; sitede
         # gruplama için taşınıyor, modele girmesi sadece gürültü ekler.
@@ -342,7 +363,9 @@ def feature_columns(df: pd.DataFrame) -> list[str]:
     }
     return [
         c for c in df.columns
-        if c not in excluded and pd.api.types.is_numeric_dtype(df[c])
+        if c not in excluded
+        and "corners" not in c
+        and pd.api.types.is_numeric_dtype(df[c])
     ]
 
 

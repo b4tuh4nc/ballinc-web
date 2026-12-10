@@ -48,6 +48,8 @@ COMPARE_STATS = {
     "gf": "gf_10",
     "ga": "ga_10",
     "pts": "pts_10",
+    "corners": "corners_10",
+    "ht_corners": "ht_corners_10",
 }
 
 

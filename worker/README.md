@@ -23,6 +23,10 @@ ya da `?date=YYYYAAGG&home=<fm>&away=<fm>` — bitmiş maçlarda FotMob maç
 kimliği elimizde olmadığı için gerekiyor. Bitmiş maç yanıtı 6 saat, devam
 eden maç 30 saniye önbellekte kalıyor.
 
+Günlük canlı liste isteğinde `&leagues=EPL,UECL` gönderilebilir. FotMob'un
+günlük API'si erişilemezse bu kodlar herkese açık lig sayfası yedeğinde
+yalnızca gereken ligleri çekerek Worker CPU kullanımını sınırlar.
+
 **Maliyet:** ücretsiz katman günde 100.000 istek veriyor, kredi kartı
 istemiyor. Bu projenin kullanımı günde birkaç yüz istek.
 
@@ -40,6 +44,10 @@ Panelden (en kolay):
 3. Edit code → `index.js` içeriğini yapıştır → Deploy
 
 ## Güncelleme
+
+Yerelde denemek için depo kökünden `npx wrangler dev --config
+worker/wrangler.toml --port 8787` çalıştır. `localhost` üzerindeki web arayüzü
+bu yerel Worker'ı otomatik kullanır; üretim adresi Cloudflare Worker'ını kullanır.
 
 `worker/index.js` her değiştiğinde yeniden deploy edilmesi gerekiyor; site
 bunu sessizce tolere eder (akış ve istatistikler görünmez, geri kalanı
