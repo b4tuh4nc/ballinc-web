@@ -2806,7 +2806,7 @@ async function openCouponModal() {
     <div class="coupon-scrim" data-coupon-close aria-hidden="true"></div>
     <div class="coupon-panel" role="dialog" aria-label="Otomatik kupon">
       <div class="coupon-head">
-        <div><b>Otomatik kupon</b><span>Seçili ligler</span></div>
+        <div><b>Otomatik kupon</b><span id="coupon-selected-leagues">Seçili ligler hazırlanıyor…</span></div>
         <button class="icon-btn" type="button" data-coupon-close aria-label="Kapat">✕</button>
       </div>
       <div class="coupon-body"><div class="empty">Kuponlar hazırlanıyor…</div></div>
@@ -2819,6 +2819,15 @@ async function openCouponModal() {
     const codes = meta.leagues
       .filter((l) => l.upcoming > 0 && !hidden.has(l.code))
       .map((l) => l.code);
+    const names = meta.leagues
+      .filter((l) => l.upcoming > 0 && !hidden.has(l.code))
+      .map((l) => l.name);
+    const leagueLabel = host.querySelector("#coupon-selected-leagues");
+    if (leagueLabel) {
+      leagueLabel.textContent = names.length
+        ? `${names.length} lig · ${names.join(", ")}`
+        : "Seçili lig yok";
+    }
     const loaded = await Promise.all(codes.map(async (code) => ({
       code,
       data: await getJSON(`${code}.json`),
@@ -2881,9 +2890,7 @@ function beamCoupon(candidates, target, maxOdds) {
     && s.odds >= targetRange(target).min
     && s.odds < targetRange(target).max);
   if (!valid.length) {
-    return states
-      .filter((s) => s.picks.length >= 2)
-      .sort((a, b) => Math.abs(a.odds - target) - Math.abs(b.odds - target))[0] ?? null;
+    return null;
   }
   return valid.sort((a, b) => Math.abs(a.odds - target) - Math.abs(b.odds - target))[0];
 }
@@ -2929,7 +2936,7 @@ function couponPanelHTML(candidates) {
         Kuponu kopyala
       </button>
     </section>`;
-  }).join("");
+  });
   return `<div class="coupon-cards">${cards.join("")}</div>
     <p class="coupon-disclaimer">Tahminler bilgilendirme amaçlıdır. Kupon sonucu garanti edilmez,
       oranlar güncel olabilir. Seçimler modelin en olası 1X2 sonucu ve en iyi piyasa oranıyla oluşturulur.</p>`;
