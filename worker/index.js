@@ -49,8 +49,9 @@ const PUBLIC_LEAGUES = {
 };
 
 const LIVE_CACHE = 30;      // devam eden maç
+const DETAIL_LIVE_CACHE = 15;
 const DONE_CACHE = 21600;   // bitmiş maç
-const TIMELINE_CACHE_VERSION = "v2";
+const TIMELINE_CACHE_VERSION = "v3";
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
@@ -171,14 +172,30 @@ async function fetchPublicLive(date, leagueIds = Object.values(PUBLIC_LEAGUES)) 
 
 /** Bitmiş maçlarda FotMob maç kimliği elimizde olmuyor: site yalnızca takım
     kimliklerini ve tarihi biliyor. Gün listesinden kimliği buluyoruz. */
-async function resolveMatchId(date, home, away) {
+async function resolveMatchId(date, home, away, leagueCode) {
   const response = await upstream(BY_DATE + date);
-  if (!response.ok) return null;
-  const payload = await response.json();
-  for (const league of payload.leagues ?? []) {
-    for (const match of league.matches ?? []) {
-      if (String(match.home?.id) === home && String(match.away?.id) === away) {
-        return String(match.id);
+  if (response.ok) {
+    const payload = await response.json();
+    for (const group of payload.leagues ?? []) {
+      for (const match of group.matches ?? []) {
+        if (String(match.home?.id) === home && String(match.away?.id) === away) {
+          return String(match.id);
+        }
+      }
+    }
+  }
+
+  // MatchDetails ve günlük liste uçları bazen 401 dönebiliyor. Bitmiş maçın
+  // kimliğini kaybetmemek için ilgili lig sayfasından fixture eşleştirmesi
+  // yapıyoruz; yalnızca bir lig taranması gereksiz istekleri önlüyor.
+  const leagueId = PUBLIC_LEAGUES[leagueCode];
+  if (Number.isInteger(leagueId)) {
+    const publicPayload = await fetchPublicLive(date, [leagueId]);
+    for (const group of publicPayload.leagues ?? []) {
+      for (const match of group.matches ?? []) {
+        if (String(match.home?.id) === home && String(match.away?.id) === away) {
+          return String(match.id);
+        }
       }
     }
   }
@@ -405,6 +422,26 @@ export function buildCornerStats(periods) {
   };
 }
 
+async function fetchMatchPage(matchId) {
+  const response = await fetch(`https://www.fotmob.com/match/${matchId}`, {
+    headers: {
+      "User-Agent": UA,
+      Accept: "text/html,application/xhtml+xml",
+    },
+  });
+  if (!response.ok) return null;
+  const html = await response.text();
+  const nextData = html.match(/<script id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/s);
+  if (!nextData) return null;
+  const pageProps = JSON.parse(nextData[1])?.props?.pageProps;
+  if (!pageProps?.content) return null;
+  return {
+    content: pageProps.content,
+    general: pageProps.general,
+    header: pageProps.header,
+  };
+}
+
 export default {
   async fetch(request) {
     const origin = request.headers.get("Origin") ?? "";
@@ -424,6 +461,7 @@ export default {
     const date = params.get("date") ?? "";
     const home = params.get("home") ?? "";
     const away = params.get("away") ?? "";
+    const leagueCode = params.get("league") ?? "";
 
     const num = (v, max) => new RegExp(`^\\d{1,${max}}$`).test(v);
 
@@ -488,8 +526,11 @@ export default {
       if (!(num(date, 8) && date.length === 8 && num(home, 10) && num(away, 10))) {
         return new Response("geçersiz parametre", { status: 400, headers: cors });
       }
-      const key = `resolve:${date}:${home}:${away}`;
-      matchId = memoryGet(key) ?? await resolveMatchId(date, home, away);
+      if (leagueCode && !/^[A-Z0-9_]+$/.test(leagueCode)) {
+        return new Response("geçersiz lig", { status: 400, headers: cors });
+      }
+      const key = `resolve:${date}:${home}:${away}:${leagueCode}`;
+      matchId = memoryGet(key) ?? await resolveMatchId(date, home, away, leagueCode);
       if (!matchId) {
         return new Response("maç bulunamadı", { status: 404, headers: cors });
       }
@@ -515,13 +556,25 @@ export default {
     }
 
     const response = await upstream(DETAILS + matchId);
-    if (!response.ok) {
-      return new Response(`kaynak hatası: ${response.status}`, { status: 502, headers: cors });
+    let payload;
+    if (response.ok) {
+      payload = await response.json();
+    } else {
+      try {
+        payload = await fetchMatchPage(matchId);
+      } catch (error) {
+        console.error("FotMob maç sayfası yedeği başarısız:", error);
+      }
+      if (!payload) {
+        return new Response(`maç verisi alınamadı (API ${response.status})`, {
+          status: 502,
+          headers: cors,
+        });
+      }
     }
 
     // Sadece gereken alanlar geçiriliyor: 300 KB'lık yanıtın tamamını
     // taşımanın anlamı yok.
-    const payload = await response.json();
     const facts = payload?.content?.matchFacts ?? {};
     const events = facts.events?.events ?? [];
     const ongoing = !!facts.events?.ongoing;
@@ -559,7 +612,7 @@ export default {
                     payload?.general?.homeTeam?.id ?? payload?.header?.teams?.[0]?.id),
     });
 
-    const ttl = ongoing ? LIVE_CACHE : DONE_CACHE;
+    const ttl = ongoing ? DETAIL_LIVE_CACHE : DONE_CACHE;
     memorySet(`match:${matchId}`, body, ttl);
 
     const out = new Response(body, {

@@ -950,7 +950,7 @@ function freshResults(data) {
     const state = liveData.get(liveKey(m) ?? "");
     if (!state?.finished || state.home == null || state.away == null) continue;
     out.push({
-      id: m.id, kickoff: m.kickoff, round: m.round,
+      id: m.id, league: m.league ?? data.league, kickoff: m.kickoff, round: m.round,
       home: m.home, away: m.away,
       score: [state.home, state.away],
       xg: null,
@@ -1288,7 +1288,8 @@ function detailQuery(match) {
   if (live?.matchId) return `matchId=${encodeURIComponent(live.matchId)}`;
   if (match.home?.fm && match.away?.fm) {
     return `date=${fotmobDay(match.kickoff)}&home=${encodeURIComponent(match.home.fm)}`
-      + `&away=${encodeURIComponent(match.away.fm)}`;
+      + `&away=${encodeURIComponent(match.away.fm)}`
+      + (match.league ? `&league=${encodeURIComponent(match.league)}` : "");
   }
   return null;
 }
@@ -1298,28 +1299,27 @@ function detailQuery(match) {
    doğurmuyor. */
 function h2hSlot(match) {
   const query = detailQuery(match);
-  if (!query || !goalProxy) return "";
+  if (!query) return "";
   const names = JSON.stringify({ home: { name: match.home.name, stats: match.home.stats },
                                  away: { name: match.away.name, stats: match.away.stats } });
   return `<div id="match-h2h" data-query="${esc(query)}"
-               data-match="${esc(names)}"></div>`;
+               data-match="${esc(names)}"><div class="empty" role="status">
+               Maç verileri yükleniyor…</div></div>`;
 }
 
 function detailSlot(match, tab) {
-  const live = liveData.get(liveKey(match) ?? "");
-  const query = live?.matchId
-    ? `matchId=${encodeURIComponent(live.matchId)}`
-    : (match.home?.fm && match.away?.fm)
-      ? `date=${fotmobDay(match.kickoff)}&home=${encodeURIComponent(match.home.fm)}`
-        + `&away=${encodeURIComponent(match.away.fm)}`
-      : null;
-  if (!query || !goalProxy) return "";
+  const query = detailQuery(match);
+  if (!query) return "";
+  const key = liveKey(match);
   // Kadro başlıklarında takım adı gerekiyor; yer tutucuda taşınıyor ki
   // dolduran fonksiyonun maçı yeniden bulmasına gerek kalmasın.
   const names = JSON.stringify({ home: { name: match.home.name, stats: match.home.stats },
                                  away: { name: match.away.name, stats: match.away.stats } });
+  const loading = tab === "kadro" ? "Maç bilgileri yükleniyor…" : "Canlı istatistikler yükleniyor…";
   return `<div id="match-detail" data-query="${esc(query)}"
-               data-match="${esc(names)}" data-tab="${esc(tab ?? "")}"></div>`;
+               ${key ? `data-live-key="${esc(key)}"` : ""}
+               data-match="${esc(names)}" data-tab="${esc(tab ?? "")}">
+               <div class="empty" role="status">${loading}</div></div>`;
 }
 
 /** Dakikalar ortada, ev sahibi olayları solda, deplasman sağda. Hangi tarafın
@@ -1447,7 +1447,8 @@ function eventBody(e) {
 /** Çubuk, iki takımın payını gösteriyor. Sayısal olmayan değerlerde
     ("562 (89%)") baştaki sayı alınıyor; alınamazsa çubuk çizilmiyor. */
 function statsHTML(stats, match, cornerStats) {
-  if (!stats?.length && !match?.home?.stats && !match?.away?.stats) return "";
+  if (!stats?.length && !match?.home?.stats && !match?.away?.stats
+      && !cornerStats?.all && !cornerStats?.first) return "";
   const rows = (stats ?? []).map((s) => {
     const h = Number.parseFloat(s.home), a = Number.parseFloat(s.away);
     const total = (Number.isFinite(h) ? h : 0) + (Number.isFinite(a) ? a : 0);
@@ -1487,7 +1488,9 @@ function statsHTML(stats, match, cornerStats) {
     </section>`;
   }
 
-  return `<section class="card"><h2>İstatistikler</h2>${rows}</section>${prediction}`;
+  return `<section class="card"><h2>İstatistikler</h2>
+    ${rows || `<div class="empty">Canlı istatistikler henüz paylaşılmadı.</div>`}
+  </section>${prediction}`;
 }
 
 function cornerPredictionHTML(match) {
@@ -1719,8 +1722,31 @@ let detailBusy = "";
    istatistikler sayfayı açtığın andaki halinde donuyordu. Canlı maçta
    kayıt 45 saniye sonra bayat sayılıyor -- worker zaten devam eden maçı 30
    saniye önbellekliyor, yani bu gerçek bir istek maliyeti getirmiyor. */
-const DETAIL_LIVE_TTL = 45_000;
+const DETAIL_LIVE_TTL = 20_000;
 const detailCache = new Map();
+let detailRetryTimer = null;
+let detailRetryQuery = "";
+
+function showDetailStatus(query, message) {
+  const current = document.getElementById("match-detail")
+    || document.getElementById("match-h2h");
+  if (!current || current.dataset.query !== query) return;
+  current.innerHTML = `<div class="empty" role="status">${esc(message)}</div>`;
+}
+
+function scheduleDetailRetry(query) {
+  const slot = document.getElementById("match-detail");
+  if (!slot || slot.dataset.query !== query
+      || !liveData.get(slot.dataset.liveKey)?.ongoing) return;
+  if (detailRetryTimer) clearTimeout(detailRetryTimer);
+  detailRetryQuery = query;
+  detailRetryTimer = setTimeout(() => {
+    detailRetryTimer = null;
+    if (detailRetryQuery !== query) return;
+    detailRetryQuery = "";
+    void fillMatchDetail();
+  }, 5_000);
+}
 
 async function fillMatchDetail() {
   // İki yuva var: maç sekmesindeki akış/istatistik ve tahmin sekmesindeki
@@ -1728,22 +1754,28 @@ async function fillMatchDetail() {
   const slot = document.getElementById("match-detail")
     || document.getElementById("match-h2h");
   if (!slot || !goalProxy) return;
+  const live = liveData.get(slot.dataset.liveKey);
+  if (live?.matchId) slot.dataset.query = `matchId=${encodeURIComponent(live.matchId)}`;
   // Anahtar sekmeyi de içeriyor: aynı maçta sekme değişince yeniden
   // çizilmesi gerekiyor.
   const query = `${slot.dataset.query}|${slot.dataset.tab ?? "h2h"}`;
   const cached = detailCache.get(slot.dataset.query);
   const fresh = cached && (!cached.payload?.ongoing
     || Date.now() - cached.at < DETAIL_LIVE_TTL);
-  // Aynı sekme yeniden çizilmiyor — devam eden maçta kayıt bayatlamışsa
-  // hariç.
-  if (detailBusy === query && slot.innerHTML && fresh) return;
+  if (detailBusy === query) return;
   detailBusy = query;
   try {
     let payload = fresh ? cached.payload : null;
     if (!payload) {
       const response = await fetch(`${goalProxy}?${slot.dataset.query}`,
                                    { cache: "no-store" });
-      if (!response.ok) return;
+      if (!response.ok) {
+        console.warn("Maç detayları alınamadı:", response.status);
+        showDetailStatus(query.split("|")[0],
+          `Maç verisi alınamadı (HTTP ${response.status}); yeniden deneniyor…`);
+        scheduleDetailRetry(query.split("|")[0]);
+        return;
+      }
       payload = await response.json();
       if (detailCache.size > 30) detailCache.delete(detailCache.keys().next().value);
       detailCache.set(slot.dataset.query, { at: Date.now(), payload });
@@ -1753,6 +1785,11 @@ async function fillMatchDetail() {
       || document.getElementById("match-h2h");
     if (!still
         || `${still.dataset.query}|${still.dataset.tab ?? "h2h"}` !== query) return;
+    if (detailRetryQuery === slot.dataset.query) {
+      clearTimeout(detailRetryTimer);
+      detailRetryTimer = null;
+      detailRetryQuery = "";
+    }
     const match = JSON.parse(still.dataset.match);
     if (still.id === "match-h2h") {
       still.innerHTML = h2hHTML(payload.h2h, match);
@@ -1783,7 +1820,13 @@ async function fillMatchDetail() {
          || `<div class="empty">Bu maç için kadro bilgisi yok.</div>`)
       : timelineHTML(payload.timeline) + statsHTML(payload.stats, match, payload.cornerStats)
         + h2hHTML(payload.h2h, match);
-  } catch { /* akış gösterilemezse sayfanın geri kalanı çalışmaya devam eder */ }
+  } catch (error) {
+    console.warn("Maç detayları alınamadı:", error);
+    showDetailStatus(query.split("|")[0], "Maç verisi alınamadı; yeniden deneniyor…");
+    scheduleDetailRetry(query.split("|")[0]);
+  } finally {
+    if (detailBusy === query) detailBusy = "";
+  }
 }
 
 /** Oynanmış maçın sayfası: skor, maç öncesi tahminin tutup tutmadığı,
