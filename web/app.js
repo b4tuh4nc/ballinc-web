@@ -2754,7 +2754,7 @@ async function viewModel() {
 const state = {
   day: null, stripStart: null, week: null,
   calOpen: false, calMonth: null, calCtx: null, filterOpen: false,
-  couponOpen: false,
+  couponOpen: false, couponDay: null,
   dayTab: "all",
 };
 
@@ -2800,8 +2800,44 @@ function setHiddenLeagues(set) {
 
 /** Seçili liglerden modelin en olası 1X2 sonuçlarını kullanarak üç kupon
     oluşturur. Piyasa oranı olmayan maçlar kupona alınmaz. */
+let couponCandidates = [];
+
+function couponDayLabel(key) {
+  if (key === todayKey()) return "Bugün";
+  const tomorrow = shiftKey(todayKey(), 1);
+  if (key === tomorrow) return "Yarın";
+  return keyDate(key).toLocaleDateString("tr-TR", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+}
+
+function renderCouponBody() {
+  const host = el("filter-host");
+  const body = host.querySelector(".coupon-body");
+  if (!body) return;
+  const selected = state.couponDay ?? todayKey();
+  const dayCandidates = couponCandidates.filter((candidate) =>
+    dayKey(candidate.match.kickoff) === selected);
+  body.innerHTML = `
+    <div class="coupon-days" aria-label="Kupon tarihi">
+      ${[0, 1, 2, 3, 4, 5, 6].map((offset) => {
+        const key = shiftKey(todayKey(), offset);
+        const count = couponCandidates.filter((candidate) =>
+          dayKey(candidate.match.kickoff) === key).length;
+        return `<button class="coupon-day${key === selected ? " on" : ""}"
+          type="button" data-coupon-day="${key}" aria-pressed="${key === selected}">
+          <span>${esc(couponDayLabel(key))}</span><b>${count} maç</b>
+        </button>`;
+      }).join("")}
+    </div>
+    ${couponPanelHTML(dayCandidates)}`;
+}
+
 async function openCouponModal() {
   const host = el("filter-host");
+  if (!state.couponDay) state.couponDay = todayKey();
   host.innerHTML = `
     <div class="coupon-scrim" data-coupon-close aria-hidden="true"></div>
     <div class="coupon-panel" role="dialog" aria-label="Otomatik kupon">
@@ -2832,7 +2868,7 @@ async function openCouponModal() {
       code,
       data: await getJSON(`${code}.json`),
     })));
-    const candidates = [];
+    couponCandidates = [];
     for (const { code, data } of loaded) {
       for (const match of data.matches ?? []) {
         if (match.score || !match.markets?.result || !match.market?.best_odds) continue;
@@ -2840,7 +2876,7 @@ async function openCouponModal() {
         const pick = probs.indexOf(Math.max(...probs));
         const odds = Number(match.market.best_odds[pick]);
         if (!Number.isFinite(odds) || odds < 1.01) continue;
-        candidates.push({
+        couponCandidates.push({
           odds,
           probability: probs[pick],
           league: code,
@@ -2850,7 +2886,7 @@ async function openCouponModal() {
         });
       }
     }
-    host.querySelector(".coupon-body").innerHTML = couponPanelHTML(candidates);
+    renderCouponBody();
   } catch (error) {
     host.querySelector(".coupon-body").innerHTML =
       `<div class="empty">Kupon verileri yüklenemedi: ${esc(error.message)}</div>`;
@@ -3217,6 +3253,12 @@ const onContentClick = (event) => {
   if (event.target.closest("[data-coupon-open]")) {
     event.insideFilter = true;
     return openCouponModal();
+  }
+
+  const couponDay = event.target.closest("[data-coupon-day]");
+  if (couponDay) {
+    state.couponDay = couponDay.dataset.couponDay;
+    return renderCouponBody();
   }
 
   if (event.target.closest("[data-coupon-close]")
