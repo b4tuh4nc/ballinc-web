@@ -117,10 +117,23 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
 
 async function getJSON(path) {
   if (cache.has(path)) return cache.get(path);
-  const promise = fetch(`data/${path}`, { cache: "no-cache" }).then((r) => {
-    if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
-    return r.json();
-  });
+  const promise = (async () => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8_000);
+    try {
+      const response = await fetch(`data/${path}`, {
+        cache: "no-cache",
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+      return await response.json();
+    } catch (error) {
+      cache.delete(path);
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  })();
   cache.set(path, promise);
   return promise;
 }
@@ -744,7 +757,12 @@ async function viewHome() {
 
   const head = `
     <div class="page-head${state.filterOpen ? " filter-open" : ""}">
-      <div class="page-title"><h1>Yaklaşan maçlar</h1></div>
+      <div class="page-title">
+        <h1>Yaklaşan maçlar</h1>
+        <button class="coupon-btn" type="button" data-coupon-open>
+          <span aria-hidden="true">🎫</span> Otomatik kupon
+        </button>
+      </div>
       <p class="sub">Önümüzdeki ${meta.window_days} günün maçları · ${predictions} tahmin ·
         <a href="#/model">model ne kadar isabetli?</a></p>
 
@@ -2736,6 +2754,7 @@ async function viewModel() {
 const state = {
   day: null, stripStart: null, week: null,
   calOpen: false, calMonth: null, calCtx: null, filterOpen: false,
+  couponOpen: false,
   dayTab: "all",
 };
 
@@ -2777,6 +2796,143 @@ function hiddenLeagues() {
 function setHiddenLeagues(set) {
   try { localStorage.setItem("ballinc-hidden", JSON.stringify([...set])); }
   catch { /* özel pencere */ }
+}
+
+/** Seçili liglerden modelin en olası 1X2 sonuçlarını kullanarak üç kupon
+    oluşturur. Piyasa oranı olmayan maçlar kupona alınmaz. */
+async function openCouponModal() {
+  const host = el("filter-host");
+  host.innerHTML = `
+    <div class="coupon-scrim" data-coupon-close aria-hidden="true"></div>
+    <div class="coupon-panel" role="dialog" aria-label="Otomatik kupon">
+      <div class="coupon-head">
+        <div><b>Otomatik kupon</b><span>Seçili ligler</span></div>
+        <button class="icon-btn" type="button" data-coupon-close aria-label="Kapat">✕</button>
+      </div>
+      <div class="coupon-body"><div class="empty">Kuponlar hazırlanıyor…</div></div>
+    </div>`;
+  state.couponOpen = true;
+
+  try {
+    const meta = await getJSON("meta.json");
+    const hidden = hiddenLeagues();
+    const codes = meta.leagues
+      .filter((l) => l.upcoming > 0 && !hidden.has(l.code))
+      .map((l) => l.code);
+    const loaded = await Promise.all(codes.map(async (code) => ({
+      code,
+      data: await getJSON(`${code}.json`),
+    })));
+    const candidates = [];
+    for (const { code, data } of loaded) {
+      for (const match of data.matches ?? []) {
+        if (match.score || !match.markets?.result || !match.market?.best_odds) continue;
+        const probs = match.markets.result;
+        const pick = probs.indexOf(Math.max(...probs));
+        const odds = Number(match.market.best_odds[pick]);
+        if (!Number.isFinite(odds) || odds < 1.01) continue;
+        candidates.push({
+          odds,
+          probability: probs[pick],
+          league: code,
+          leagueName: data.name,
+          match,
+          outcome: ["1", "X", "2"][pick],
+        });
+      }
+    }
+    host.querySelector(".coupon-body").innerHTML = couponPanelHTML(candidates);
+  } catch (error) {
+    host.querySelector(".coupon-body").innerHTML =
+      `<div class="empty">Kupon verileri yüklenemedi: ${esc(error.message)}</div>`;
+  }
+}
+
+function beamCoupon(candidates, target, maxOdds) {
+  if (!candidates.length) return null;
+  const pool = candidates
+    .slice()
+    .sort((a, b) => b.probability - a.probability || b.odds - a.odds)
+    .slice(0, 42);
+  let states = [{ odds: 1, picks: [] }];
+
+  for (const candidate of pool) {
+    const next = states.slice();
+    for (const state of states) {
+      if (state.picks.length >= 12) continue;
+      const odds = state.odds * candidate.odds;
+      if (odds > maxOdds * 2.5) continue;
+      next.push({ odds, picks: [...state.picks, candidate] });
+    }
+
+    const unique = new Map();
+    for (const state of next) {
+      const bucket = `${state.picks.length}:${Math.round(state.odds * 20)}`;
+      const previous = unique.get(bucket);
+      if (!previous || state.picks.length > previous.picks.length) unique.set(bucket, state);
+    }
+    states = [...unique.values()]
+      .sort((a, b) => Math.abs(Math.log(a.odds) - Math.log(target))
+        - Math.abs(Math.log(b.odds) - Math.log(target)))
+      .slice(0, 700);
+  }
+
+  const valid = states.filter((s) => s.picks.length >= 2
+    && s.odds >= targetRange(target).min
+    && s.odds < targetRange(target).max);
+  if (!valid.length) {
+    return states
+      .filter((s) => s.picks.length >= 2)
+      .sort((a, b) => Math.abs(a.odds - target) - Math.abs(b.odds - target))[0] ?? null;
+  }
+  return valid.sort((a, b) => Math.abs(a.odds - target) - Math.abs(b.odds - target))[0];
+}
+
+function targetRange(target) {
+  if (target === 8) return { min: 1.01, max: 10 };
+  if (target === 30) return { min: 10, max: 50 };
+  return { min: 50, max: 1000 };
+}
+
+function couponPanelHTML(candidates) {
+  if (!candidates.length) {
+    return `<div class="empty">Seçili liglerde şu an oranlı maç bulunmuyor.</div>
+      <p class="coupon-disclaimer">Bilgi amaçlıdır; oranlar maç başlangıcına göre değişebilir.</p>`;
+  }
+  const specs = [
+    { target: 8, title: "10'un altında", cls: "low" },
+    { target: 30, title: "10–50 arası", cls: "mid" },
+    { target: 70, title: "50+'lık kupon", cls: "high" },
+  ];
+  const cards = specs.map((spec) => {
+    const range = targetRange(spec.target);
+    const coupon = beamCoupon(candidates, spec.target, range.max);
+    if (!coupon) {
+      return `<section class="coupon-card ${spec.cls}">
+        <h2>${esc(spec.title)}</h2><div class="empty">Yeterli maç bulunamadı.</div>
+      </section>`;
+    }
+    const rows = coupon.picks.map((pick) => `
+      <div class="coupon-match">
+        <div>
+          <span>${esc(pick.leagueName)}</span>
+          <b>${esc(pick.match.home.name)} – ${esc(pick.match.away.name)}</b>
+          <small>${timeIn(pick.match.kickoff)} · ${esc(dayLabel(pick.match.kickoff))}</small>
+        </div>
+        <div class="coupon-pick"><b>${esc(pick.outcome)}</b><span>${pick.odds.toFixed(2)}</span></div>
+      </div>`).join("");
+    return `<section class="coupon-card ${spec.cls}" data-coupon-card="${spec.cls}">
+      <div class="coupon-card-head"><h2>${esc(spec.title)}</h2>
+        <b class="coupon-total">${coupon.odds.toFixed(2)} oran</b></div>
+      ${rows}
+      <button class="coupon-copy" type="button" data-copy-coupon="${spec.cls}">
+        Kuponu kopyala
+      </button>
+    </section>`;
+  }).join("");
+  return `<div class="coupon-cards">${cards.join("")}</div>
+    <p class="coupon-disclaimer">Tahminler bilgilendirme amaçlıdır. Kupon sonucu garanti edilmez,
+      oranlar güncel olabilir. Seçimler modelin en olası 1X2 sonucu ve en iyi piyasa oranıyla oluşturulur.</p>`;
 }
 
 /** Filtreyi gövde seviyesindeki kabına çizer.
@@ -3049,6 +3205,37 @@ const onContentClick = (event) => {
     event.insideFilter = true;
     state.filterOpen = false;
     return route();
+  }
+
+  if (event.target.closest("[data-coupon-open]")) {
+    event.insideFilter = true;
+    return openCouponModal();
+  }
+
+  if (event.target.closest("[data-coupon-close]")
+      || event.target.classList.contains("coupon-scrim")) {
+    state.couponOpen = false;
+    el("filter-host").innerHTML = "";
+    return;
+  }
+
+  const copyCoupon = event.target.closest("[data-copy-coupon]");
+  if (copyCoupon) {
+    const card = copyCoupon.closest("[data-coupon-card]");
+    const title = card.querySelector("h2")?.textContent ?? "Kupon";
+    const total = card.querySelector(".coupon-total")?.textContent ?? "";
+    const rows = [...card.querySelectorAll(".coupon-match")].map((row) => {
+      const match = row.querySelector("b")?.textContent ?? "";
+      const out = row.querySelector(".coupon-pick b")?.textContent ?? "";
+      const odds = row.querySelector(".coupon-pick span")?.textContent ?? "";
+      return `${match} — ${out} (${odds})`;
+    });
+    const text = `${title}\n${rows.join("\n")}\n${total}`;
+    navigator.clipboard?.writeText(text).then(() => {
+      copyCoupon.textContent = "Kopyalandı";
+      setTimeout(() => { copyCoupon.textContent = "Kuponu kopyala"; }, 1600);
+    }).catch(() => {});
+    return;
   }
 
   const filterToggle = event.target.closest("[data-filter]");
@@ -4126,4 +4313,11 @@ window.addEventListener("hashchange", (event) => {
   state.calOpen = false; state.calMonth = null;
   route();
 });
+
+// Ağ erişimi asılı kalırsa yalnızca canlı kontrolüne bağlı yüzde 78–96'dan
+// kilitleyip kullanıcının tümünü bekletmesin. Maksimum 15 saniye.
+setTimeout(() => {
+  finishBootLoader("Yükleme süresi aşıldı; sayfa açılıyor");
+}, 15_000);
+
 route();
