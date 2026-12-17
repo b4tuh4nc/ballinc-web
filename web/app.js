@@ -1735,6 +1735,7 @@ function h2hHTML(h2h, match) {
 }
 
 let detailBusy = "";
+let detailPromise = null;
 /* Sekme değişince aynı maçın verisi yeniden isteniyordu; yanıt maç başına
    saklanıyor. Ama devam eden maçta sonsuza kadar saklanamaz: akış ve
    istatistikler sayfayı açtığın andaki halinde donuyordu. Canlı maçta
@@ -1780,8 +1781,9 @@ async function fillMatchDetail() {
   const cached = detailCache.get(slot.dataset.query);
   const fresh = cached && (!cached.payload?.ongoing
     || Date.now() - cached.at < DETAIL_LIVE_TTL);
-  if (detailBusy === query) return;
+  if (detailBusy === query && detailPromise) return detailPromise;
   detailBusy = query;
+  const run = (async () => {
   try {
     let payload = fresh ? cached.payload : null;
     if (!payload) {
@@ -1842,8 +1844,14 @@ async function fillMatchDetail() {
     showDetailStatus(query.split("|")[0], "Maç verisi alınamadı; yeniden deneniyor…");
     scheduleDetailRetry(query.split("|")[0]);
   } finally {
-    if (detailBusy === query) detailBusy = "";
+    if (detailBusy === query) {
+      detailBusy = "";
+      detailPromise = null;
+    }
   }
+  })();
+  detailPromise = run;
+  return run;
 }
 
 /** Oynanmış maçın sayfası: skor, maç öncesi tahminin tutup tutmadığı,
@@ -3154,11 +3162,20 @@ function renderCalendar(direction = 0) {
     calendarHTML(ctx.dates, ctx.selected, ctx.counts));
 }
 
+let lastMatchRouteId = "";
+
 async function route() {
   const version = ++routeVersion;
   const view = el("view");
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-  setBootProgress(12, "Sayfa verileri hazırlanıyor…");
+  const isMatchRoute = parts[0] === "mac" && Boolean(parts[1]);
+  const matchRouteId = isMatchRoute ? decodeURIComponent(parts[1]) : "";
+  const showMatchLoader = isMatchRoute && matchRouteId !== lastMatchRouteId;
+  if (showMatchLoader && view.dataset.painted) {
+    showBootLoader("Maç verileri yükleniyor…");
+  } else {
+    setBootProgress(12, isMatchRoute ? "Maç verileri hazırlanıyor…" : "Sayfa verileri hazırlanıyor…");
+  }
   // İlk boyamada yükleniyor göster; sonrasında mevcut içerik yerinde kalsın.
   // Her gezinmede ekranı boşaltmak sayfa yenileniyormuş gibi hissettiriyordu.
   if (!view.dataset.painted) {
@@ -3201,7 +3218,7 @@ async function route() {
     }
     document.body.classList.toggle("cal-open", state.calOpen);
     document.body.classList.toggle("filter-open", state.filterOpen);
-    fillMatchDetail();
+    lastMatchRouteId = matchRouteId;
     // Gerçek gezinmede sayfa başına dön. Gün/hafta seçimi gibi yerinde
     // durum değişikliklerinde kaydırma korunuyor, yoksa listede aşağıdayken
     // gün değiştirmek kullanıcıyı yukarı fırlatırdı.
@@ -3222,8 +3239,27 @@ async function route() {
   // Proxy adresi meta.json'dan paintNav içinde ayarlanıyor; ilk canlı isteği
   // bundan önce başlarsa yanlışlıkla FotMob'a doğrudan gidiyor.
   applyLive();
+  if (isMatchRoute) {
+    if (!liveTimer) {
+      setBootProgress(70, "Canlı veriler bekleniyor…");
+      startBootProgress("Canlı veriler bekleniyor…");
+      await startLive();
+      if (version !== routeVersion) return;
+      applyLive();
+    }
+    setBootProgress(82, "Maç detayları yükleniyor…");
+    startBootProgress("Maç detayları yükleniyor…");
+    await Promise.race([
+      fillMatchDetail(),
+      new Promise((resolve) => setTimeout(resolve, 10_000)),
+    ]);
+    if (version !== routeVersion) return;
+    finishBootLoader("Maç verileri hazır");
+    return;
+  }
+  if (liveTimer) paintGoals();
   setBootProgress(78, "Canlı maçlar bekleniyor…");
-  startBootProgress();
+  startBootProgress("Canlı maçlar bekleniyor…");
   startLive().then((success) => {
     finishBootLoader(success
       ? "Canlı maç kontrolü tamamlandı"
@@ -3729,12 +3765,27 @@ function goalLabel(goal) {
   return `${esc(goal.name)} ${goal.minute}'${marks}`;
 }
 
+function paintNodeEvents(node, events) {
+  const { goals, redCards } = events;
+  const put = (selector, html) =>
+    node.querySelectorAll(selector).forEach((s) => { s.innerHTML = html; });
+
+  put(".goals-h", goals.filter((g) => g.home).map(goalLabel).join(", "));
+  put(".goals-a", goals.filter((g) => !g.home).map(goalLabel).join(", "));
+  const homeCards = redCards.filter((c) => c.home);
+  const awayCards = redCards.filter((c) => !c.home);
+  put(".cards-h", redCardBadge(homeCards));
+  put(".cards-a", redCardBadge(awayCards));
+  return { homeCards, awayCards };
+}
+
 async function paintGoals() {
   if (goalsUnavailable || !goalProxy) return;
-  for (const node of document.querySelectorAll("[data-live]")) {
+  const nodes = [...document.querySelectorAll("[data-live]")];
+  await Promise.all(nodes.map(async (node) => {
     const state = liveData.get(node.dataset.live);
-    if (!state?.matchId) continue;
-    if (!node.querySelector(".goals-h, .cards-h")) continue;
+    if (!state?.matchId) return;
+    if (!node.querySelector(".goals-h, .cards-h")) return;
 
     let events;
     try {
@@ -3742,18 +3793,9 @@ async function paintGoals() {
       // yalnızca skora bakılsaydı kart maç boyunca hiç görünmezdi.
       events = await fetchGoals(state.matchId,
         `${state.home}-${state.away}@${state.minute}`);
-    } catch { continue; }
+    } catch { return; }
 
-    const { goals, redCards } = events;
-    const put = (selector, html) =>
-      node.querySelectorAll(selector).forEach((s) => { s.innerHTML = html; });
-
-    put(".goals-h", goals.filter((g) => g.home).map(goalLabel).join(", "));
-    put(".goals-a", goals.filter((g) => !g.home).map(goalLabel).join(", "));
-    const homeCards = redCards.filter((c) => c.home);
-    const awayCards = redCards.filter((c) => !c.home);
-    put(".cards-h", redCardBadge(homeCards));
-    put(".cards-a", redCardBadge(awayCards));
+    const { homeCards, awayCards } = paintNodeEvents(node, events);
 
     // Kart skoru değiştirmediği için canlı skordan anlaşılmıyor; sayı
     // burada, kartlar çizilirken karşılaştırılıyor. Bir maçı ilk görüşte
@@ -3771,7 +3813,7 @@ async function paintGoals() {
       }
     }
     previousCards.set(key, nowCards);
-  }
+  }));
 }
 
 /** Maçı canlı veriyle eşleştiren anahtar. İsimle değil kimlikle eşleşiyor. */
@@ -3890,6 +3932,10 @@ function applyLive() {
     } else if (state.finished) {
       clock.textContent = "BİTTİ";
     }
+    const cached = state.matchId ? goalCache.get(state.matchId) : null;
+    if (cached && node.querySelector(".goals-h, .cards-h")) {
+      paintNodeEvents(node, cached.events);
+    }
   }
   // Sınıflar tazelendi; sekme sayaçları ve gizleme ona göre yeniden kurulur.
   applyDayFilter();
@@ -3939,7 +3985,9 @@ async function refreshLive(force = false) {
     fillMatchDetail();
 
     const sig = finishedSignature();
-    if (sig !== lastFinishedSig) {
+    const changed = sig !== lastFinishedSig;
+    lastFinishedSig = sig;
+    if (changed) {
       // Yalnızca tabloyu etkileyen görünümlerde; maç listesi zaten
       // applyLive() ile yerinde güncelleniyor.
       const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
@@ -3948,9 +3996,8 @@ async function refreshLive(force = false) {
       // ile yerinde güncelleniyor, yeniden çizmek akışı boşuna yeniden
       // yükletirdi.
       const affected = parts[0] !== "mac" && parts[0] !== "model";
-      if (affected) route();
+      if (affected) await route();
     }
-    lastFinishedSig = sig;
     return true;
   } catch (error) {
     if (!liveFetchFailed) console.warn("Canlı veri alınamadı:", error);
@@ -3983,9 +4030,33 @@ function startLive() {
 
 let liveStartupPromise = null;
 let bootProgressTimer = null;
+let bootHideTimer1 = null;
+let bootHideTimer2 = null;
+let bootSafetyTimer = null;
+let bootProgressLabel = "Canlı maçlar bekleniyor…";
 
-function startBootProgress() {
+function showBootLoader(label = "Yükleniyor…") {
   const loader = el("boot-loader");
+  if (!loader) return;
+  clearTimeout(bootHideTimer1);
+  clearTimeout(bootHideTimer2);
+  clearTimeout(bootSafetyTimer);
+  stopBootProgress();
+  delete loader.dataset.finishing;
+  loader.classList.remove("is-done");
+  loader.hidden = false;
+  document.documentElement.classList.add("boot-loading");
+  loader.dataset.progress = "0";
+  setBootProgress(15, label);
+  startBootProgress(label);
+  bootSafetyTimer = setTimeout(() => {
+    finishBootLoader("Yükleme süresi aşıldı; sayfa açılıyor");
+  }, 10_000);
+}
+
+function startBootProgress(label) {
+  const loader = el("boot-loader");
+  if (label) bootProgressLabel = label;
   if (!loader || loader.hidden || loader.classList.contains("is-done")
       || loader.dataset.finishing === "1") return;
   clearInterval(bootProgressTimer);
@@ -3997,7 +4068,7 @@ function startBootProgress() {
       bootProgressTimer = null;
       return;
     }
-    setBootProgress(Math.min(96, current + 1), "Canlı maçlar bekleniyor…");
+    setBootProgress(Math.min(96, current + 1), bootProgressLabel);
   }, 300);
 }
 
@@ -4027,12 +4098,13 @@ function finishBootLoader(label) {
   const loader = el("boot-loader");
   if (!loader || loader.hidden || loader.classList.contains("is-done")
       || loader.dataset.finishing === "1") return;
+  clearTimeout(bootSafetyTimer);
   stopBootProgress();
   setBootProgress(100, label);
   loader.dataset.finishing = "1";
-  setTimeout(() => {
+  bootHideTimer1 = setTimeout(() => {
     loader.classList.add("is-done");
-    setTimeout(() => {
+    bootHideTimer2 = setTimeout(() => {
       loader.hidden = true;
       document.documentElement.classList.remove("boot-loading");
     }, 300);
