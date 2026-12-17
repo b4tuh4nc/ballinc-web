@@ -42,6 +42,8 @@ dolayısıyla eşleşme kaymıyor.
 from __future__ import annotations
 
 import argparse
+import json
+import re
 import sys
 import time
 
@@ -54,6 +56,7 @@ from pipeline.sources import fotmob
 
 DETAILS_DIR = DATA_DIR / "details"
 DETAIL_URL = "https://www.fotmob.com/api/data/matchDetails"
+MATCH_PAGE_URL = "https://www.fotmob.com/match"
 
 # İstekler arası bekleme. Kaynağa saygı: 42 bin istek atılacak.
 SLEEP = 0.5
@@ -187,17 +190,48 @@ def _venue(content: dict) -> dict:
     }
 
 
-def fetch_detail(fotmob_id: str) -> dict | None:
+def _fetch_content(fotmob_id: str) -> dict | None:
     try:
         response = requests.get(DETAIL_URL, params={"matchId": fotmob_id},
                                 headers=fotmob.HEADERS, timeout=30)
-    except Exception:
+    except requests.RequestException:
+        response = None
+    if response is not None and response.status_code == 200:
+        try:
+            content = response.json().get("content")
+            if isinstance(content, dict):
+                return content
+        except (ValueError, AttributeError):
+            pass
+
+    try:
+        page = requests.get(
+            f"{MATCH_PAGE_URL}/{fotmob_id}",
+            headers={**fotmob.HEADERS, "Accept": "text/html,application/xhtml+xml"},
+            timeout=30,
+        )
+    except requests.RequestException:
         return None
-    if response.status_code != 200:
+    if page.status_code != 200:
+        return None
+    next_data = re.search(
+        r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>',
+        page.text,
+        re.DOTALL,
+    )
+    if not next_data:
         return None
     try:
-        content = response.json().get("content") or {}
-    except ValueError:
+        payload = json.loads(next_data.group(1))
+    except json.JSONDecodeError:
+        return None
+    content = payload.get("props", {}).get("pageProps", {}).get("content")
+    return content if isinstance(content, dict) else None
+
+
+def fetch_detail(fotmob_id: str) -> dict | None:
+    content = _fetch_content(fotmob_id)
+    if content is None:
         return None
 
     # Tek bir bozuk maç 5.000 isteklik işi öldürmemeli: ayrıştırma hatası
@@ -274,7 +308,9 @@ def process(league: str, season: str, budget: int) -> tuple[int, int]:
                 "match_id",
             ])
     complete = have - corner_missing
-    todo = ours[~ours["match_id"].isin(complete)]
+    todo = ours[~ours["match_id"].isin(complete)].sort_values(
+        "datetime", ascending=False,
+    )
     if todo.empty:
         return 0, 0
     missing = list(todo["match_id"])
@@ -309,7 +345,8 @@ def process(league: str, season: str, budget: int) -> tuple[int, int]:
         rows.append({"match_id": match_id, "fotmob_id": fotmob_id, **detail})
 
     if rows:
-        merged = pd.concat([cache, pd.DataFrame(rows)], ignore_index=True)
+        new_df = pd.DataFrame(rows)
+        merged = new_df if cache.empty else pd.concat([cache, new_df], ignore_index=True)
         merged = merged.drop_duplicates("match_id", keep="last")
         DETAILS_DIR.mkdir(parents=True, exist_ok=True)
         merged.to_parquet(cache_path(league, season), index=False)
@@ -325,6 +362,7 @@ def load_all() -> pd.DataFrame:
     if not DETAILS_DIR.exists():
         return pd.DataFrame(columns=COLUMNS)
     frames = [pd.read_parquet(p) for p in sorted(DETAILS_DIR.glob("*.parquet"))]
+    frames = [f for f in frames if not f.empty]
     if not frames:
         return pd.DataFrame(columns=COLUMNS)
     return pd.concat(frames, ignore_index=True).drop_duplicates("match_id")

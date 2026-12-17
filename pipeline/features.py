@@ -78,10 +78,11 @@ def merge_detail_xg(matches: pd.DataFrame, details: pd.DataFrame) -> pd.DataFram
         "home_ht_corners", "away_ht_corners",
     ) if c in details.columns]
     detail_xg = details[detail_columns].copy().drop_duplicates("match_id", keep="last")
-    if {"home_xg", "away_xg"}.issubset(detail_xg.columns):
-        detail_xg = detail_xg.dropna(subset=["home_xg", "away_xg"])
     if detail_xg.empty:
         return matches
+    if {"home_xg", "away_xg"}.issubset(detail_xg.columns):
+        complete_xg = detail_xg[["home_xg", "away_xg"]].notna().all(axis=1)
+        detail_xg.loc[~complete_xg, ["home_xg", "away_xg"]] = np.nan
 
     merged = matches.merge(
         detail_xg, on="match_id", how="left", suffixes=("", "_detail"),

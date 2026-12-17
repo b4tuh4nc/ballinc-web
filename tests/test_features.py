@@ -133,3 +133,27 @@ def test_fotmob_detail_xg_fills_missing_values_without_overwriting_source():
     assert enriched["has_xg"].to_dict() == {
         "understat": True, "fallback": True, "no-detail": False,
     }
+
+
+def test_fotmob_detail_corners_are_kept_when_xg_is_unavailable():
+    matches = pd.DataFrame({
+        "match_id": ["corner-only"],
+        "home_xg": [np.nan],
+        "away_xg": [np.nan],
+        "has_xg": [False],
+    })
+    details = pd.DataFrame({
+        "match_id": ["corner-only"],
+        "home_xg": [np.nan],
+        "away_xg": [np.nan],
+        "home_corners": [6.0],
+        "away_corners": [4.0],
+        "home_ht_corners": [2.0],
+        "away_ht_corners": [1.0],
+    })
+
+    enriched = features.merge_detail_xg(matches, details).set_index("match_id")
+
+    assert enriched.loc["corner-only", [
+        "home_corners", "away_corners", "home_ht_corners", "away_ht_corners",
+    ]].tolist() == [6.0, 4.0, 2.0, 1.0]
