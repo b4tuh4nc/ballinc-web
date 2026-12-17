@@ -25,6 +25,8 @@ const ALLOWED_ORIGINS = new Set([
 
 const DETAILS = "https://www.fotmob.com/api/data/matchDetails?matchId=";
 const BY_DATE = "https://www.fotmob.com/api/data/matches?date=";
+const IDDAA_EVENTS = "https://sportsbookv2.iddaa.com/sportsbook/events?st=1&type=0&version=0";
+const IDDAA_CACHE = 300;    // İddaa bülteni 5 dk önbellek
 const PUBLIC_LEAGUES = {
   EPL: 47,
   La_Liga: 87,
@@ -48,10 +50,30 @@ const PUBLIC_LEAGUES = {
   CRO: 252,
 };
 
-const LIVE_CACHE = 30;      // devam eden maç
+const LIVE_CACHE = 15;      // devam eden maç
 const DETAIL_LIVE_CACHE = 15;
 const DONE_CACHE = 21600;   // bitmiş maç
 const TIMELINE_CACHE_VERSION = "v3";
+const ESPN_DATE = "https://site.api.espn.com/apis/site/v2/sports/soccer";
+const BBC_DATE = "https://web-cdn.api.bbci.co.uk/wc-poll-data/container/sport-data-scores-fixtures";
+const ESPN_SLUGS = {
+  47: "eng.1",
+  87: "esp.1",
+  55: "ita.1",
+  54: "ger.1",
+  53: "fra.1",
+  71: "tur.1",
+  42: "uefa.champions",
+  73: "uefa.europa",
+  10216: "uefa.europa.conf",
+  57: "ned.1",
+  61: "por.1",
+  40: "bel.1",
+  64: "sco.1",
+  135: "gre.1",
+  46: "den.1",
+  38: "aut.1",
+};
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
@@ -117,57 +139,296 @@ export function buildLivePayload(date, leagueMatches) {
   };
 }
 
-async function fetchPublicLive(date, leagueIds = Object.values(PUBLIC_LEAGUES)) {
-  const season = `${date.slice(0, 4)}/${Number(date.slice(0, 4)) + 1}`;
+function isValidLeagueCode(code) {
+  return /^[A-Za-z0-9_]+$/.test(code);
+}
+
+const TEAM_STOPWORDS = new Set([
+  "fc", "fk", "sk", "sc", "cf", "ac", "as", "ssc", "us", "bk", "ik",
+  "if", "sv", "vfb", "tsg", "rc", "cd", "ud", "sd", "rcd", "afc",
+]);
+
+function normalizeTeamName(value) {
+  const ascii = String(value ?? "")
+    .replace(/ı/g, "i")
+    .replace(/İ/g, "i")
+    .replace(/ğ/gi, "g")
+    .replace(/ş/gi, "s")
+    .replace(/ç/gi, "c")
+    .replace(/ö/gi, "o")
+    .replace(/ü/gi, "u")
+    .replace(/ø/gi, "o")
+    .replace(/æ/gi, "ae")
+    .replace(/ß/g, "ss")
+    .replace(/ł/gi, "l")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/munich/g, "munchen")
+    .replace(/[^a-z0-9 ]+/g, " ");
+  return ascii
+    .split(/\s+/)
+    .filter((token) => token && !TEAM_STOPWORDS.has(token))
+    .join("");
+}
+
+function teamNamesMatch(fmTeam, espnNames) {
+  const fmList = [fmTeam?.name, fmTeam?.shortName]
+    .map(normalizeTeamName)
+    .filter(Boolean);
+  const esList = espnNames.map(normalizeTeamName).filter(Boolean);
+  return fmList.some((a) => esList.some((b) => a === b || a.includes(b) || b.includes(a)));
+}
+
+export function espnStatusToLiveTime(status) {
+  const type = status?.type ?? {};
+  const typeName = String(type.name ?? "");
+  const state = String(type.state ?? "");
+  const completed = !!type.completed || state === "post"
+    || typeName === "STATUS_FULL_TIME"
+    || typeName === "STATUS_FINAL_AET"
+    || typeName === "STATUS_FINAL_PEN";
+  if (completed) return { short: "FT", maxTime: 90 };
+  if (typeName === "STATUS_HALFTIME" || status?.displayClock === "HT") {
+    return { short: "HT", maxTime: 45 };
+  }
+  const period = Number(status?.period) || 1;
+  const maxTime = period === 1 ? 45 : period === 2 ? 90 : period === 3 ? 105 : 120;
+  const clockText = String(status?.displayClock ?? "").trim();
+  const addedMatch = /^(\d+)'\+(\d+)'?$/.exec(clockText);
+  if (addedMatch) {
+    const base = Number(addedMatch[1]);
+    const added = Number(addedMatch[2]);
+    return { short: String(base + added), maxTime: base };
+  }
+  const minuteMatch = /^(\d+)'?$/.exec(clockText);
+  if (minuteMatch) {
+    return { short: minuteMatch[1], maxTime };
+  }
+  if (Number.isFinite(status?.clock) && status.clock > 0) {
+    return { short: String(Math.max(1, Math.ceil(status.clock / 60))), maxTime };
+  }
+  return { short: "", maxTime };
+}
+
+async function fetchEspnLeague(date, slug) {
+  try {
+    const response = await fetch(
+      `${ESPN_DATE}/${slug}/scoreboard?dates=${date}&limit=100`,
+      { headers: { "User-Agent": UA, Accept: "application/json" } },
+    );
+    if (!response.ok) return null;
+    const payload = await response.json();
+    const out = [];
+    for (const event of payload.events ?? []) {
+      const comp = event.competitions?.[0] ?? {};
+      const competitors = comp.competitors ?? [];
+      const home = competitors.find((c) => c.homeAway === "home");
+      const away = competitors.find((c) => c.homeAway === "away");
+      if (!home || !away) continue;
+      const status = event.status ?? {};
+      const type = status.type ?? {};
+      const typeName = String(type.name ?? "");
+      const state = String(type.state ?? "");
+      const finished = !!type.completed || state === "post"
+        || typeName === "STATUS_FULL_TIME"
+        || typeName === "STATUS_FINAL_AET"
+        || typeName === "STATUS_FINAL_PEN";
+      const ongoing = !finished && (
+        state === "in"
+        || typeName === "STATUS_IN_PROGRESS"
+        || typeName === "STATUS_HALFTIME"
+        || typeName === "STATUS_END_PERIOD"
+      );
+      const started = finished || ongoing;
+      const homeScore = home.score == null ? null : Number(home.score);
+      const awayScore = away.score == null ? null : Number(away.score);
+      const utcMs = Date.parse(event.date ?? "");
+      out.push({
+        homeNames: [home.team?.displayName, home.team?.shortDisplayName, home.team?.name],
+        awayNames: [away.team?.displayName, away.team?.shortDisplayName, away.team?.name],
+        utcMs: Number.isFinite(utcMs) ? utcMs : null,
+        homeScore: Number.isFinite(homeScore) ? homeScore : null,
+        awayScore: Number.isFinite(awayScore) ? awayScore : null,
+        started,
+        ongoing,
+        finished,
+        liveTime: started ? espnStatusToLiveTime(status) : null,
+      });
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+function bbcStatusToLiveTime(event) {
+  const status = String(event?.status ?? "");
+  const period = String(event?.periodLabel?.value ?? "").trim();
+  if (status === "PostEvent" || period === "FT") return { short: "FT", maxTime: 90 };
+  if (period === "HT") return { short: "HT", maxTime: 45 };
+  const addedMatch = /^(\d+)'\+(\d+)'?$/.exec(period);
+  if (addedMatch) {
+    const base = Number(addedMatch[1]);
+    return { short: String(base + Number(addedMatch[2])), maxTime: base };
+  }
+  const minMatch = /^(\d+)'$/.exec(period);
+  if (minMatch) {
+    const minute = Number(minMatch[1]);
+    return { short: String(minute), maxTime: minute <= 45 ? 45 : 90 };
+  }
+  return null;
+}
+
+async function fetchBbcDate(date) {
+  const iso = `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`;
+  const url = `${BBC_DATE}?selectedEndDate=${iso}&selectedStartDate=${iso}`
+    + `&todayDate=${iso}&urn=urn%3Abbc%3Asportsdata%3Afootball%3Atournament-collection%3Acollated&useSdApi=false`;
+  try {
+    const response = await fetch(url, {
+      headers: { "User-Agent": UA, Accept: "application/json" },
+    });
+    if (!response.ok) return null;
+    const payload = await response.json();
+    const out = [];
+    for (const group of payload.eventGroups ?? []) {
+      for (const sec of group.secondaryGroups ?? []) {
+        for (const event of sec.events ?? []) {
+          const homeScore = event.home?.score == null ? null : Number(event.home.score);
+          const awayScore = event.away?.score == null ? null : Number(event.away.score);
+          if (!Number.isFinite(homeScore) || !Number.isFinite(awayScore)) continue;
+          const finished = event.status === "PostEvent";
+          const ongoing = event.status === "MidEvent";
+          if (!finished && !ongoing) continue;
+          const utcMs = Date.parse(event.date?.iso ?? event.startDateTime ?? "");
+          out.push({
+            homeNames: [event.home?.fullName, event.home?.shortName],
+            awayNames: [event.away?.fullName, event.away?.shortName],
+            utcMs: Number.isFinite(utcMs) ? utcMs : null,
+            homeScore,
+            awayScore,
+            started: true,
+            ongoing,
+            finished,
+            liveTime: bbcStatusToLiveTime(event),
+          });
+        }
+      }
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchPublicLive(
+  date,
+  leagueIds = Object.values(PUBLIC_LEAGUES),
+  { liveOverlay = true } = {},
+) {
+  const year = Number(date.slice(0, 4));
+  const month = Number(date.slice(4, 6));
+  const startYear = month >= 7 ? year : year - 1;
+  const season = `${startYear}/${startYear + 1}`;
   const out = [];
+  let okCount = 0;
+  const now = Date.now();
+  const needsBbc = liveOverlay && leagueIds.some((id) => !ESPN_SLUGS[id]);
+  const bbcEventsPromise = needsBbc ? fetchBbcDate(date) : Promise.resolve(null);
   await Promise.all(leagueIds.map(async (leagueId) => {
     const url = `https://www.fotmob.com/leagues/${leagueId}/overview?season=${encodeURIComponent(season)}`;
+    const slug = liveOverlay ? ESPN_SLUGS[leagueId] : null;
     try {
-      const response = await fetch(url, {
-        headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml" },
-      });
-      if (!response.ok) return;
-      const html = await response.text();
-      const match = html.match(/<script id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/s);
-      if (!match) return;
-      const payload = JSON.parse(match[1]);
-      const fixtures = payload?.props?.pageProps?.fixtures?.allMatches ?? [];
-      const matches = fixtures.filter((item) =>
+      const [fmResult, espnEvents, bbcEvents] = await Promise.all([
+        (async () => {
+          const response = await fetch(url, {
+            headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml" },
+          });
+          if (!response.ok) return null;
+          const html = await response.text();
+          const match = html.match(/<script id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/s);
+          if (!match) return null;
+          const payload = JSON.parse(match[1]);
+          const fixtures = payload?.props?.pageProps?.fixtures?.allMatches;
+          return Array.isArray(fixtures) ? fixtures : null;
+        })(),
+        slug ? fetchEspnLeague(date, slug) : Promise.resolve(null),
+        !slug ? bbcEventsPromise : Promise.resolve(null),
+      ]);
+      if (!fmResult) return;
+      okCount += 1;
+      const matches = await Promise.all(fmResult.filter((item) =>
         String(item?.status?.utcTime ?? "").startsWith(
           `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`
         )
-      ).map((item) => ({
-        id: item.id,
-        home: (() => {
-          const found = /^(\d+)\s*-\s*(\d+)$/.exec(
-            String(item.status?.scoreStr ?? "").trim(),
-          );
-          return found
-            ? { ...item.home, score: Number(found[1]) }
-            : item.home;
-        })(),
-        away: (() => {
-          const found = /^(\d+)\s*-\s*(\d+)$/.exec(
-            String(item.status?.scoreStr ?? "").trim(),
-          );
-          return found
-            ? { ...item.away, score: Number(found[2]) }
-            : item.away;
-        })(),
-        status: {
-          ...item.status,
-          started: item.status?.started ?? !!item.status?.ongoing,
-          ongoing: item.status?.ongoing ?? (
-            !!item.status?.started && !item.status?.finished
+      ).map(async (item) => {
+        const fmUtcMs = Date.parse(item.status?.utcTime ?? "");
+        const matchRealtime = (list) => list?.find((ev) =>
+          teamNamesMatch(item.home, ev.homeNames)
+          && teamNamesMatch(item.away, ev.awayNames)
+          && (ev.utcMs === null || !Number.isFinite(fmUtcMs)
+            || Math.abs(ev.utcMs - fmUtcMs) <= 30 * 60_000)
+        ) ?? null;
+        const realtimeMatch = matchRealtime(espnEvents) ?? matchRealtime(bbcEvents);
+
+        let baseStatus = item.status ?? {};
+        // ESPN/BBC'nin anlik skor vermedigi liglerde (ornegin CZE) mac penceresindeki
+        // maclar 1 saatlik lig sayfasi onbellegi yerine 10 dk'lik mac sayfasindan
+        // tazeleniyor.
+        if (liveOverlay && !realtimeMatch && !baseStatus.finished && !baseStatus.cancelled
+            && Number.isFinite(fmUtcMs) && fmUtcMs <= now
+            && now - fmUtcMs <= 3.5 * 3600_000) {
+          try {
+            const page = await fetchMatchPage(item.id);
+            if (page?.header?.status) {
+              baseStatus = { ...baseStatus, ...page.header.status };
+            }
+          } catch {
+            // Tek mac sayfasi hatasi gun listesini bozmasin.
+          }
+        }
+
+        const scoreParts = /^(\d+)\s*-\s*(\d+)$/.exec(
+          String(baseStatus.scoreStr ?? "").trim(),
+        );
+        let homeScore = scoreParts ? Number(scoreParts[1]) : item.home?.score;
+        let awayScore = scoreParts ? Number(scoreParts[2]) : item.away?.score;
+        let status = {
+          ...baseStatus,
+          started: baseStatus.started ?? !!baseStatus.ongoing,
+          ongoing: baseStatus.ongoing ?? (
+            !!baseStatus.started && !baseStatus.finished
           ),
-        },
+        };
+
+        if (realtimeMatch && realtimeMatch.started) {
+          if (realtimeMatch.homeScore !== null && realtimeMatch.awayScore !== null) {
+            homeScore = realtimeMatch.homeScore;
+            awayScore = realtimeMatch.awayScore;
+            status.scoreStr = `${homeScore} - ${awayScore}`;
+          }
+          status = {
+            ...status,
+            started: true,
+            ongoing: realtimeMatch.ongoing,
+            finished: realtimeMatch.finished,
+            liveTime: realtimeMatch.liveTime ?? status.liveTime,
+          };
+        }
+
+        return {
+          id: item.id,
+          home: homeScore != null ? { ...item.home, score: homeScore } : item.home,
+          away: awayScore != null ? { ...item.away, score: awayScore } : item.away,
+          status,
+        };
       }));
       if (matches.length) out.push({ leagueId, matches });
     } catch {
       // Tek ligdeki erişim sorunu bütün canlı akışı öldürmesin.
     }
   }));
-  return buildLivePayload(date, out);
+  return { payload: buildLivePayload(date, out), okCount };
 }
 
 /** Bitmiş maçlarda FotMob maç kimliği elimizde olmuyor: site yalnızca takım
@@ -190,7 +451,11 @@ async function resolveMatchId(date, home, away, leagueCode) {
   // yapıyoruz; yalnızca bir lig taranması gereksiz istekleri önlüyor.
   const leagueId = PUBLIC_LEAGUES[leagueCode];
   if (Number.isInteger(leagueId)) {
-    const publicPayload = await fetchPublicLive(date, [leagueId]);
+    const { payload: publicPayload } = await fetchPublicLive(
+      date,
+      [leagueId],
+      { liveOverlay: false },
+    );
     for (const group of publicPayload.leagues ?? []) {
       for (const match of group.matches ?? []) {
         if (String(match.home?.id) === home && String(match.away?.id) === away) {
@@ -442,10 +707,35 @@ async function fetchMatchPage(matchId) {
   };
 }
 
+export function extractIddaaOdds(payload) {
+  const out = [];
+  for (const ev of payload?.data?.events ?? []) {
+    const market = (ev.m ?? []).find((m) => m.t === 1 && m.st === 1);
+    if (!market) continue;
+    const byNo = new Map();
+    for (const outcome of market.o ?? []) {
+      const odd = Number(outcome.odd);
+      if (Number.isFinite(odd) && odd >= 1.01) byNo.set(outcome.no, odd);
+    }
+    const o1 = byNo.get(1);
+    const oX = byNo.get(2);
+    const o2 = byNo.get(3);
+    if (!o1 || !oX || !o2) continue;
+    out.push({
+      h: ev.hn ?? "",
+      a: ev.an ?? "",
+      d: Number.isFinite(ev.d) ? ev.d : null,
+      o: [o1, oX, o2],
+    });
+  }
+  return out;
+}
+
 export default {
   async fetch(request) {
     const origin = request.headers.get("Origin") ?? "";
-    const allowed = ALLOWED_ORIGINS.has(origin) || /^http:\/\/localhost:\d+$/.test(origin);
+    const allowed = ALLOWED_ORIGINS.has(origin)
+      || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
     if (!allowed) return new Response("origin izinli değil", { status: 403 });
 
     const cors = corsHeaders(origin);
@@ -457,6 +747,48 @@ export default {
     }
 
     const params = new URL(request.url).searchParams;
+    if (params.get("iddaa") === "1") {
+      const key = "iddaa:v1";
+      const cached = memoryGet(key);
+      if (cached) {
+        return new Response(cached, {
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": `public, max-age=${IDDAA_CACHE}`,
+            ...cors,
+          },
+        });
+      }
+      let response;
+      try {
+        response = await fetch(IDDAA_EVENTS, {
+          headers: { "User-Agent": UA, Accept: "application/json" },
+        });
+      } catch {
+        return new Response("İddaa bülteni alınamadı", { status: 502, headers: cors });
+      }
+      if (!response.ok) {
+        return new Response(`İddaa kaynak hatası: ${response.status}`, {
+          status: 502,
+          headers: cors,
+        });
+      }
+      const payload = await response.json();
+      const body = JSON.stringify({
+        source: "iddaa",
+        updatedAt: Date.now(),
+        events: extractIddaaOdds(payload),
+      });
+      memorySet(key, body, IDDAA_CACHE);
+      return new Response(body, {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": `public, max-age=${IDDAA_CACHE}`,
+          ...cors,
+        },
+      });
+    }
+
     let matchId = params.get("matchId") ?? "";
     const date = params.get("date") ?? "";
     const home = params.get("home") ?? "";
@@ -475,7 +807,7 @@ export default {
       const requestedCodes = params.has("leagues")
         ? params.get("leagues").split(",").filter(Boolean)
         : null;
-      if (requestedCodes?.some((code) => !/^[A-Z0-9_]+$/.test(code))) {
+      if (requestedCodes?.some((code) => !isValidLeagueCode(code))) {
         return new Response("geçersiz lig", { status: 400, headers: cors });
       }
       const leagueIds = requestedCodes === null
@@ -503,9 +835,8 @@ export default {
       if (response.ok) {
         body = await response.text();
       } else {
-        const publicPayload = await fetchPublicLive(date, leagueIds);
-        const hasMatches = publicPayload.leagues.some((league) => league.matches.length);
-        if (!hasMatches) {
+        const { payload: publicPayload, okCount } = await fetchPublicLive(date, leagueIds);
+        if (okCount === 0) {
           const rejected = response.headers.get("x-mas-rejected");
           const reason = rejected ? ` (${rejected})` : "";
           return new Response(`FotMob kaynak hatası: ${response.status}${reason}`, {
@@ -526,7 +857,7 @@ export default {
       if (!(num(date, 8) && date.length === 8 && num(home, 10) && num(away, 10))) {
         return new Response("geçersiz parametre", { status: 400, headers: cors });
       }
-      if (leagueCode && !/^[A-Z0-9_]+$/.test(leagueCode)) {
+      if (leagueCode && !isValidLeagueCode(leagueCode)) {
         return new Response("geçersiz lig", { status: 400, headers: cors });
       }
       const key = `resolve:${date}:${home}:${away}:${leagueCode}`;

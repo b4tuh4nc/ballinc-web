@@ -1785,8 +1785,7 @@ async function fillMatchDetail() {
   try {
     let payload = fresh ? cached.payload : null;
     if (!payload) {
-      const response = await fetch(`${goalProxy}?${slot.dataset.query}`,
-                                   { cache: "no-store" });
+      const response = await fetchProxy(slot.dataset.query);
       if (!response.ok) {
         console.warn("Maç detayları alınamadı:", response.status);
         showDetailStatus(query.split("|")[0],
@@ -1851,9 +1850,12 @@ async function fillMatchDetail() {
     maç akışı ve istatistikler. Tahmin sayfasından ayrı çünkü gösterilecek
     şey farklı — olasılıklar artık bir öngörü değil, bir kayıt. */
 function viewResult(result, data, meta, tab) {
-  const [hg, ag] = result.score;
-  const f = result.forecast;
-  const week = result.round ? ` · ${result.round}. Hafta` : "";
+  const res = result.league || !data?.league
+    ? result
+    : { ...result, league: data.league };
+  const [hg, ag] = res.score;
+  const f = res.forecast;
+  const week = res.round ? ` · ${res.round}. Hafta` : "";
 
   // ── Tüm market tahminleri: skor üzerinden gerçek sonucu hesapla ──────────
   function resultVerdictsHTML(f, hg, ag, lambdas) {
@@ -2041,7 +2043,7 @@ function viewResult(result, data, meta, tab) {
     </section>`;
   }
 
-  const verdict = resultVerdictsHTML(f, hg, ag, result.lambdas);
+  const verdict = resultVerdictsHTML(f, hg, ag, res.lambdas);
 
   return `
     ${backLink(data)}
@@ -2049,23 +2051,23 @@ function viewResult(result, data, meta, tab) {
     <div class="match-hero">
       <div class="hero-names">
         <div class="hero-team">
-          ${crest(result.home.id, "lg")}
-          <strong><span class="team-name" data-team="${esc(result.home.id)}">${esc(result.home.name)}</span></strong>
+          ${crest(res.home.id, "lg")}
+          <strong><span class="team-name" data-team="${esc(res.home.id)}">${esc(res.home.name)}</span></strong>
         </div>
         <div class="hero-mid">
           <strong class="hero-score final">${hg}<span class="dash">–</span>${ag}</strong>
-          ${esc(dayLabel(result.kickoff))}${week}
-          ${result.xg ? `<span class="muted">xG ${result.xg[0]} - ${result.xg[1]}</span>` : ""}
+          ${esc(dayLabel(res.kickoff))}${week}
+          ${res.xg ? `<span class="muted">xG ${res.xg[0]} - ${res.xg[1]}</span>` : ""}
         </div>
         <div class="hero-team">
-          ${crest(result.away.id, "lg")}
-          <strong><span class="team-name" data-team="${esc(result.away.id)}">${esc(result.away.name)}</span></strong>
+          ${crest(res.away.id, "lg")}
+          <strong><span class="team-name" data-team="${esc(res.away.id)}">${esc(res.away.name)}</span></strong>
         </div>
       </div>
     </div>
 
-    ${verdict ? matchTabs(`#/mac/${encodeURIComponent(result.id)}`, tab) : ""}
-    ${!verdict || (tab ?? "") !== "tahmin" ? detailSlot(result, tab) : verdict}`;
+    ${verdict ? matchTabs(`#/mac/${encodeURIComponent(res.id)}`, tab) : ""}
+    ${!verdict || (tab ?? "") !== "tahmin" ? detailSlot(res, tab) : verdict}`;
 }
 
 /* Modelin cümlesi.
@@ -2304,8 +2306,9 @@ async function viewMatch(id, tab) {
       const candidate = await getJSON(`${league.code}.json`);
       const found = (candidate.results ?? []).find((m) => m.id === id);
       if (found) {
-        noteLiveDays([found]);
-        return viewResult(found, candidate, meta, tab);
+        const result = found.league ? found : { ...found, league: candidate.league ?? league.code };
+        noteLiveDays([result]);
+        return viewResult(result, candidate, meta, tab);
       }
     }
     return `<a class="back" href="#/"><span class="arrow">←</span>Maçlar</a>
@@ -2798,9 +2801,74 @@ function setHiddenLeagues(set) {
   catch { /* özel pencere */ }
 }
 
-/** Seçili liglerden modelin en olası 1X2 sonuçlarını kullanarak üç kupon
-    oluşturur. Piyasa oranı olmayan maçlar kupona alınmaz. */
+/** Seçili liglerden modelin en olası 1X2 sonuçlarını ve Türkiye yasal İddaa
+    oranlarını kullanarak üç kupon oluşturur. İddaa bülteninde olmayan maçlar
+    kupona alınmaz. */
 let couponCandidates = [];
+let iddaaCache = null;
+
+const IDDAA_STOPWORDS = new Set([
+  "fc", "fk", "sk", "sc", "cf", "ac", "as", "ssc", "us", "bk", "ik",
+  "if", "sv", "vfb", "tsg", "rc", "cd", "ud", "sd", "rcd", "afc", "jk", "spor",
+]);
+
+function normalizeIddaaTeam(value) {
+  return String(value ?? "")
+    .replace(/ı/g, "i")
+    .replace(/İ/g, "i")
+    .replace(/ğ/gi, "g")
+    .replace(/ş/gi, "s")
+    .replace(/ç/gi, "c")
+    .replace(/ö/gi, "o")
+    .replace(/ü/gi, "u")
+    .replace(/ø/gi, "o")
+    .replace(/æ/gi, "ae")
+    .replace(/ß/g, "ss")
+    .replace(/ł/gi, "l")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/munich/g, "munih")
+    .replace(/munchen/g, "munih")
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .split(/\s+/)
+    .filter((token) => token && !IDDAA_STOPWORDS.has(token))
+    .join("");
+}
+
+function iddaaTeamMatches(team, iddaaNorm) {
+  if (!iddaaNorm) return false;
+  const names = [team?.name, team?.short].map(normalizeIddaaTeam).filter(Boolean);
+  return names.some((n) => n === iddaaNorm || n.includes(iddaaNorm) || iddaaNorm.includes(n));
+}
+
+async function fetchIddaaOdds() {
+  if (iddaaCache && Date.now() - iddaaCache.at < 300_000) return iddaaCache.events;
+  if (!goalProxy) throw new Error("İddaa oran servisi ayarlı değil");
+  const response = await fetchProxy("iddaa=1");
+  if (!response.ok) throw new Error(`İddaa bülteni alınamadı (HTTP ${response.status})`);
+  const payload = await response.json();
+  const events = (payload.events ?? []).map((ev) => ({
+    hn: normalizeIddaaTeam(ev.h),
+    an: normalizeIddaaTeam(ev.a),
+    d: Number.isFinite(ev.d) ? ev.d * 1000 : null,
+    o: ev.o,
+  }));
+  iddaaCache = { at: Date.now(), events };
+  return events;
+}
+
+function findIddaaOdds(match, iddaaEvents) {
+  const kickoffMs = Date.parse(match.kickoff);
+  for (const ev of iddaaEvents) {
+    if (ev.d !== null && Number.isFinite(kickoffMs)
+        && Math.abs(ev.d - kickoffMs) > 6 * 3600_000) continue;
+    if (iddaaTeamMatches(match.home, ev.hn) && iddaaTeamMatches(match.away, ev.an)) {
+      return ev.o;
+    }
+  }
+  return null;
+}
 
 function couponDayLabel(key) {
   if (key === todayKey()) return "Bugün";
@@ -2837,7 +2905,11 @@ function renderCouponBody() {
 
 async function openCouponModal() {
   const host = el("filter-host");
-  if (!state.couponDay) state.couponDay = todayKey();
+  const today = todayKey();
+  const maxCouponDay = shiftKey(today, 6);
+  if (!state.couponDay || state.couponDay < today || state.couponDay > maxCouponDay) {
+    state.couponDay = today;
+  }
   host.innerHTML = `
     <div class="coupon-scrim" data-coupon-close aria-hidden="true"></div>
     <div class="coupon-panel" role="dialog" aria-label="Otomatik kupon">
@@ -2861,20 +2933,30 @@ async function openCouponModal() {
     const leagueLabel = host.querySelector("#coupon-selected-leagues");
     if (leagueLabel) {
       leagueLabel.textContent = names.length
-        ? `${names.length} lig · ${names.join(", ")}`
+        ? `Resmi İddaa oranları · ${names.length} lig · ${names.join(", ")}`
         : "Seçili lig yok";
     }
-    const loaded = await Promise.all(codes.map(async (code) => ({
-      code,
-      data: await getJSON(`${code}.json`),
-    })));
+    const [loaded, iddaaEvents] = await Promise.all([
+      Promise.all(codes.map(async (code) => ({
+        code,
+        data: await getJSON(`${code}.json`),
+      }))),
+      fetchIddaaOdds(),
+    ]);
     couponCandidates = [];
+    const now = Date.now();
     for (const { code, data } of loaded) {
       for (const match of data.matches ?? []) {
-        if (match.score || !match.markets?.result || !match.market?.best_odds) continue;
+        if (match.score || !match.markets?.result) continue;
+        const live = liveData.get(liveKey(match) ?? "");
+        const kickoffMs = Date.parse(match.kickoff);
+        if (live?.ongoing || live?.finished
+            || (Number.isFinite(kickoffMs) && kickoffMs <= now)) continue;
+        const iddaaOdds = findIddaaOdds(match, iddaaEvents);
+        if (!iddaaOdds) continue;
         const probs = match.markets.result;
         const pick = probs.indexOf(Math.max(...probs));
-        const odds = Number(match.market.best_odds[pick]);
+        const odds = Number(iddaaOdds[pick]);
         if (!Number.isFinite(odds) || odds < 1.01) continue;
         couponCandidates.push({
           odds,
@@ -2889,7 +2971,7 @@ async function openCouponModal() {
     renderCouponBody();
   } catch (error) {
     host.querySelector(".coupon-body").innerHTML =
-      `<div class="empty">Kupon verileri yüklenemedi: ${esc(error.message)}</div>`;
+      `<div class="empty">İddaa oranları yüklenemedi: ${esc(error.message)}</div>`;
   }
 }
 
@@ -2906,7 +2988,7 @@ function beamCoupon(candidates, target, maxOdds) {
     for (const state of states) {
       if (state.picks.length >= 12) continue;
       const odds = state.odds * candidate.odds;
-      if (odds > maxOdds * 2.5) continue;
+      if (odds >= maxOdds) continue;
       next.push({ odds, picks: [...state.picks, candidate] });
     }
 
@@ -2939,8 +3021,8 @@ function targetRange(target) {
 
 function couponPanelHTML(candidates) {
   if (!candidates.length) {
-    return `<div class="empty">Seçili liglerde şu an oranlı maç bulunmuyor.</div>
-      <p class="coupon-disclaimer">Bilgi amaçlıdır; oranlar maç başlangıcına göre değişebilir.</p>`;
+    return `<div class="empty">Seçili liglerde bu gün için İddaa bülteninde oranlı maç bulunmuyor.</div>
+      <p class="coupon-disclaimer">Oranlar Türkiye yasal İddaa bülteninden alınır; maç başlangıcına göre değişebilir.</p>`;
   }
   const specs = [
     { target: 8, title: "10'un altında", cls: "low" },
@@ -2974,8 +3056,8 @@ function couponPanelHTML(candidates) {
     </section>`;
   });
   return `<div class="coupon-cards">${cards.join("")}</div>
-    <p class="coupon-disclaimer">Tahminler bilgilendirme amaçlıdır. Kupon sonucu garanti edilmez,
-      oranlar güncel olabilir. Seçimler modelin en olası 1X2 sonucu ve en iyi piyasa oranıyla oluşturulur.</p>`;
+    <p class="coupon-disclaimer">Oranlar Türkiye yasal İddaa bülteninden alınır. Tahminler bilgilendirme
+      amaçlıdır, kupon sonucu garanti edilmez. Seçimler modelin en olası 1X2 sonucu ve güncel İddaa oranıyla oluşturulur.</p>`;
 }
 
 /** Filtreyi gövde seviyesindeki kabına çizer.
@@ -3114,6 +3196,7 @@ async function route() {
     // kalmasın (kap #view dışında olduğu için kendiliğinden temizlenmiyor).
     if (parts.length) {
       state.filterOpen = false;
+      state.couponOpen = false;
       el("filter-host").innerHTML = "";
     }
     document.body.classList.toggle("cal-open", state.calOpen);
@@ -3360,7 +3443,18 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && state.calOpen) {
+  if (event.key !== "Escape") return;
+  if (state.couponOpen) {
+    state.couponOpen = false;
+    el("filter-host").innerHTML = "";
+    return;
+  }
+  if (state.filterOpen) {
+    state.filterOpen = false;
+    route();
+    return;
+  }
+  if (state.calOpen) {
     state.calOpen = false;
     renderCalendar();
   }
@@ -3441,6 +3535,7 @@ async function paintNav() {
   goalProxy = isLocalHost
     ? `${location.protocol}//${location.hostname}:8787/`
     : meta.goal_proxy || "";
+  fallbackGoalProxy = isLocalHost ? (meta.goal_proxy || "") : "";
 
   el("generated-at").textContent = `Son güncelleme: ${new Date(meta.generated_at)
     .toLocaleString("tr-TR", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" })}`;
@@ -3457,6 +3552,23 @@ const LIVE_URL = "https://www.fotmob.com/api/data/matches?date=";
 /* Golcü proxy'sinin adresi meta.json'dan geliyor (pipeline/config.py ->
    GOAL_PROXY_URL). Boşsa golcü gösterimi hiç denenmiyor. */
 let goalProxy = "";
+let fallbackGoalProxy = "";
+
+/** Worker isteği. Yerel 8787 portu çalışmıyorsa meta.json'daki üretim
+    worker'ına düşer ve sonraki isteklerde onu kullanır. */
+async function fetchProxy(query) {
+  const primary = goalProxy;
+  if (!primary) throw new Error("proxy yok");
+  try {
+    return await fetch(`${primary}?${query}`, { cache: "no-store" });
+  } catch (error) {
+    if (fallbackGoalProxy && primary !== fallbackGoalProxy) {
+      goalProxy = fallbackGoalProxy;
+      return fetch(`${fallbackGoalProxy}?${query}`, { cache: "no-store" });
+    }
+    throw error;
+  }
+}
 const MAX_ADDED_TIME = 20;   // bundan fazlası kaynağın saymaya devam etmesi
 const LIVE_IDLE = 60_000;
 const LIVE_ACTIVE = 25_000;   // canlı maç varken daha sık bak
@@ -3567,8 +3679,7 @@ async function fetchGoals(matchId, scoreKey) {
 
   let response;
   try {
-    response = await fetch(`${goalProxy}?matchId=${encodeURIComponent(matchId)}`,
-                           { cache: "no-store" });
+    response = await fetchProxy(`matchId=${encodeURIComponent(matchId)}`);
   } catch (error) {
     goalsUnavailable = true;   // erişilemiyor: bir daha denemenin anlamı yok
     throw error;
@@ -3692,13 +3803,12 @@ async function fetchLive() {
   const days = liveDays();
   const fetchDay = async (day) => {
     if (goalProxy) {
+      const leagues = [...(extraLiveLeagues.get(day) ?? [])].join(",");
+      const leagueQuery = leagues
+        ? `&leagues=${encodeURIComponent(leagues)}`
+        : "";
       try {
-        const leagues = [...(extraLiveLeagues.get(day) ?? [])].join(",");
-        const leagueQuery = leagues
-          ? `&leagues=${encodeURIComponent(leagues)}`
-          : "";
-        const proxyUrl = `${goalProxy}?date=${day}${leagueQuery}`;
-        const proxyResponse = await fetch(proxyUrl, { cache: "no-store" });
+        const proxyResponse = await fetchProxy(`date=${day}${leagueQuery}`);
         if (proxyResponse.ok) return await proxyResponse.json();
         const detail = (await proxyResponse.text()).trim().slice(0, 120);
         failures.push(`Worker ${proxyResponse.status}${detail ? `: ${detail}` : ""}`);
