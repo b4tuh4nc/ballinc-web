@@ -1635,20 +1635,7 @@ function cornerPredictionHTML(match) {
   }
 
   const active = scopes[0];
-  const activeOver = poissonOver(active.lambda, active.def);
   const scopeConfig = esc(JSON.stringify(scopes));
-  const cornerLineCardsHTML = (scope, selectedLine) => scope.lines.map((line) => {
-    const ov = poissonOver(scope.lambda, line);
-    const isOver = ov >= 0.5;
-    const pWin = isOver ? ov : 1 - ov;
-    const on = line === selectedLine;
-    return `
-      <button type="button" class="cs-line-card${on ? " on" : ""}"
-              data-corner-line="${line}" aria-pressed="${on}">
-        <b>${line}</b>
-        <span class="${isOver ? "over" : "under"}">${isOver ? "Üst" : "Alt"} %${pct(pWin)}</span>
-      </button>`;
-  }).join("");
 
   const raceHTML = cm.race ? `
     <div class="cs-block cs-race-block">
@@ -1688,8 +1675,8 @@ function cornerPredictionHTML(match) {
       </div>
     </div>
 
-    <div class="cs-block cs-interactive" data-corner-studio data-scopes="${scopeConfig}"
-         data-active-scope="${active.key}" data-lambda="${active.lambda.toFixed(4)}">
+    <div class="cs-block cs-hist-studio" data-corner-studio data-scopes="${scopeConfig}"
+         data-active-scope="${active.key}" data-active-line="${active.def}">
       <div class="cs-scope-tabs" role="tablist" aria-label="Korner tipi">
         ${scopes.map((s) => `
           <button type="button" class="cs-scope-btn${s.key === active.key ? " on" : ""}"
@@ -1699,22 +1686,72 @@ function cornerPredictionHTML(match) {
             <small class="cs-tab-avg">${s.lambda.toFixed(1)}</small>
           </button>`).join("")}
       </div>
-      <div class="cs-line-grid" data-corner-lines role="group" aria-label="Korner barajı">
-        ${cornerLineCardsHTML(active, active.def)}
-      </div>
-      <div class="cs-result-panel">
-        <div class="cs-block-head" style="margin-bottom:.45rem">
-          <span data-corner-title>${esc(active.label)} korner · <b>${active.def}</b> barajı</span>
-          <b class="cs-pick-tag">${active.def} ${activeOver >= 0.5 ? "ÜST" : "ALT"} · %${pct(Math.max(activeOver, 1 - activeOver))}</b>
-        </div>
-        <div class="cs-gauge-host">
-          ${dualGaugeHTML(`${active.prefix}${active.def} Alt`, 1 - activeOver, `${active.prefix}${active.def} Üst`, activeOver)}
-        </div>
+      <div data-corner-hist-host>
+        ${cornerHistogramHTML(active, active.def)}
       </div>
     </div>
 
     ${raceHTML}
   </section>`;
+}
+
+/** İnteraktif korner dağılım grafiği: çubuklara veya −/+ butonlarına basarak
+    baraj çizgisini kaydırır, sol (Alt) ve sağ (Üst) alanı anlık renklendirir. */
+function cornerHistogramHTML(scope, line) {
+  const over = poissonOver(scope.lambda, line);
+  const under = Math.max(0, 1 - over);
+  const minLine = scope.lines[0];
+  const maxLine = scope.lines[scope.lines.length - 1];
+  const minK = Math.max(0, Math.floor(minLine) - 2);
+  const maxK = Math.ceil(maxLine) + 2;
+  const bars = [];
+  let maxP = 0;
+  for (let k = minK; k <= maxK; k++) {
+    const p = poisson(scope.lambda, k);
+    if (p > maxP) maxP = p;
+    bars.push({ k, p });
+  }
+  const winOver = over >= under;
+
+  return `
+    <div class="ch-top">
+      <div class="ch-side under${!winOver ? " win" : ""}">
+        <span>${esc(scope.prefix)}${line} ALT</span>
+        <strong>%${pct(under)}</strong>
+      </div>
+      <div class="ch-stepper" role="group" aria-label="Korner barajını değiştir">
+        <button type="button" class="ch-step" data-corner-step="-1"
+                ${line <= minLine ? "disabled" : ""} aria-label="Barajı azalt">−</button>
+        <div class="ch-line-readout">
+          <small>BARAJ</small>
+          <b>${line}</b>
+        </div>
+        <button type="button" class="ch-step" data-corner-step="1"
+                ${line >= maxLine ? "disabled" : ""} aria-label="Barajı artır">+</button>
+      </div>
+      <div class="ch-side over${winOver ? " win" : ""}">
+        <span>${esc(scope.prefix)}${line} ÜST</span>
+        <strong>%${pct(over)}</strong>
+      </div>
+    </div>
+
+    <div class="ch-chart" role="img" aria-label="${esc(scope.label)} korner dağılımı">
+      ${bars.map(({ k, p }) => {
+        const hPct = Math.max(8, Math.round((p / (maxP || 1)) * 100));
+        const isOver = k > line;
+        const isCutBefore = k === Math.ceil(line);
+        const snapLine = Math.max(minLine, Math.min(maxLine, k - 0.5));
+        return `<button type="button"
+          class="ch-bar ${isOver ? "over" : "under"}${isCutBefore ? " cut" : ""}"
+          data-corner-line="${snapLine}"
+          title="${k} korner: %${(p * 100).toFixed(1)} (tıkla: ${snapLine} barajı)">
+          <span class="ch-bar-pct">${p >= 0.03 ? `%${Math.round(p * 100)}` : ""}</span>
+          <span class="ch-bar-track"><i style="height:${hPct}%"></i></span>
+          <span class="ch-bar-k">${k}</span>
+        </button>`;
+      }).join("")}
+    </div>
+    <p class="ch-hint">Grafikteki herhangi bir sütuna veya <b>− / +</b> tuşlarına dokunarak baraj çizgisini kaydır.</p>`;
 }
 
 /* Kadrolar. Oynanmamış maçta FotMob tahmini 11'i veriyor; bunu kesin
@@ -3770,7 +3807,7 @@ const onContentClick = (event) => {
     return;
   }
 
-  // Tek kartlı korner stüdyosunda kapsam seçici (Toplam / İlk Yarı / Ev / Deplasman)
+  // Korner dağılım stüdyosu: kapsam seçici (Toplam / İlk Yarı / Ev / Deplasman)
   const cornerScopeBtn = event.target.closest("[data-corner-scope]");
   if (cornerScopeBtn) {
     const box = cornerScopeBtn.closest("[data-corner-studio]");
@@ -3779,72 +3816,42 @@ const onContentClick = (event) => {
     const target = scopes.find((s) => s.key === cornerScopeBtn.dataset.cornerScope);
     if (!target) return;
     box.dataset.activeScope = target.key;
-    box.dataset.lambda = target.lambda.toFixed(4);
+    box.dataset.activeLine = String(target.def);
     box.querySelectorAll("[data-corner-scope]").forEach((btn) => {
       const on = btn === cornerScopeBtn;
       btn.classList.toggle("on", on);
       btn.setAttribute("aria-pressed", String(on));
     });
-    const title = box.querySelector("[data-corner-title]");
-    if (title) title.innerHTML = `${esc(target.label)} korner · <b>${target.def}</b> barajı`;
-    const over = poissonOver(target.lambda, target.def);
-    const under = Math.max(0, 1 - over);
-    const tag = box.querySelector(".cs-pick-tag");
-    if (tag) tag.textContent = `${target.def} ${over >= 0.5 ? "ÜST" : "ALT"} · %${pct(Math.max(over, under))}`;
-    const linesHost = box.querySelector("[data-corner-lines]");
-    if (linesHost) {
-      linesHost.innerHTML = target.lines.map((line) => {
-        const ov = poissonOver(target.lambda, line);
-        const isOver = ov >= 0.5;
-        const pWin = isOver ? ov : 1 - ov;
-        const on = line === target.def;
-        return `
-          <button type="button" class="cs-line-card${on ? " on" : ""}"
-                  data-corner-line="${line}" aria-pressed="${on}">
-            <b>${line}</b>
-            <span class="${isOver ? "over" : "under"}">${isOver ? "Üst" : "Alt"} %${pct(pWin)}</span>
-          </button>`;
-      }).join("");
-    }
-    const host = box.querySelector(".cs-gauge-host");
-    if (host) {
-      host.innerHTML = dualGaugeHTML(
-        `${target.prefix}${target.def} Alt`, under,
-        `${target.prefix}${target.def} Üst`, over,
-      );
-    }
+    const host = box.querySelector("[data-corner-hist-host]");
+    if (host) host.innerHTML = cornerHistogramHTML(target, target.def);
     return;
   }
 
-  // İnteraktif korner Alt/Üst barajı seçici
+  // Korner dağılım stüdyosu: −/+ stepper veya doğrudan grafik çubuğuna tıklama
+  const cornerStepBtn = event.target.closest("[data-corner-step]");
   const cornerLineBtn = event.target.closest("[data-corner-line]");
-  if (cornerLineBtn) {
-    const box = cornerLineBtn.closest("[data-corner-studio]");
+  if (cornerStepBtn || cornerLineBtn) {
+    const box = (cornerStepBtn || cornerLineBtn).closest("[data-corner-studio]");
     if (!box) return;
     const scopes = JSON.parse(box.dataset.scopes || "[]");
     const active = scopes.find((s) => s.key === box.dataset.activeScope) ?? scopes[0];
     if (!active) return;
-    const line = Number(cornerLineBtn.dataset.cornerLine);
-    const over = poissonOver(active.lambda, line);
-    const under = Math.max(0, 1 - over);
-    box.querySelectorAll("[data-corner-line]").forEach((btn) => {
-      const on = btn === cornerLineBtn;
-      btn.classList.toggle("on", on);
-      btn.setAttribute("aria-pressed", String(on));
-    });
-    const title = box.querySelector("[data-corner-title]");
-    if (title) title.innerHTML = `${esc(active.label)} korner · <b>${line}</b> barajı`;
-    const tag = box.querySelector(".cs-pick-tag");
-    if (tag) {
-      tag.textContent = `${line} ${over >= 0.5 ? "ÜST" : "ALT"} · %${pct(Math.max(over, under))}`;
-    }
-    const host = box.querySelector(".cs-gauge-host");
-    if (host) {
-      host.innerHTML = dualGaugeHTML(
-        `${active.prefix}${line} Alt`, under,
-        `${active.prefix}${line} Üst`, over,
+    const currentLine = Number(box.dataset.activeLine) || active.def;
+    let nextLine = currentLine;
+    if (cornerStepBtn) {
+      const idx = active.lines.indexOf(currentLine);
+      const nextIdx = clamp(
+        (idx === -1 ? 0 : idx) + Number(cornerStepBtn.dataset.cornerStep),
+        0,
+        active.lines.length - 1,
       );
+      nextLine = active.lines[nextIdx];
+    } else {
+      nextLine = Number(cornerLineBtn.dataset.cornerLine);
     }
+    box.dataset.activeLine = String(nextLine);
+    const host = box.querySelector("[data-corner-hist-host]");
+    if (host) host.innerHTML = cornerHistogramHTML(active, nextLine);
     return;
   }
 
