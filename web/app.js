@@ -2031,7 +2031,8 @@ async function fillMatchDetail() {
   // İki yuva var: maç sekmesindeki akış/istatistik ve tahmin sekmesindeki
   // H2H. İkisi aynı worker yanıtından besleniyor.
   const slot = document.getElementById("match-detail")
-    || document.getElementById("match-h2h");
+    || document.getElementById("match-h2h")
+    || document.getElementById("match-verdict-sync");
   if (!slot || !goalProxy) return;
   const live = liveData.get(slot.dataset.liveKey);
   if (live?.matchId) slot.dataset.query = `matchId=${encodeURIComponent(live.matchId)}`;
@@ -2061,7 +2062,8 @@ async function fillMatchDetail() {
     }
     // Sayfa bu arada değişmiş olabilir.
     const still = document.getElementById("match-detail")
-      || document.getElementById("match-h2h");
+      || document.getElementById("match-h2h")
+      || document.getElementById("match-verdict-sync");
     if (!still
         || `${still.dataset.query}|${still.dataset.tab ?? "h2h"}` !== query) return;
     if (detailRetryQuery === slot.dataset.query) {
@@ -2070,6 +2072,10 @@ async function fillMatchDetail() {
       detailRetryQuery = "";
     }
     const match = JSON.parse(still.dataset.match);
+    if (still.id === "match-verdict-sync") {
+      hydrateResultCornerVerdict(payload.cornerStats);
+      return;
+    }
     if (still.id === "match-h2h") {
       still.innerHTML = h2hHTML(payload.h2h, match);
       const homeOuts = payload.lineup?.home?.out?.length || 0;
@@ -2112,6 +2118,38 @@ async function fillMatchDetail() {
   })();
   detailPromise = run;
   return run;
+}
+
+function hydrateResultCornerVerdict(cornerStats) {
+  const box = document.getElementById("verdict-corner-box");
+  if (!box) return;
+  const badgeEl = box.querySelector(".verdict-badge");
+  const actualEl = box.querySelector(".verdict-actual");
+  const pair = (arr) => {
+    if (!Array.isArray(arr) || arr.length < 2) return null;
+    const h = Number(arr[0]), a = Number(arr[1]);
+    return Number.isFinite(h) && Number.isFinite(a) ? [h, a] : null;
+  };
+  const all = pair(cornerStats?.all);
+  const first = pair(cornerStats?.first);
+  if (!all) {
+    if (actualEl) actualEl.innerHTML = "Gerçek: <b>Veri bulunamadı</b>";
+    return;
+  }
+  const total = all[0] + all[1];
+  const htPart = first ? ` · İY ${first[0] + first[1]} (${first[0]}-${first[1]})` : "";
+  if (actualEl) {
+    actualEl.innerHTML = `Gerçek: <b>${total} korner (${all[0]}-${all[1]})${htPart}</b>`;
+  }
+  const line = Number(box.dataset.cornerLine);
+  if (Number.isFinite(line) && badgeEl) {
+    const pickOver = box.dataset.cornerOver === "1";
+    const hit = pickOver ? total > line : total < line;
+    box.classList.remove("hit", "miss");
+    box.classList.add(hit ? "hit" : "miss");
+    badgeEl.removeAttribute("style");
+    badgeEl.textContent = hit ? "✓ Tuttu" : "✗ Tutmadı";
+  }
 }
 
 /** Oynanmış maçın sayfası: skor, maç öncesi tahminin tutup tutmadığı,
@@ -2302,9 +2340,81 @@ function viewResult(result, data, meta, tab) {
       ));
     }
 
+    // 7. Korner (beklenen + maç sonu gerçek korner miktarı)
+    const findTeamStats = (team) => {
+      if (Number.isFinite(team?.stats?.corners)) return team.stats;
+      for (const m of data?.matches ?? []) {
+        if (m.home?.id === team?.id && Number.isFinite(m.home?.stats?.corners)) return m.home.stats;
+        if (m.away?.id === team?.id && Number.isFinite(m.away?.stats?.corners)) return m.away.stats;
+      }
+      return team?.stats ?? null;
+    };
+    const cm = computeCornerMarkets({
+      home: { ...res.home, stats: findTeamStats(res.home) },
+      away: { ...res.away, stats: findTeamStats(res.away) },
+    });
+    const q = detailQuery(res);
+    const cachedCorners = q ? detailCache.get(q)?.payload?.cornerStats : null;
+    const allPair = Array.isArray(cachedCorners?.all) && cachedCorners.all.length >= 2
+      && Number.isFinite(Number(cachedCorners.all[0])) && Number.isFinite(Number(cachedCorners.all[1]))
+      ? [Number(cachedCorners.all[0]), Number(cachedCorners.all[1])] : null;
+    const htPair = Array.isArray(cachedCorners?.first) && cachedCorners.first.length >= 2
+      && Number.isFinite(Number(cachedCorners.first[0])) && Number.isFinite(Number(cachedCorners.first[1]))
+      ? [Number(cachedCorners.first[0]), Number(cachedCorners.first[1])] : null;
+
+    if (cm?.total != null) {
+      const line = cm.defaultTotalLine;
+      const ov = poissonOver(cm.total, line);
+      const pickOver = ov >= 0.5;
+      const prob = pickOver ? ov : 1 - ov;
+      let hit = null;
+      let actualLabel = q ? "Yükleniyor…" : "Detayda";
+      if (allPair) {
+        const tot = allPair[0] + allPair[1];
+        hit = pickOver ? tot > line : tot < line;
+        actualLabel = `${tot} korner (${allPair[0]}-${allPair[1]})`
+          + (htPair ? ` · İY ${htPair[0] + htPair[1]} (${htPair[0]}-${htPair[1]})` : "");
+      }
+      const cls = hit === null ? "" : (hit ? "hit" : "miss");
+      const badge = hit === null
+        ? '<span class="verdict-badge" style="background:var(--surface-3);color:var(--text-muted)">Bekleniyor</span>'
+        : `<span class="verdict-badge">${hit ? "✓ Tuttu" : "✗ Tutmadı"}</span>`;
+      boxes.push(`<div class="verdict-box ${cls}" id="verdict-corner-box" data-corner-line="${line}" data-corner-over="${pickOver ? "1" : "0"}">
+        <div class="verdict-box-head">
+          <span class="verdict-box-title">Korner (Beklenen ${cm.total.toFixed(1)})</span>
+          ${badge}
+        </div>
+        <div class="verdict-main">
+          <span>${line} ${pickOver ? "ÜST" : "ALT"}</span>
+          <span class="muted" style="font-size:.82rem">%${pct(prob)}</span>
+        </div>
+        <div class="verdict-actual">Gerçek: <b>${actualLabel}</b></div>
+      </div>`);
+    } else if (q) {
+      const actualLabel = allPair
+        ? `${allPair[0] + allPair[1]} korner (${allPair[0]}-${allPair[1]})`
+          + (htPair ? ` · İY ${htPair[0] + htPair[1]} (${htPair[0]}-${htPair[1]})` : "")
+        : "Yükleniyor…";
+      boxes.push(`<div class="verdict-box" id="verdict-corner-box">
+        <div class="verdict-box-head">
+          <span class="verdict-box-title">Korner</span>
+          <span class="verdict-badge" style="background:var(--surface-3);color:var(--text-muted)">Maç verisi</span>
+        </div>
+        <div class="verdict-main">
+          <span>Toplam korner</span>
+        </div>
+        <div class="verdict-actual">Gerçek: <b>${actualLabel}</b></div>
+      </div>`);
+    }
+
+    const syncSlot = q
+      ? `<div id="match-verdict-sync" data-query="${esc(q)}" ${liveKey(res) ? `data-live-key="${esc(liveKey(res))}"` : ""} data-match="${esc(JSON.stringify({ home: { name: res.home.name }, away: { name: res.away.name } }))}" data-tab="verdict" hidden></div>`
+      : "";
+
     return `<section class="card">
       <h2>Model ne demişti?</h2>
       <div class="verdict-grid">${boxes.join("")}</div>
+      ${syncSlot}
       <p class="note">Bu olasılıklar maç oynanmadan önce hesaplandı ve
         değiştirilemez şekilde kaydedildi.
         <a href="#/model">Modelin genel isabeti</a></p>
