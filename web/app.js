@@ -271,21 +271,22 @@ function oddsCells(match) {
   const p = match.markets.result;
   const labels = ["1", "X", "2"];
   const tossUp = Math.abs(p[0] - p[2]) < TOSS_UP;
-  const best = tossUp ? -1 : p.indexOf(Math.max(...p));
   const drawish = p[1] >= DRAW_ALERT;
-  return `<div class="odds-wrap">
-    <div class="odds">${p.map((v, i) => `
-      <div class="odds-cell${i === best ? " best" : ""}${
-        tossUp && i !== 1 ? " toss" : ""}${i === 1 && drawish ? " drawish" : ""}"${
-        tossUp && i !== 1 ? ` title="Başabaş maç: iki taraf arasında anlamlı fark yok"` : ""}${
-        i === 1 && drawish ? ` title="Beraberliğe açık maç: bu olasılıktaki maçların yaklaşık %29 kadarı berabere bitiyor"` : ""}>
-        <span>${labels[i]}</span><b>%${pct(v)}</b>
-      </div>`).join("")}</div>
-    <div class="odds-meter" aria-hidden="true">
-      <i class="m-home" style="flex:${p[0]}"></i>
-      <i class="m-draw" style="flex:${p[1]}"></i>
-      <i class="m-away" style="flex:${p[2]}"></i>
-    </div>
+  const best = p.indexOf(Math.max(...p));
+  const others = [0, 1, 2].filter((i) => i !== best);
+  const badgeCls = tossUp ? "toss" : (best === 0 ? "home" : best === 2 ? "away" : "draw");
+  const tip = tossUp
+    ? "Başabaş maç: iki taraf arasında anlamlı fark yok"
+    : drawish
+      ? "Beraberliğe açık maç"
+      : `Model tahmini: ${labels[best]} (%${pct(p[best])})`;
+  return `<div class="om-row" title="${tip}">
+    <span class="om-pick ${badgeCls}">
+      <i>${tossUp ? "1/2" : labels[best]}</i><b>%${pct(p[best])}</b>
+    </span>
+    <span class="om-rest">
+      ${others.map((i) => `<span${i === 1 && drawish ? ' class="drawish"' : ""}>${labels[i]} <b>%${pct(p[i])}</b></span>`).join('<em aria-hidden="true">·</em>')}
+    </span>
   </div>`;
 }
 
@@ -315,13 +316,13 @@ function extraChips(match) {
   const ch = match.home?.stats?.corners;
   const ca = match.away?.stats?.corners;
   const cornerTotal = Number.isFinite(ch) && Number.isFinite(ca) ? ch + ca : null;
-  const mainChip = showOU
-    ? `<span class="extra-chip ${over ? "is-over" : "is-under"}">2.5 ${over ? "ÜST" : "ALT"} <b>%${pct(over ? ou[1] : ou[0])}</b></span>`
-    : `<span class="extra-chip ${yes ? "is-over" : "is-under"}">KG ${yes ? "VAR" : "YOK"} <b>%${pct(yes ? bt[1] : bt[0])}</b></span>`;
-  const cornerChip = cornerTotal != null
-    ? `<span class="extra-chip is-corner" title="Beklenen toplam korner">⚑ <b>${cornerTotal.toFixed(1)}</b></span>`
+  const mainText = showOU
+    ? `<span class="om-meta-item ${over ? "is-over" : "is-under"}"><i aria-hidden="true"></i>2.5 ${over ? "Üst" : "Alt"} <b>%${pct(over ? ou[1] : ou[0])}</b></span>`
+    : `<span class="om-meta-item ${yes ? "is-over" : "is-under"}"><i aria-hidden="true"></i>KG ${yes ? "Var" : "Yok"} <b>%${pct(yes ? bt[1] : bt[0])}</b></span>`;
+  const cornerText = cornerTotal != null
+    ? `<em aria-hidden="true">·</em><span class="om-meta-item is-corner" title="Beklenen toplam korner">Korner <b>${cornerTotal.toFixed(1)}</b></span>`
     : "";
-  return `<div class="extra">${mainChip}${cornerChip}</div>`;
+  return `<div class="om-meta">${mainText}${cornerText}</div>`;
 }
 
 function isTimeConfirmed(match) {

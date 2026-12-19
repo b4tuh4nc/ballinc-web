@@ -403,77 +403,114 @@ a.match:hover { background: var(--surface-2); }
 }
 .crest.lg { width: 52px; height: 52px; border-radius: 10px; padding: 3px; }
 
-.match-markets { display: flex; flex-direction: column; gap: .32rem; align-items: stretch; }
+.match-markets { display: flex; flex-direction: column; gap: .26rem; align-items: flex-end; }
 
-.odds-wrap {
-  display: flex;
-  flex-direction: column;
-  border-radius: 9px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-}
-.odds {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(2.85rem, 1fr));
-}
-.odds-cell {
-  text-align: center;
-  padding: .24rem .28rem;
+/* Minimalist Spotlight Pick (maç listesi sağ sütun) */
+.om-row {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
   font-variant-numeric: tabular-nums;
-  line-height: 1.18;
 }
-.odds-cell + .odds-cell {
-  border-left: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+.om-pick {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .3rem;
+  padding: .24rem .58rem;
+  border-radius: 999px;
+  font-size: .82rem;
+  line-height: 1.15;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
 }
-.odds-cell span { display: block; font-size: .58rem; color: var(--text-muted); letter-spacing: .04em; }
-.odds-cell b { display: block; font-size: .82rem; font-weight: 700; }
+.om-pick i {
+  font-style: normal;
+  font-size: .68rem;
+  font-weight: 700;
+  opacity: .85;
+}
+.om-pick b { font-weight: 800; }
+.om-pick.home {
+  background: color-mix(in srgb, var(--home) 14%, transparent);
+  border-color: color-mix(in srgb, var(--home) 32%, transparent);
+  color: var(--home);
+}
+.om-pick.away {
+  background: color-mix(in srgb, var(--away) 14%, transparent);
+  border-color: color-mix(in srgb, var(--away) 30%, transparent);
+  color: var(--away);
+}
+.om-pick.toss {
+  background: var(--warn-soft);
+  border-color: color-mix(in srgb, var(--draw-1x2) 34%, transparent);
+  color: var(--warn);
+}
+.om-rest {
+  display: inline-flex;
+  align-items: center;
+  gap: .32rem;
+  font-size: .72rem;
+  color: var(--text-muted);
+}
+.om-rest b { color: var(--text); font-weight: 620; }
+.om-rest em { font-style: normal; opacity: .45; }
+.om-rest .drawish,
+.om-rest .drawish b { color: var(--draw-1x2); }
+
+.om-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  font-size: .69rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.om-meta em { font-style: normal; opacity: .45; }
+.om-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+}
+.om-meta-item i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--draw);
+  flex: none;
+}
+.om-meta-item.is-over i { background: var(--accent); }
+.om-meta-item.is-under i { background: var(--home); }
+.om-meta-item b { color: var(--text); font-weight: 650; }
+
+.odds { display: flex; gap: .22rem; }
+.odds-cell {
+  min-width: 3rem;
+  text-align: center;
+  padding: .26rem .3rem;
+  border-radius: 7px;
+  background: var(--surface-2);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.odds-cell span { display: block; font-size: .6rem; color: var(--text-muted); letter-spacing: .04em; }
+.odds-cell b { display: block; font-size: .84rem; font-weight: 650; }
 .odds-cell.best { background: var(--accent-soft); color: var(--accent); }
-.odds-cell.best span { color: inherit; opacity: .78; }
+.odds-cell.best span { color: inherit; opacity: .72; }
 
-.odds-meter {
-  display: flex;
-  height: 3px;
-  gap: 1px;
-  background: var(--surface-3);
-}
-.odds-meter i { display: block; height: 100%; }
-.odds-meter .m-home { background: var(--home); }
-.odds-meter .m-draw { background: var(--draw-1x2); }
-.odds-meter .m-away { background: var(--away); }
-
-/* Kullanıcı diğer tahminleri görmek için tıklamak gerektiğini bilmeyebilir,
-   bu yüzden en önemli yan market + beklenen korner satırda doğrudan görünüyor. */
-.extra { display: flex; gap: .26rem; }
+.extra { display: flex; gap: .28rem; }
 .extra-chip {
   flex: 1;
   text-align: center;
-  padding: .18rem .38rem;
-  border-radius: 7px;
-  border: 1px solid var(--border);
+  padding: .16rem .35rem;
+  border-radius: 6px;
   background: var(--surface-2);
   font-size: .68rem;
-  font-weight: 600;
   color: var(--text-muted);
   white-space: nowrap;
 }
-.extra-chip b { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
-.extra-chip.is-over {
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
-  border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
-  color: var(--accent);
-}
-.extra-chip.is-over b { color: inherit; }
-.extra-chip.is-under {
-  background: color-mix(in srgb, var(--home) 10%, var(--surface-2));
-  border-color: color-mix(in srgb, var(--home) 24%, var(--border));
-  color: var(--home);
-}
-.extra-chip.is-under b { color: inherit; }
-.extra-chip.is-corner {
-  flex: 0 0 auto;
-  padding: .18rem .42rem;
-}
+.extra-chip b { color: var(--text); font-weight: 620; font-variant-numeric: tabular-nums; }
 
 .chev { color: var(--text-muted); font-size: 1.1rem; text-align: right; }
 
@@ -670,7 +707,7 @@ td.pts { font-weight: 700; }
     grid-template-columns: 2.8rem minmax(0, 1fr) 1rem;
     row-gap: .55rem;
   }
-  .match-markets { grid-column: 1 / -1; }
+  .match-markets { grid-column: 1 / -1; align-items: flex-start; }
   .odds-cell { flex: 1; }
   .form-grid { grid-template-columns: 1fr; }
   .match-hero { padding: 1.15rem .7rem; gap: .5rem; }
@@ -1182,7 +1219,7 @@ td.pts { font-weight: 700; }
      neresine ait olduğu belirsizdi; asıl işi "bu maça gir" demek, o yüzden
      maçın kimliğinin yazdığı satırda duruyor. */
   .match-teams { grid-column: 2; }
-  .match-markets { grid-column: 1 / -1; grid-row: 2; }
+  .match-markets { grid-column: 1 / -1; grid-row: 2; align-items: flex-start; }
   .match .chev {
     grid-column: 3; grid-row: 1;
     align-self: center; font-size: 1rem; line-height: 1;
