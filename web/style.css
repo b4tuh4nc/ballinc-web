@@ -1786,9 +1786,9 @@ td.pts { font-weight: 700; }
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: .58rem;
+  gap: .55rem;
   max-width: calc(100% - 110px);
-  padding: .26rem .82rem .26rem .5rem;
+  padding: .3rem 1.05rem;
   border-radius: 999px;
   background: rgba(8, 12, 16, .42);
   border: 1px solid rgba(255, 255, 255, .08);

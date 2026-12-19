@@ -4365,11 +4365,7 @@ function renderFlashOnNode(node, { kind = "gol", side = "home" } = {}) {
     </div>
     <div class="gf-inner">
       ${badgeHtml}
-      ${crestHtml}
-      <span class="gf-copy">
-        <strong class="gf-title">${cfg.title}</strong>
-        ${teamHtml}
-      </span>
+      <strong class="gf-title">${cfg.title}</strong>
     </div>`;
   node.appendChild(flash);
   const remove = () => flash.remove();
