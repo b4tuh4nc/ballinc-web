@@ -2331,6 +2331,7 @@ function scenarioHTML(match) {
 function predictionTiles(match, meta) {
   const p = match.markets.result;
   const sc = match.scenario;
+  const topScore = match.top_scores?.[0] ?? null;
   const [lh, la] = match.lambdas ?? [];
 
   const tossUp = Math.abs(p[0] - p[2]) < TOSS_UP;
@@ -2435,14 +2436,17 @@ function scoreMatrixHTML(match) {
   const p = match.markets?.result ?? [0, 0, 0];
   const homeName = match.home.short || match.home.name;
   const awayName = match.away.short || match.away.name;
-  const top = match.top_scores?.[0];
-
+  const topMap = new Map(
+    (match.top_scores ?? []).map((s) => [`${s.home}-${s.away}`, s.prob]),
+  );
   const all = [];
   for (let h = 0; h <= 5; h++) {
     for (let a = 0; a <= 5; a++) {
-      all.push({ h, a, p: poisson(lh, h) * poisson(la, a) });
+      const exact = topMap.get(`${h}-${a}`);
+      all.push({ h, a, p: exact ?? poisson(lh, h) * poisson(la, a) });
     }
   }
+  const top = match.top_scores?.[0];
   const best = top
     ? { h: top.home, a: top.away, p: top.prob }
     : all.reduce((acc, c) => (c.p > acc.p ? c : acc), all[0]);
@@ -2517,6 +2521,7 @@ function scoreMatrixHTML(match) {
 function predictionStudioHTML(match, meta, standing, info) {
   const p = match.markets.result;
   const sc = match.scenario;
+  const topScore = match.top_scores?.[0] ?? null;
   const [lh, la] = match.lambdas ?? [];
   const totalXg = Number.isFinite(lh) && Number.isFinite(la) ? lh + la : null;
   const cm = computeCornerMarkets(match);
@@ -2562,8 +2567,10 @@ function predictionStudioHTML(match, meta, standing, info) {
       <div class="ps-metrics">
         <div class="ps-metric">
           <span>En olası skor</span>
-          <b>${sc?.score ? `${sc.score[0]} - ${sc.score[1]}` : "—"}</b>
-          <small>${sc?.score_prob ? `%${pct(sc.score_prob)} ihtimal` : ""}</small>
+          <b>${topScore ? `${topScore.home} - ${topScore.away}`
+            : sc?.score ? `${sc.score[0]} - ${sc.score[1]}` : "—"}</b>
+          <small>${topScore ? `%${(topScore.prob * 100).toFixed(1)} ihtimal`
+            : sc?.score_prob ? `%${pct(sc.score_prob)} ihtimal` : ""}</small>
         </div>
         <div class="ps-metric">
           <span>Beklenen gol</span>
