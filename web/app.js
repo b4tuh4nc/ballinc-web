@@ -271,15 +271,42 @@ function oddsCells(match) {
   const p = match.markets.result;
   const labels = ["1", "X", "2"];
   const tossUp = Math.abs(p[0] - p[2]) < TOSS_UP;
-  const best = tossUp ? -1 : p.indexOf(Math.max(...p));
   const drawish = p[1] >= DRAW_ALERT;
-  return `<div class="odds">${p.map((v, i) => `
-    <div class="odds-cell${i === best ? " best" : ""}${
-      tossUp && i !== 1 ? " toss" : ""}${i === 1 && drawish ? " drawish" : ""}"${
-      tossUp && i !== 1 ? ` title="Başabaş maç: iki taraf arasında anlamlı fark yok"` : ""}${
-      i === 1 && drawish ? ` title="Beraberliğe açık maç: bu olasılıktaki maçların yaklaşık %29 kadarı berabere bitiyor"` : ""}>
-      <span>${labels[i]}</span><b>%${pct(v)}</b>
-    </div>`).join("")}</div>`;
+  const best = p.indexOf(Math.max(...p));
+  const tone = tossUp ? "toss" : (best === 0 ? "home" : best === 2 ? "away" : "draw");
+  const favTeam = best === 0 ? match.home : match.away;
+  const tip = `1: %${pct(p[0])} · X: %${pct(p[1])} · 2: %${pct(p[2])}` +
+    (tossUp ? " (Başabaş)" : drawish ? " (Beraberliğe açık)" : "");
+
+  const visual = tossUp
+    ? `<span class="mc-duo">${crest(match.home.id, "mc-crest")}${crest(match.away.id, "mc-crest")}</span>`
+    : crest(favTeam.id, "mc-crest");
+
+  const labelHtml = tossUp
+    ? `<span class="mc-name">Başabaş</span>`
+    : `<span class="mc-name">${esc(favTeam.name)}</span>`;
+
+  const valueHtml = tossUp
+    ? `<span class="mc-pct">%${pct(p[0])}<i>/</i>%${pct(p[2])}</span>`
+    : `<span class="mc-pct">%${pct(p[best])}</span>`;
+
+  const drawTag = drawish && !tossUp
+    ? `<span class="mc-draw" title="Beraberlik ihtimali yüksek">X %${pct(p[1])}</span>`
+    : "";
+
+  return `<div class="mc-card is-${tone}" title="${tip}">
+    <div class="mc-top">
+      ${visual}
+      ${labelHtml}
+      ${drawTag}
+      ${valueHtml}
+    </div>
+    <div class="mc-bar" aria-hidden="true">
+      <span class="mc-seg is-h" style="width:${(p[0] * 100).toFixed(1)}%"></span>
+      <span class="mc-seg is-d${drawish ? " is-drawish" : ""}" style="width:${(p[1] * 100).toFixed(1)}%"></span>
+      <span class="mc-seg is-a" style="width:${(p[2] * 100).toFixed(1)}%"></span>
+    </div>
+  </div>`;
 }
 
 /* Alt/Üst ve KG seçimleri maçın ana sonucuyla BİRLİKTE tutarlı olmalı.
@@ -305,13 +332,16 @@ function extraChips(match) {
   const showOU = ouEdge >= btEdge;
   const over = ou[1] >= ou[0];
   const yes = bt[1] >= bt[0];
-  // Buraya "BERABERLİĞE AÇIK" diye ayrı bir çip konmuştu ama satırdaki
-  // diğer çipleri kaydırıp listeyi hizasız bırakıyordu. Sarı X kutusu
-  // uyarıyı zaten veriyor.
-  return `<div class="extra">${showOU
-    ? `<span class="extra-chip">2.5 ${over ? "ÜST" : "ALT"} <b>%${pct(over ? ou[1] : ou[0])}</b></span>`
-    : `<span class="extra-chip">KG ${yes ? "VAR" : "YOK"} <b>%${pct(yes ? bt[1] : bt[0])}</b></span>`}
-  </div>`;
+  const ch = match.home?.stats?.corners;
+  const ca = match.away?.stats?.corners;
+  const cornerTotal = Number.isFinite(ch) && Number.isFinite(ca) ? ch + ca : null;
+  const mainText = showOU
+    ? `<span class="mc-pill ${over ? "is-over" : "is-under"}"><i>⚽</i>2.5 ${over ? "Üst" : "Alt"} <b>%${pct(over ? ou[1] : ou[0])}</b></span>`
+    : `<span class="mc-pill ${yes ? "is-over" : "is-under"}"><i>⚽</i>KG ${yes ? "Var" : "Yok"} <b>%${pct(yes ? bt[1] : bt[0])}</b></span>`;
+  const cornerText = cornerTotal != null
+    ? `<span class="mc-pill is-corner" title="Beklenen toplam korner"><i>🚩</i><b>${cornerTotal.toFixed(1)}</b> Korner</span>`
+    : "";
+  return `<div class="mc-pills">${mainText}${cornerText}</div>`;
 }
 
 function isTimeConfirmed(match) {
@@ -352,14 +382,45 @@ function matchStar(id) {
 
 const PICK_LABEL = ["1", "X", "2"];
 
-/** Oynanmış maçta modelin maç öncesi ne dediği ve tutup tutmadığı. */
+/** Oynanmış maçta modelin maç öncesi tahminiyle gerçek sonucun karşılaştırması.
+    Sadece düz ✓ / ✗ yerine 4 akıllı durum gösterir:
+      1. Tam isabet (✓ 1 · %61)
+      2. Çifte şans tuttu (≈ 1X · %84 — favori berabere kaldı)
+      3. Sürpriz (⚡ Sürpriz · 2 %14 — düşük ihtimalli sonuç geldi)
+      4. Ters sonuç (1 → 2 · %33 — yakın maçta diğer taraf kazandı) */
 function forecastChip(result) {
   const f = result.forecast;
-  if (!f) return "";
-  const cls = f.hit ? "hit" : "miss";
-  return `<span class="pred-chip ${cls}" title="Model maç öncesi bu sonucu bekliyordu">
-    <span class="mark">${f.hit ? "✓" : "✗"}</span>
-    ${PICK_LABEL[f.pick]} <b>%${pct(f.probs[f.pick])}</b></span>`;
+  if (!f || !Array.isArray(f.probs) || !result.score) return "";
+  const [hg, ag] = result.score;
+  const actual = hg > ag ? 0 : hg === ag ? 1 : 2;
+  const pick = f.pick;
+  const pickLbl = PICK_LABEL[pick] ?? "";
+  const actLbl = PICK_LABEL[actual] ?? "";
+  const pickProb = Number(f.probs[pick]) || 0;
+  const actProb = Number(f.probs[actual]) || 0;
+
+  if (f.hit || actual === pick) {
+    return `<span class="pred-chip hit" title="Tam isabet: model ${pickLbl} (%${pct(pickProb)}) bekliyordu">
+      <span class="mark">✓</span>${pickLbl} <b>%${pct(pickProb)}</b></span>`;
+  }
+
+  // Model 1 veya 2 dedi, maç berabere bitti → 1X / X2 çifte şans tuttu
+  if (actual === 1 && (pick === 0 || pick === 2)) {
+    const dcLabel = pick === 0 ? "1X" : "X2";
+    const dcProb = pickProb + (Number(f.probs[1]) || 0);
+    return `<span class="pred-chip near" title="Model ${pickLbl} (%${pct(pickProb)}) bekliyordu, maç berabere bitti ama ${dcLabel} (%${pct(dcProb)}) tuttu">
+      <span class="mark">≈</span>${dcLabel} <b>%${pct(dcProb)}</b></span>`;
+  }
+
+  // Düşük ihtimalli büyük sürpriz
+  if (actProb <= 0.22) {
+    return `<span class="pred-chip upset" title="Sürpriz: model ${pickLbl} (%${pct(pickProb)}) bekliyordu, ${actLbl} (%${pct(actProb)}) kazandı">
+      <span class="mark">⚡</span>Sürpriz · ${actLbl} <b>%${pct(actProb)}</b></span>`;
+  }
+
+  // Yakın / makul ihtimalli diğer sonuç
+  return `<span class="pred-chip miss" title="Model ${pickLbl} (%${pct(pickProb)}) bekliyordu, sonuç ${actLbl} (%${pct(actProb)}) oldu">
+    ${pickLbl} → ${actLbl} <b>%${pct(actProb)}</b></span>`;
 }
 
 /** `perspective` verilirse (takım sayfası) sonuç o takım açısından
@@ -4187,10 +4248,33 @@ let firstLivePass = true;
 /* Bant üç olayda birden çıkıyor. Yazı ve renk dışında hepsi aynı; olayın
    ilgili taraftan süpürmesi, hangi takımı ilgilendirdiğini tek başına
    anlatıyor. */
+const BALL_SVG = '<svg class="gf-ball-svg" viewBox="0 0 360 360" aria-hidden="true"><use href="#loading-football"/></svg>';
+const GOAL_NET_SVG = `<svg class="gf-goal-svg" viewBox="0 0 46 64" fill="none" aria-hidden="true">
+  <path class="gf-net-mesh" d="M12 6H42V58H12M20 6V58M28 6V58M36 6V58M12 16H42M12 26H42M12 36H42M12 46H42" stroke="currentColor" stroke-width="1.2" opacity=".42"/>
+  <path class="gf-post" d="M10 4H43V60H10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="gf-post-front" d="M10 4V60" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+</svg>`;
+
 const FLASH_TEXT = {
-  gol: "G<i>O</i>L!",
-  iptal: "İPTAL",
-  kirmizi: '<b class="rc"></b>KIRMIZI',
+  gol: {
+    title: "GOL!",
+    badge: "",
+    hasGoal: true,
+    runner: `<span class="gf-runner-ball">${BALL_SVG}</span>`,
+  },
+  iptal: {
+    title: "GOL İPTAL",
+    badge: "VAR",
+    hasGoal: true,
+    goalAtStart: true,
+    runner: `<span class="gf-runner-cancel">${BALL_SVG}<i class="gf-slash" aria-hidden="true"></i></span>`,
+  },
+  kirmizi: {
+    title: "KIRMIZI KART",
+    badge: "",
+    hasGoal: false,
+    runner: '<span class="gf-runner-card" aria-hidden="true"></span>',
+  },
 };
 
 const previousFinished = new Map();
@@ -4228,22 +4312,108 @@ function detectEvents() {
 
     İptal tek istisna: kutlamanın geri alınması olduğu için bant golün geldiği
     yönün tersine gidiyor. */
+function extractFlashTeam(node, side) {
+  const isAway = side === "away";
+  const rowLines = node.querySelectorAll(".team-line");
+  if (rowLines.length >= 2) {
+    const line = rowLines[isAway ? 1 : 0];
+    return {
+      name: line.querySelector(".team-name")?.textContent?.trim() || "",
+      crest: line.querySelector("img.crest")?.getAttribute("src") || "",
+    };
+  }
+  const heroTeams = node.querySelectorAll(".hero-team");
+  if (heroTeams.length >= 2) {
+    const team = heroTeams[isAway ? 1 : 0];
+    return {
+      name: team.querySelector("a, span, strong, .hero-name")?.textContent?.trim() || "",
+      crest: team.querySelector("img.crest")?.getAttribute("src") || "",
+    };
+  }
+  return { name: "", crest: "" };
+}
+
+function renderFlashOnNode(node, { kind = "gol", side = "home" } = {}) {
+  const cfg = FLASH_TEXT[kind];
+  if (!node || !cfg) return;
+  const fullScreen = node.classList.contains("match-hero");
+  const host = fullScreen ? document.body : node;
+  if (fullScreen) document.querySelector("body > .goal-flash.is-fullscreen")?.remove();
+  else node.querySelector(".goal-flash")?.remove();
+
+  const sweep = kind === "iptal" ? (side === "home" ? "away" : "home") : side;
+  const team = extractFlashTeam(node, side);
+  const flash = document.createElement("div");
+  flash.className = `goal-flash kind-${kind} from-${sweep === "away" ? "away" : "home"}${fullScreen ? " is-fullscreen" : ""}`;
+  const badgeHtml = cfg.badge ? `<span class="gf-badge">${cfg.badge}</span>` : "";
+  const goalSide = cfg.goalAtStart
+    ? (sweep === "away" ? "right" : "left")
+    : (sweep === "away" ? "left" : "right");
+  const goalHtml = cfg.hasGoal
+    ? `<span class="gf-goal at-${goalSide}" aria-hidden="true">${GOAL_NET_SVG}</span>`
+    : "";
+  const wmHtml = team.crest
+    ? `<div class="gf-watermark" aria-hidden="true"><img class="gf-wm-img" src="${esc(team.crest)}" alt=""></div>`
+    : "";
+  flash.innerHTML = `
+    ${wmHtml}
+    <div class="gf-track" aria-hidden="true">
+      ${goalHtml}
+      <span class="gf-runner">${cfg.runner}</span>
+    </div>
+    <div class="gf-inner">
+      ${badgeHtml}
+      <strong class="gf-title">${cfg.title}</strong>
+    </div>`;
+  host.appendChild(flash);
+  const remove = () => flash.remove();
+  flash.addEventListener("animationend", (e) => { if (e.target === flash) remove(); });
+  setTimeout(remove, 12500);
+}
+
 function flashEvent(key, { kind = "gol", side = "home" } = {}) {
   const node = document.querySelector(`[data-live="${CSS.escape(key)}"]`);
   if (!node || node.querySelector(".goal-flash")) return;
-  const sweep = kind === "iptal" ? (side === "home" ? "away" : "home") : side;
-  const flash = document.createElement("div");
-  flash.className = `goal-flash kind-${kind} from-${sweep === "away" ? "away" : "home"}`;
-  flash.innerHTML = `<span>${FLASH_TEXT[kind] ?? ""}</span>`;
-  node.appendChild(flash);
-  // Zaman aşımı yedeği şart: hareket azaltma modunda animasyon çalışmıyor,
-  // dolayısıyla animationend hiç tetiklenmiyor ve bildirim ekranda kalıyordu.
-  const remove = () => flash.remove();
-  // Hedef kontrolü de şart: animationend baloncuklanıyor ve "GOL!" içindeki
-  // zıplama 1.5 saniyede bitiyor — bant 3.4 saniyelik süpürmesini
-  // tamamlayamadan kalkıyordu.
-  flash.addEventListener("animationend", (e) => { if (e.target === flash) remove(); });
-  setTimeout(remove, 4000);
+  renderFlashOnNode(node, { kind, side });
+}
+
+// Local test yardımcısı: tarayıcı konsolundan veya alttaki önizleme çubuğundan
+window.previewFlash = (kind = "gol", side = "home") => {
+  const rows = [...document.querySelectorAll("a.match, .match-hero")];
+  const visible = rows.find((el) => {
+    const r = el.getBoundingClientRect();
+    return r.top >= 40 && r.bottom <= window.innerHeight;
+  }) || rows[0];
+  if (visible) renderFlashOnNode(visible, { kind, side });
+};
+
+function mountLocalFlashDock() {
+  const isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+  if (!isLocal || document.getElementById("local-flash-dock")) return;
+  const dock = document.createElement("div");
+  dock.id = "local-flash-dock";
+  dock.className = "flash-dock";
+  dock.innerHTML = `
+    <span class="fd-label">Yayın önizleme</span>
+    <button type="button" data-fk="gol" data-fs="home">⚽ Gol (Ev)</button>
+    <button type="button" data-fk="gol" data-fs="away">⚽ Gol (Dep)</button>
+    <button type="button" data-fk="iptal" data-fs="home">VAR İptal (Ev)</button>
+    <button type="button" data-fk="iptal" data-fs="away">VAR İptal (Dep)</button>
+    <button type="button" data-fk="kirmizi" data-fs="home">🟥 Kırmızı (Ev)</button>
+    <button type="button" data-fk="kirmizi" data-fs="away">🟥 Kırmızı (Dep)</button>
+    <button type="button" class="fd-close" aria-label="Kapat">×</button>`;
+  dock.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    if (btn.classList.contains("fd-close")) { dock.remove(); return; }
+    window.previewFlash(btn.dataset.fk, btn.dataset.fs);
+  });
+  document.body.appendChild(dock);
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", mountLocalFlashDock, { once: true });
+} else {
+  mountLocalFlashDock();
 }
 
 /* Golcü bilgisi ayrı bir uçta ve FotMob oraya CORS izni VERMİYOR (liste ucuna
