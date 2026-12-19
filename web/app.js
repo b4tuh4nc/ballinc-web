@@ -2586,50 +2586,98 @@ function predictionStudioHTML(match, meta, standing, info) {
       <button type="button" class="pred-pill" data-pred-cat="analysis" aria-pressed="false">Analiz & Piyasa</button>
     </div>`;
 
-  const topScores = (match.top_scores ?? []).slice(0, 5);
   const goalLines = [1.5, 2.5, 3.5, 4.5];
+  const goalRows = goalLines.map((line) => {
+    const ov = line === 2.5 ? over25[1] : poissonOver(totalXg, line);
+    const un = line === 2.5 ? over25[0] : Math.max(0, 1 - ov);
+    const overWins = ov >= un;
+    const isMain = line === 2.5;
+    return `
+      <div class="ct-row compact${isMain ? " main" : ""}">
+        <div class="ct-line"><b>${line}</b>${isMain ? '<span class="ct-tag">Ana</span>' : ""}</div>
+        <div class="ct-cell${!overWins ? " win-under" : ""}"><span>Alt</span><b>%${pct(un)}</b></div>
+        <div class="ct-cell${overWins ? " win-over" : ""}"><span>Üst</span><b>%${pct(ov)}</b></div>
+      </div>`;
+  }).join("");
+
+  const teamGoalBox = (side, teamObj, ownXg, oppXg) => {
+    if (!Number.isFinite(ownXg) || !Number.isFinite(oppXg)) return "";
+    const tName = teamObj.short || teamObj.name;
+    const scores = 1 - poisson(ownXg, 0);
+    const twoPlus = poissonOver(ownXg, 1.5);
+    const cleanSheet = poisson(oppXg, 0);
+    return `
+      <div class="ck-team-box ${side}">
+        <div class="ck-team-head">
+          <span class="ck-team-id">${crest(teamObj.id, "cs-tab-crest")}<b>${esc(tName)}</b></span>
+          <span class="ck-team-avg"><b>${ownXg.toFixed(2)}</b> <small>xG</small></span>
+        </div>
+        <div class="ck-team-lines">
+          <div class="ck-tline${scores >= 0.65 ? " main" : ""}">
+            <span class="og-tlbl">Gol atar</span>
+            <span class="ck-tline-side ${scores >= 0.5 ? "over" : "under"}"><b>%${pct(scores)}</b></span>
+          </div>
+          <div class="ck-tline${twoPlus >= 0.5 ? " main" : ""}">
+            <span class="og-tlbl">1.5 Üst</span>
+            <span class="ck-tline-side ${twoPlus >= 0.5 ? "over" : "under"}"><b>%${pct(twoPlus)}</b></span>
+          </div>
+          <div class="ck-tline">
+            <span class="og-tlbl">Gol yemez</span>
+            <span class="ck-tline-side ${cleanSheet >= 0.4 ? "over" : "under"}"><b>%${pct(cleanSheet)}</b></span>
+          </div>
+        </div>
+      </div>`;
+  };
+
+  const htOver05 = totalXg != null ? 1 - poisson(totalXg * 0.45, 0) : null;
+  const htGoalStrip = ht ? `
+    <div class="ck-ht-strip">
+      <span class="ck-ht-lbl">İlk Yarı (İY)</span>
+      <div class="ck-ht-pills">
+        <span class="ck-mini-pill">
+          <b>İY:</b> ${["Ev", "X", "Dep"][ht.ht1x2.indexOf(Math.max(...ht.ht1x2))]} %${pct(Math.max(...ht.ht1x2))}
+        </span>
+        ${htOver05 != null ? `<span class="ck-mini-pill ${htOver05 >= 0.5 ? "over" : "under"}">
+          <b>0.5</b> ${htOver05 >= 0.5 ? "Üst" : "Alt"} %${pct(Math.max(htOver05, 1 - htOver05))}
+        </span>` : ""}
+        <span class="ck-mini-pill ${ht.ht_over_1_5[1] >= ht.ht_over_1_5[0] ? "over" : "under"}">
+          <b>1.5</b> ${ht.ht_over_1_5[1] >= ht.ht_over_1_5[0] ? "Üst" : "Alt"} %${pct(Math.max(...ht.ht_over_1_5))}
+        </span>
+      </div>
+    </div>` : "";
+
   const goalsCard = `
     <section class="card pred-goals-card" data-pred-panel="goals">
-      <div class="pg-top-grid">
-        <div class="cs-block" data-goal-box data-lambda="${totalXg != null ? totalXg.toFixed(4) : ""}"
-             data-over25="${over25[1].toFixed(4)}">
+      <div class="ck-dual-grid">
+        <div class="cs-block">
           <div class="cs-block-head">
             <span>Toplam gol Alt / Üst</span>
-            <b class="cs-pick-tag">2.5 ${over25[1] >= over25[0] ? "ÜST" : "ALT"} · %${pct(Math.max(over25[0], over25[1]))}</b>
+            <small>xG ${totalXg != null ? totalXg.toFixed(2) : "—"}</small>
           </div>
-          <div class="line-pills" role="group" aria-label="Gol barajı">
-            ${goalLines.map((line) => `
-              <button type="button" class="line-pill${line === 2.5 ? " on" : ""}"
-                      data-goal-line="${line}" aria-pressed="${line === 2.5}">${line}</button>`).join("")}
-          </div>
-          <div class="cs-gauge-host">
-            ${dualGaugeHTML("2.5 Alt", over25[0], "2.5 Üst", over25[1])}
-          </div>
+          <div class="ct-table compact">${goalRows}</div>
           ${overInfo && !overInfo.reliable
-            ? `<div class="pt-weak">ölçümde taban orandan ayrışmıyor</div>` : ""}
+            ? `<div class="pt-weak">2.5 Alt/Üst ölçümde taban orandan ayrışmıyor</div>` : ""}
+          <div class="og-btts-wrap">
+            <div class="cs-block-head" style="margin-bottom:.38rem">
+              <span>Karşılıklı gol (KG)</span>
+              <b class="cs-pick-tag">${btts[1] >= btts[0] ? "VAR" : "YOK"} · %${pct(Math.max(btts[0], btts[1]))}</b>
+            </div>
+            ${dualGaugeHTML("KG Yok", btts[0], "KG Var", btts[1])}
+            ${bttsInfo && !bttsInfo.reliable
+              ? `<div class="pt-weak">ölçümde taban orandan ayrışmıyor</div>` : ""}
+          </div>
         </div>
 
         <div class="cs-block">
           <div class="cs-block-head">
-            <span>Karşılıklı gol (KG)</span>
-            <b class="cs-pick-tag">${btts[1] >= btts[0] ? "VAR" : "YOK"} · %${pct(Math.max(btts[0], btts[1]))}</b>
+            <span>Takım golleri & İlk yarı</span>
+            <small>gol beklentisi</small>
           </div>
-          <div class="pg-btts-spacer">
-            ${dualGaugeHTML("KG Yok", btts[0], "KG Var", btts[1])}
+          <div class="ck-teams-stack">
+            ${teamGoalBox("home", match.home, lh, la)}
+            ${teamGoalBox("away", match.away, la, lh)}
           </div>
-          ${bttsInfo && !bttsInfo.reliable
-            ? `<div class="pt-weak">ölçümde taban orandan ayrışmıyor</div>` : ""}
-          ${ht ? `
-            <div class="pg-ht-mini">
-              <div>
-                <span>İY Sonucu</span>
-                <b>${["Ev", "Beraberlik", "Dep"][ht.ht1x2.indexOf(Math.max(...ht.ht1x2))]} %${pct(Math.max(...ht.ht1x2))}</b>
-              </div>
-              <div>
-                <span>İY 1.5</span>
-                <b>${ht.ht_over_1_5[1] >= ht.ht_over_1_5[0] ? "ÜST" : "ALT"} %${pct(Math.max(...ht.ht_over_1_5))}</b>
-              </div>
-            </div>` : ""}
+          ${htGoalStrip}
         </div>
       </div>
 

@@ -3820,6 +3820,17 @@ body.cal-open .datestrip { z-index: 60; }
   .ck-dual-grid { grid-template-columns: 1fr; }
 }
 
+.og-btts-wrap {
+  margin-top: .7rem;
+  padding-top: .65rem;
+  border-top: 1px solid var(--border);
+}
+.og-tlbl {
+  font-size: .68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
 @media (max-width: 720px) {
   .sg-cols { grid-template-columns: 1fr; }
   .ps-watermark.single { padding-left: 52%; }
