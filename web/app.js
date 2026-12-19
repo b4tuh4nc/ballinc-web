@@ -2486,7 +2486,7 @@ function scoreMatrixHTML(match) {
   return `<div class="sm-wrap sb-wrap">
     <div class="cs-block-head">
       <span>Skor olasılıkları</span>
-      <small>Sonuca göre en olası skorlar · detayı görmek için dokun</small>
+      <small>Tekil skor olasılıkları · detayı görmek için dokun</small>
     </div>
     <div class="sg-cols">
       ${groups.map((g) => `
@@ -2566,11 +2566,11 @@ function predictionStudioHTML(match, meta, standing, info) {
       </div>
       <div class="ps-metrics">
         <div class="ps-metric">
-          <span>En olası skor</span>
-          <b>${topScore ? `${topScore.home} - ${topScore.away}`
-            : sc?.score ? `${sc.score[0]} - ${sc.score[1]}` : "—"}</b>
-          <small>${topScore ? `%${(topScore.prob * 100).toFixed(1)} ihtimal`
-            : sc?.score_prob ? `%${pct(sc.score_prob)} ihtimal` : ""}</small>
+          <span>${sc?.score ? "Senaryo skoru" : "En olası skor"}</span>
+          <b>${sc?.score ? `${sc.score[0]} - ${sc.score[1]}`
+            : topScore ? `${topScore.home} - ${topScore.away}` : "—"}</b>
+          <small>${sc?.score ? `%${pct(sc.score_prob)} · ${sc.over ? "2.5 Üst" : "2.5 Alt"}`
+            : topScore ? `%${(topScore.prob * 100).toFixed(1)} ihtimal` : ""}</small>
         </div>
         <div class="ps-metric">
           <span>Beklenen gol</span>
