@@ -98,12 +98,77 @@ function computeHTMarkets(lambdas) {
   };
 }
 
+/** Poisson dağılımında X > line olasılığı (ör. 8.5 üst → P(X >= 9)). */
+function poissonOver(lambda, line) {
+  if (!Number.isFinite(lambda) || lambda <= 0) return 0;
+  const maxUnder = Math.floor(line);
+  let under = 0;
+  for (let k = 0; k <= maxUnder; k++) under += poisson(lambda, k);
+  return Math.max(0, Math.min(1, 1 - under));
+}
+
+/** Takımların son 10 maç korner ortalamalarından toplam, ilk yarı ve
+    takım bazlı korner olasılıklarını hesaplar. */
+function computeCornerMarkets(match) {
+  const hs = match?.home?.stats ?? {};
+  const as = match?.away?.stats ?? {};
+  const home = Number.isFinite(hs.corners) ? hs.corners : null;
+  const away = Number.isFinite(as.corners) ? as.corners : null;
+  const htHome = Number.isFinite(hs.ht_corners) ? hs.ht_corners : null;
+  const htAway = Number.isFinite(as.ht_corners) ? as.ht_corners : null;
+  if (home == null && away == null && htHome == null && htAway == null) return null;
+
+  const total = home != null && away != null ? home + away : null;
+  const htTotal = htHome != null && htAway != null ? htHome + htAway : null;
+
+  // Korner yarışı: kim daha çok korner kullanır (bağımsız Poisson)
+  let race = null;
+  if (home != null && away != null) {
+    let pH = 0, pD = 0, pA = 0;
+    for (let h = 0; h <= 22; h++) {
+      const ph = poisson(home, h);
+      if (ph < 1e-8) continue;
+      for (let a = 0; a <= 22; a++) {
+        const p = ph * poisson(away, a);
+        if (h > a) pH += p;
+        else if (h === a) pD += p;
+        else pA += p;
+      }
+    }
+    const sum = pH + pD + pA || 1;
+    race = [pH / sum, pD / sum, pA / sum];
+  }
+
+  const totalLines = [7.5, 8.5, 9.5, 10.5, 11.5, 12.5];
+  const htLines = [3.5, 4.5, 5.5];
+  const teamLines = [3.5, 4.5, 5.5, 6.5];
+
+  const closestLine = (val, lines) =>
+    val == null ? lines[1] : lines.reduce((best, l) =>
+      Math.abs(l - val) < Math.abs(best - val) ? l : best, lines[0]);
+
+  return {
+    home, away, total,
+    htHome, htAway, htTotal,
+    race,
+    totalLines,
+    defaultTotalLine: closestLine(total, totalLines),
+    htLines,
+    defaultHtLine: closestLine(htTotal, htLines),
+    teamLines,
+    defaultHomeLine: closestLine(home, teamLines),
+    defaultAwayLine: closestLine(away, teamLines),
+  };
+}
+
 const COMPARE_ROWS = [
   { label: "Elo", pick: (t) => t.elo },
   { label: "Attığı gol", pick: (t) => t.stats?.gf },
   { label: "Yediği gol", pick: (t) => t.stats?.ga },
   { label: "Ürettiği xG", pick: (t) => t.stats?.xgf },
   { label: "Yediği xG", pick: (t) => t.stats?.xga },
+  { label: "Korner ort.", pick: (t) => t.stats?.corners },
+  { label: "İY korner", pick: (t) => t.stats?.ht_corners },
   { label: "Puan ort.", pick: (t) => t.stats?.pts },
 ];
 
@@ -1511,23 +1576,130 @@ function statsHTML(stats, match, cornerStats) {
   </section>${prediction}`;
 }
 
-function cornerPredictionHTML(match) {
-  const hs = match?.home?.stats ?? {};
-  const as = match?.away?.stats ?? {};
-  const hTotal = hs.corners, aTotal = as.corners;
-  const hFirst = hs.ht_corners, aFirst = as.ht_corners;
-  const predictedTotal = hTotal != null && aTotal != null ? hTotal + aTotal : null;
-  const predictedFirst = hFirst != null && aFirst != null ? hFirst + aFirst : null;
+/** Dual olasılık çubuğu (ALT / ÜST veya YOK / VAR). */
+function dualGaugeHTML(leftLabel, leftProb, rightLabel, rightProb, cls = "") {
+  const lp = Math.max(0, Math.min(1, leftProb));
+  const rp = Math.max(0, Math.min(1, rightProb));
+  const rightWins = rp >= lp;
+  return `
+    <div class="dg-wrap${cls ? " " + cls : ""}">
+      <div class="dg-labels">
+        <span class="${!rightWins ? "win" : ""}">${esc(leftLabel)} <b>%${pct(lp)}</b></span>
+        <span class="${rightWins ? "win" : ""}">${esc(rightLabel)} <b>%${pct(rp)}</b></span>
+      </div>
+      <div class="dg-bar" role="img" aria-label="${esc(leftLabel)} %${pct(lp)}, ${esc(rightLabel)} %${pct(rp)}">
+        <i class="dg-left${!rightWins ? " win" : ""}" style="width:${(lp * 100).toFixed(1)}%"></i>
+        <i class="dg-right${rightWins ? " win" : ""}" style="width:${(rp * 100).toFixed(1)}%"></i>
+      </div>
+    </div>`;
+}
 
-  return `<section class="card corner-card">
-    <h2>Korner tahmini <span class="badge soft">son 10 maç</span></h2>
-    <div class="corner-grid">
-      <div><b>${esc(match.home.name)}</b><span>Toplam ${hTotal != null ? hTotal.toFixed(1) : "-"} / İY ${hFirst != null ? hFirst.toFixed(1) : "-"}</span></div>
-      <div><b>${esc(match.away.name)}</b><span>Toplam ${aTotal != null ? aTotal.toFixed(1) : "-"} / İY ${aFirst != null ? aFirst.toFixed(1) : "-"}</span></div>
-      <div class="corner-pred"><b>Maç tahmini</b><span>${predictedTotal != null || predictedFirst != null
-        ? `Toplam ${predictedTotal != null ? predictedTotal.toFixed(1) : "-"} · İlk yarı ${predictedFirst != null ? predictedFirst.toFixed(1) : "-"}`
-        : "Geçmiş korner verisi henüz yeterli değil"}</span></div>
+/** Sadeleştirilmiş, tek kartta interaktif korner tahmin stüdyosu:
+    Toplam / İlk Yarı / Ev Sahibi / Deplasman sekmeleri + baraj seçici + korner yarışı. */
+function cornerPredictionHTML(match) {
+  const cm = computeCornerMarkets(match);
+  const homeName = match.home.short || match.home.name;
+  const awayName = match.away.short || match.away.name;
+
+  if (!cm || (cm.total == null && cm.home == null && cm.away == null)) {
+    return `<section class="card corner-studio" data-pred-panel="corners" hidden>
+      <h2>Korner tahminleri <span class="badge soft">son 10 maç</span></h2>
+      <div class="empty">Bu lig / maç için geçmiş korner istatistiği henüz toplanmadı.</div>
+    </section>`;
+  }
+
+  const scopes = [];
+  if (cm.total != null) {
+    scopes.push({
+      key: "total", label: "Toplam", prefix: "",
+      lambda: cm.total, lines: cm.totalLines, def: cm.defaultTotalLine,
+    });
+  }
+  if (cm.htTotal != null) {
+    scopes.push({
+      key: "ht", label: "İlk Yarı", prefix: "İY ",
+      lambda: cm.htTotal, lines: cm.htLines, def: cm.defaultHtLine,
+    });
+  }
+  if (cm.home != null) {
+    scopes.push({
+      key: "home", label: homeName, prefix: `${homeName} `,
+      lambda: cm.home, lines: cm.teamLines, def: cm.defaultHomeLine,
+    });
+  }
+  if (cm.away != null) {
+    scopes.push({
+      key: "away", label: awayName, prefix: `${awayName} `,
+      lambda: cm.away, lines: cm.teamLines, def: cm.defaultAwayLine,
+    });
+  }
+
+  const active = scopes[0];
+  const activeOver = poissonOver(active.lambda, active.def);
+  const scopeConfig = esc(JSON.stringify(scopes));
+
+  const raceHTML = cm.race ? `
+    <div class="cs-block cs-race-block">
+      <div class="cs-block-head">
+        <span>Kim daha çok korner kullanır?</span>
+        <small>${esc(homeName)} %${pct(cm.race[0])} · ${esc(awayName)} %${pct(cm.race[2])}</small>
+      </div>
+      <div class="prob-bar cs-race-bar" role="img"
+           aria-label="${esc(homeName)} %${pct(cm.race[0])}, Eşit %${pct(cm.race[1])}, ${esc(awayName)} %${pct(cm.race[2])}">
+        <div class="prob-seg home" style="flex:${cm.race[0]}">%${pct(cm.race[0])}</div>
+        <div class="prob-seg draw" style="flex:${cm.race[1]}">%${pct(cm.race[1])}</div>
+        <div class="prob-seg away" style="flex:${cm.race[2]}">%${pct(cm.race[2])}</div>
+      </div>
+      <div class="prob-legend">
+        <span><i style="background:var(--home)"></i>${esc(homeName)}</span>
+        <span><i style="background:var(--draw-1x2)"></i>Eşit</span>
+        <span><i style="background:var(--away)"></i>${esc(awayName)}</span>
+      </div>
+    </div>` : "";
+
+  return `<section class="card corner-studio" data-pred-panel="corners" hidden>
+    <div class="cs-kpis">
+      <div class="cs-kpi home">
+        <span>${esc(homeName)}</span>
+        <strong>${cm.home != null ? cm.home.toFixed(1) : "—"}</strong>
+        <small>${cm.htHome != null ? `İY ${cm.htHome.toFixed(1)}` : "takım ort."}</small>
+      </div>
+      <div class="cs-kpi total">
+        <span>Beklenen toplam</span>
+        <strong>${cm.total != null ? cm.total.toFixed(1) : "—"}</strong>
+        <small>${cm.htTotal != null ? `İY toplam ${cm.htTotal.toFixed(1)}` : "maç toplamı"}</small>
+      </div>
+      <div class="cs-kpi away">
+        <span>${esc(awayName)}</span>
+        <strong>${cm.away != null ? cm.away.toFixed(1) : "—"}</strong>
+        <small>${cm.htAway != null ? `İY ${cm.htAway.toFixed(1)}` : "takım ort."}</small>
+      </div>
     </div>
+
+    <div class="cs-block" data-corner-studio data-scopes="${scopeConfig}"
+         data-active-scope="${active.key}" data-lambda="${active.lambda.toFixed(4)}">
+      <div class="cs-scope-tabs" role="tablist" aria-label="Korner tipi">
+        ${scopes.map((s) => `
+          <button type="button" class="cs-scope-btn${s.key === active.key ? " on" : ""}"
+                  data-corner-scope="${s.key}" aria-pressed="${s.key === active.key}">
+            ${esc(s.label)}
+          </button>`).join("")}
+      </div>
+      <div class="cs-block-head" style="margin-top:.65rem">
+        <span data-corner-title>${esc(active.label)} korner Alt / Üst</span>
+        <b class="cs-pick-tag">${active.def} ${activeOver >= 0.5 ? "ÜST" : "ALT"} · %${pct(Math.max(activeOver, 1 - activeOver))}</b>
+      </div>
+      <div class="line-pills" data-corner-lines role="group" aria-label="Korner barajı">
+        ${active.lines.map((line) => `
+          <button type="button" class="line-pill${line === active.def ? " on" : ""}"
+                  data-corner-line="${line}" aria-pressed="${line === active.def}">${line}</button>`).join("")}
+      </div>
+      <div class="cs-gauge-host">
+        ${dualGaugeHTML(`${active.prefix}${active.def} Alt`, 1 - activeOver, `${active.prefix}${active.def} Üst`, activeOver)}
+      </div>
+    </div>
+
+    ${raceHTML}
   </section>`;
 }
 
@@ -2228,9 +2400,249 @@ function predictionTiles(match, meta) {
   </div>`;
 }
 
-/* Ölçülmüş isabet, tek cümle. Eskiden bu bilgi üç ayrı kartın içine
-   dağılmıştı; sayfayı sadeleştirirken atmak yerine tek yere toplandı,
-   çünkü sitenin bütün iddiası ölçülmüş olmasına dayanıyor. */
+/** İnteraktif 5x5 skor ısı haritası. */
+function scoreMatrixHTML(match) {
+  const [lh, la] = match.lambdas ?? [];
+  if (!Number.isFinite(lh) || !Number.isFinite(la)) return "";
+  const homeName = match.home.short || match.home.name;
+  const awayName = match.away.short || match.away.name;
+  const top = match.top_scores?.[0];
+
+  const cells = [];
+  let maxP = 0;
+  for (let h = 0; h <= 4; h++) {
+    for (let a = 0; a <= 4; a++) {
+      const p = poisson(lh, h) * poisson(la, a);
+      if (p > maxP) maxP = p;
+      cells.push({ h, a, p });
+    }
+  }
+  const best = top
+    ? { h: top.home, a: top.away, p: top.prob }
+    : cells.reduce((acc, c) => (c.p > acc.p ? c : acc), cells[0]);
+
+  const describeScore = (h, a, p) => {
+    const res = h > a ? `${homeName} kazanır` : h < a ? `${awayName} kazanır` : "Beraberlik";
+    const ou = h + a > 2.5 ? "2.5 Üst" : "2.5 Alt";
+    const btts = h > 0 && a > 0 ? "KG Var" : "KG Yok";
+    return `<b>${h} - ${a}</b><span>%${(p * 100).toFixed(1)}</span><em>${esc(res)} · ${ou} · ${btts}</em>`;
+  };
+
+  let gridRows = `<div class="sm-corner">${esc(homeName.slice(0, 6))} \\ ${esc(awayName.slice(0, 6))}</div>`;
+  for (let a = 0; a <= 4; a++) gridRows += `<div class="sm-axis">${a}</div>`;
+  for (let h = 0; h <= 4; h++) {
+    gridRows += `<div class="sm-axis">${h}</div>`;
+    for (let a = 0; a <= 4; a++) {
+      const cell = cells[h * 5 + a];
+      const intensity = maxP > 0 ? Math.min(1, cell.p / maxP) : 0;
+      const side = h > a ? "home" : h < a ? "away" : "draw";
+      const isBest = best.h === h && best.a === a;
+      gridRows += `<button type="button" class="sm-cell ${side}${isBest ? " best on" : ""}"
+        style="--heat:${intensity.toFixed(2)}"
+        data-score-cell="${h}-${a}" data-score-prob="${cell.p.toFixed(4)}"
+        data-home-name="${esc(homeName)}" data-away-name="${esc(awayName)}"
+        aria-label="${h}-${a} olasılık %${(cell.p * 100).toFixed(1)}">
+        <span>${(cell.p * 100).toFixed(1)}%</span>
+      </button>`;
+    }
+  }
+
+  return `<div class="sm-wrap">
+    <div class="cs-block-head">
+      <span>Skor olasılık matrisi</span>
+      <small>Detay için skora dokun</small>
+    </div>
+    <div class="sm-grid">${gridRows}</div>
+    <div class="sm-inspector" id="score-inspector">
+      ${describeScore(best.h, best.a, best.p)}
+    </div>
+  </div>`;
+}
+
+/** Yenilenmiş interaktif Tahmin sekmesi: özet spotlight, kategori filtreleri,
+    interaktif gol/skor stüdyosu, korner stüdyosu ve piyasa/analiz. */
+function predictionStudioHTML(match, meta, standing, info) {
+  const p = match.markets.result;
+  const sc = match.scenario;
+  const [lh, la] = match.lambdas ?? [];
+  const totalXg = Number.isFinite(lh) && Number.isFinite(la) ? lh + la : null;
+  const cm = computeCornerMarkets(match);
+  const ht = computeHTMarkets(match.lambdas);
+
+  const tossUp = Math.abs(p[0] - p[2]) < TOSS_UP;
+  const favHome = p[0] >= p[2];
+  const fav = favHome ? match.home : match.away;
+  const pFav = favHome ? p[0] : p[2];
+  const doubleChance = pFav + p[1];
+  const homeName = match.home.short || match.home.name;
+  const awayName = match.away.short || match.away.name;
+
+  const over25 = match.markets.over_2_5;
+  const btts = match.markets.btts;
+  const overInfo = reliability(meta.metrics, "over_2_5");
+  const bttsInfo = reliability(meta.metrics, "btts");
+
+  const spotlight = `
+    <section class="pred-spotlight">
+      <div class="ps-main">
+        <div class="ps-kicker">Model öne çıkan tahmini${info?.reliable
+          ? ` · <span>+%${(info.skill * 100).toFixed(1)} skill</span>` : ""}</div>
+        <div class="ps-headline">
+          <strong>${tossUp ? "Dengeli / Açık Maç" : `${esc(fav.name)} ${pFav >= 0.5 ? "kazanır" : "favori"}`}</strong>
+          <span class="ps-pct">${tossUp ? `%${pct(Math.max(...p))}` : `%${pct(pFav)}`}</span>
+        </div>
+        <div class="ps-tags">
+          <span class="ps-tag accent">${esc(fav.short || fav.name)} kaybetmez <b>%${pct(doubleChance)}</b></span>
+          <span class="ps-tag">1: %${pct(p[0])} · X: %${pct(p[1])} · 2: %${pct(p[2])}</span>
+        </div>
+      </div>
+      <div class="ps-metrics">
+        <div class="ps-metric">
+          <span>En olası skor</span>
+          <b>${sc?.score ? `${sc.score[0]} - ${sc.score[1]}` : "—"}</b>
+          <small>${sc?.score_prob ? `%${pct(sc.score_prob)} ihtimal` : ""}</small>
+        </div>
+        <div class="ps-metric">
+          <span>Beklenen gol</span>
+          <b>${totalXg != null ? totalXg.toFixed(2) : "—"}</b>
+          <small>${lh != null ? `${lh.toFixed(2)} – ${la.toFixed(2)}` : ""}</small>
+        </div>
+        <div class="ps-metric">
+          <span>Beklenen korner</span>
+          <b>${cm?.total != null ? cm.total.toFixed(1) : "—"}</b>
+          <small>${cm?.home != null && cm?.away != null
+            ? `${cm.home.toFixed(1)} – ${cm.away.toFixed(1)}` : "veri bekleniyor"}</small>
+        </div>
+      </div>
+    </section>`;
+
+  const nav = `
+    <div class="pred-nav segmented" role="tablist" aria-label="Tahmin kategorileri">
+      <button type="button" class="pred-pill on" data-pred-cat="goals" aria-pressed="true">Özet & Gol</button>
+      <button type="button" class="pred-pill" data-pred-cat="corners" aria-pressed="false">Korner${cm?.total != null ? ` <b>${cm.total.toFixed(1)}</b>` : ""}</button>
+      <button type="button" class="pred-pill" data-pred-cat="analysis" aria-pressed="false">Analiz & Piyasa</button>
+    </div>`;
+
+  const topScores = (match.top_scores ?? []).slice(0, 5);
+  const goalLines = [1.5, 2.5, 3.5, 4.5];
+  const goalsCard = `
+    <section class="card pred-goals-card" data-pred-panel="goals">
+      <div class="pg-top-grid">
+        <div class="cs-block" data-goal-box data-lambda="${totalXg != null ? totalXg.toFixed(4) : ""}"
+             data-over25="${over25[1].toFixed(4)}">
+          <div class="cs-block-head">
+            <span>Toplam gol Alt / Üst</span>
+            <b class="cs-pick-tag">2.5 ${over25[1] >= over25[0] ? "ÜST" : "ALT"} · %${pct(Math.max(over25[0], over25[1]))}</b>
+          </div>
+          <div class="line-pills" role="group" aria-label="Gol barajı">
+            ${goalLines.map((line) => `
+              <button type="button" class="line-pill${line === 2.5 ? " on" : ""}"
+                      data-goal-line="${line}" aria-pressed="${line === 2.5}">${line}</button>`).join("")}
+          </div>
+          <div class="cs-gauge-host">
+            ${dualGaugeHTML("2.5 Alt", over25[0], "2.5 Üst", over25[1])}
+          </div>
+          ${overInfo && !overInfo.reliable
+            ? `<div class="pt-weak">ölçümde taban orandan ayrışmıyor</div>` : ""}
+        </div>
+
+        <div class="cs-block">
+          <div class="cs-block-head">
+            <span>Karşılıklı gol (KG)</span>
+            <b class="cs-pick-tag">${btts[1] >= btts[0] ? "VAR" : "YOK"} · %${pct(Math.max(btts[0], btts[1]))}</b>
+          </div>
+          <div class="pg-btts-spacer">
+            ${dualGaugeHTML("KG Yok", btts[0], "KG Var", btts[1])}
+          </div>
+          ${bttsInfo && !bttsInfo.reliable
+            ? `<div class="pt-weak">ölçümde taban orandan ayrışmıyor</div>` : ""}
+          ${ht ? `
+            <div class="pg-ht-mini">
+              <div>
+                <span>İY Sonucu</span>
+                <b>${["Ev", "Beraberlik", "Dep"][ht.ht1x2.indexOf(Math.max(...ht.ht1x2))]} %${pct(Math.max(...ht.ht1x2))}</b>
+              </div>
+              <div>
+                <span>İY 1.5</span>
+                <b>${ht.ht_over_1_5[1] >= ht.ht_over_1_5[0] ? "ÜST" : "ALT"} %${pct(Math.max(...ht.ht_over_1_5))}</b>
+              </div>
+            </div>` : ""}
+        </div>
+      </div>
+
+      ${topScores.length ? `
+        <div class="cs-block" style="margin-top:.7rem">
+          <div class="cs-block-head">
+            <span>En olası skorlar</span>
+            <small>İlk 5 ihtimal</small>
+          </div>
+          <div class="scores">
+            ${topScores.map((s, idx) => `<div class="score-cell${idx === 0 ? " best" : ""}">
+              <b>${s.home} - ${s.away}</b><span>%${(s.prob * 100).toFixed(1)}</span></div>`).join("")}
+          </div>
+        </div>` : ""}
+
+      <details class="more-scores pg-details">
+        <summary>Skor matrisi & İY/MS detaylarını aç</summary>
+        <div class="pg-details-body">
+          ${scoreMatrixHTML(match)}
+          ${scenarioHTML(match)}
+          ${ht ? (() => {
+            const best = ht.htft.indexOf(Math.max(...ht.htft));
+            const maxHtft = Math.max(...ht.htft);
+            const cells = ht.htftLabels.map((lbl, i) => `
+              <div class="ht-ft-cell${i === best ? " best" : ""}"
+                   style="--heat:${(maxHtft > 0 ? ht.htft[i] / maxHtft : 0).toFixed(2)}">
+                <b>${lbl}</b><span>%${pct(ht.htft[i])}</span>
+              </div>`).join("");
+            return `<div class="cs-block pg-htft-block">
+              <div class="cs-block-head">
+                <span>İlk Yarı / Maç Sonu (İY/MS)</span>
+                <small>En olası: ${ht.htftLabels[best]} (%${pct(ht.htft[best])})</small>
+              </div>
+              <div class="ht-ft-grid">${cells}</div>
+            </div>`;
+          })() : ""}
+        </div>
+      </details>
+    </section>`;
+
+  const marketBlock = marketHTML(match);
+  const h2hBlock = h2hSlot(match);
+
+  const compareCard = `
+    <section class="card" data-pred-panel="analysis" hidden>
+      <h2>Takım karşılaştırması</h2>
+      <div class="compare-head">
+        <span class="t">${crest(match.home.id)}<span>${esc(match.home.name)}</span></span>
+        <span class="muted" style="font-size:.7rem">son 10 maç</span>
+        <span class="t r"><span>${esc(match.away.name)}</span>${crest(match.away.id)}</span>
+      </div>
+      <div class="compare">
+        ${COMPARE_ROWS.map((r) => compareRow(r.label, r.pick(match.home), r.pick(match.away))).join("")}
+      </div>
+      <div class="form-grid" style="margin-top:1.1rem">
+        ${[match.home, match.away].map((team) => {
+          const row = standing[team.id];
+          return `<div class="form-col">
+            <h3>${esc(team.name)}${row ? ` · ${row.rank}. sıra, ${row.points} puan` : ""}</h3>
+            ${formPills(row?.form)}</div>`;
+        }).join("")}
+      </div>
+    </section>`;
+
+  return `
+    ${spotlight}
+    ${measuredNote(match, meta)}
+    ${nav}
+    ${goalsCard}
+    ${cornerPredictionHTML(match)}
+    ${marketBlock ? `<div data-pred-panel="analysis" hidden>${marketBlock}</div>` : ""}
+    ${h2hBlock ? `<div data-pred-panel="analysis" hidden>${h2hBlock}</div>` : ""}
+    ${compareCard}`;
+}
+
+/* Ölçülmüş isabet, tek cümle. */
 function measuredNote(match, meta) {
   const p = match.markets?.result;
   const bands = meta.confidence ?? [];
@@ -2384,43 +2796,7 @@ async function viewMatch(id, tab) {
   const prediction = `
     ${tbd}
     <div id="injury-notice"></div>
-    ${predictionTiles(match, meta)}
-    ${measuredNote(match, meta)}
-
-    <details class="more-scores">
-      <summary>Diğer olası skorlar${info?.reliable
-        ? ` · 1X2 ölçüldü, baseline'dan %${(info.skill * 100).toFixed(1)} iyi` : ""}</summary>
-      <div class="scores">
-        ${[top, ...rest].map((s) => `<div class="score-cell">
-          <b>${s.home} - ${s.away}</b><span>%${(s.prob * 100).toFixed(1)}</span></div>`).join("")}
-      </div>
-      ${scenarioHTML(match)}
-    </details>
-
-    ${marketHTML(match)}
-
-    ${h2hSlot(match)}
-    ${cornerPredictionHTML(match)}
-
-    <section class="card">
-      <h2>Takım karşılaştırması</h2>
-      <div class="compare-head">
-        <span class="t">${crest(match.home.id)}<span>${esc(match.home.name)}</span></span>
-        <span class="muted" style="font-size:.7rem">son 10 maç</span>
-        <span class="t r"><span>${esc(match.away.name)}</span>${crest(match.away.id)}</span>
-      </div>
-      <div class="compare">
-        ${COMPARE_ROWS.map((r) => compareRow(r.label, r.pick(match.home), r.pick(match.away))).join("")}
-      </div>
-      <div class="form-grid" style="margin-top:1.1rem">
-        ${[match.home, match.away].map((team) => {
-          const row = standing[team.id];
-          return `<div class="form-col">
-            <h3>${esc(team.name)}${row ? ` · ${row.rank}. sıra, ${row.points} puan` : ""}</h3>
-            ${formPills(row?.form)}</div>`;
-        }).join("")}
-      </div>
-    </section>`;
+    ${predictionStudioHTML(match, meta, standing, info)}`;
 
   return `
     ${backLink(data)}
@@ -3304,6 +3680,136 @@ const onContentClick = (event) => {
   if (tab) {
     state.dayTab = tab.dataset.daytab;
     return applyDayFilter();
+  }
+
+  // Tahmin sekmesi kategori filtresi (Tümü / Gol & Skor / Korner / Piyasa & Analiz)
+  const predCat = event.target.closest("[data-pred-cat]");
+  if (predCat) {
+    const cat = predCat.dataset.predCat;
+    const nav = predCat.closest(".pred-nav");
+    nav?.querySelectorAll("[data-pred-cat]").forEach((btn) => {
+      const on = btn.dataset.predCat === cat;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+    el("view")?.querySelectorAll("[data-pred-panel]").forEach((panel) => {
+      panel.hidden = cat !== "all" && panel.dataset.predPanel !== cat;
+    });
+    return;
+  }
+
+  // İnteraktif gol Alt/Üst barajı seçici
+  const goalLineBtn = event.target.closest("[data-goal-line]");
+  if (goalLineBtn) {
+    const box = goalLineBtn.closest("[data-goal-box]");
+    if (!box) return;
+    const line = Number(goalLineBtn.dataset.goalLine);
+    const lambda = Number(box.dataset.lambda);
+    const over25 = Number(box.dataset.over25);
+    const over = line === 2.5 && Number.isFinite(over25)
+      ? over25
+      : poissonOver(lambda, line);
+    const under = Math.max(0, 1 - over);
+    box.querySelectorAll("[data-goal-line]").forEach((btn) => {
+      const on = btn === goalLineBtn;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+    const tag = box.querySelector(".cs-pick-tag");
+    if (tag) {
+      tag.textContent = `${line} ${over >= 0.5 ? "ÜST" : "ALT"} · %${pct(Math.max(over, under))}`;
+    }
+    const host = box.querySelector(".cs-gauge-host");
+    if (host) host.innerHTML = dualGaugeHTML(`${line} Alt`, under, `${line} Üst`, over);
+    return;
+  }
+
+  // Tek kartlı korner stüdyosunda kapsam seçici (Toplam / İlk Yarı / Ev / Deplasman)
+  const cornerScopeBtn = event.target.closest("[data-corner-scope]");
+  if (cornerScopeBtn) {
+    const box = cornerScopeBtn.closest("[data-corner-studio]");
+    if (!box) return;
+    const scopes = JSON.parse(box.dataset.scopes || "[]");
+    const target = scopes.find((s) => s.key === cornerScopeBtn.dataset.cornerScope);
+    if (!target) return;
+    box.dataset.activeScope = target.key;
+    box.dataset.lambda = target.lambda.toFixed(4);
+    box.querySelectorAll("[data-corner-scope]").forEach((btn) => {
+      const on = btn === cornerScopeBtn;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+    const title = box.querySelector("[data-corner-title]");
+    if (title) title.textContent = `${target.label} korner Alt / Üst`;
+    const over = poissonOver(target.lambda, target.def);
+    const under = Math.max(0, 1 - over);
+    const tag = box.querySelector(".cs-pick-tag");
+    if (tag) tag.textContent = `${target.def} ${over >= 0.5 ? "ÜST" : "ALT"} · %${pct(Math.max(over, under))}`;
+    const linesHost = box.querySelector("[data-corner-lines]");
+    if (linesHost) {
+      linesHost.innerHTML = target.lines.map((line) => `
+        <button type="button" class="line-pill${line === target.def ? " on" : ""}"
+                data-corner-line="${line}" aria-pressed="${line === target.def}">${line}</button>`).join("");
+    }
+    const host = box.querySelector(".cs-gauge-host");
+    if (host) {
+      host.innerHTML = dualGaugeHTML(
+        `${target.prefix}${target.def} Alt`, under,
+        `${target.prefix}${target.def} Üst`, over,
+      );
+    }
+    return;
+  }
+
+  // İnteraktif korner Alt/Üst barajı seçici
+  const cornerLineBtn = event.target.closest("[data-corner-line]");
+  if (cornerLineBtn) {
+    const box = cornerLineBtn.closest("[data-corner-studio]");
+    if (!box) return;
+    const scopes = JSON.parse(box.dataset.scopes || "[]");
+    const active = scopes.find((s) => s.key === box.dataset.activeScope) ?? scopes[0];
+    if (!active) return;
+    const line = Number(cornerLineBtn.dataset.cornerLine);
+    const over = poissonOver(active.lambda, line);
+    const under = Math.max(0, 1 - over);
+    box.querySelectorAll("[data-corner-line]").forEach((btn) => {
+      const on = btn === cornerLineBtn;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+    const tag = box.querySelector(".cs-pick-tag");
+    if (tag) {
+      tag.textContent = `${line} ${over >= 0.5 ? "ÜST" : "ALT"} · %${pct(Math.max(over, under))}`;
+    }
+    const host = box.querySelector(".cs-gauge-host");
+    if (host) {
+      host.innerHTML = dualGaugeHTML(
+        `${active.prefix}${line} Alt`, under,
+        `${active.prefix}${line} Üst`, over,
+      );
+    }
+    return;
+  }
+
+  // İnteraktif skor ısı haritası hücresi
+  const scoreCell = event.target.closest("[data-score-cell]");
+  if (scoreCell) {
+    const wrap = scoreCell.closest(".sm-wrap");
+    if (!wrap) return;
+    wrap.querySelectorAll(".sm-cell.on").forEach((c) => c.classList.remove("on"));
+    scoreCell.classList.add("on");
+    const [h, a] = scoreCell.dataset.scoreCell.split("-").map(Number);
+    const p = Number(scoreCell.dataset.scoreProb);
+    const homeName = scoreCell.dataset.homeName ?? "Ev";
+    const awayName = scoreCell.dataset.awayName ?? "Deplasman";
+    const res = h > a ? `${homeName} kazanır` : h < a ? `${awayName} kazanır` : "Beraberlik";
+    const ou = h + a > 2.5 ? "2.5 Üst" : "2.5 Alt";
+    const btts = h > 0 && a > 0 ? "KG Var" : "KG Yok";
+    const inspector = wrap.querySelector("#score-inspector");
+    if (inspector) {
+      inspector.innerHTML = `<b>${h} - ${a}</b><span>%${(p * 100).toFixed(1)}</span><em>${esc(res)} · ${ou} · ${btts}</em>`;
+    }
+    return;
   }
 
   const lstar = event.target.closest("[data-favleague]");
