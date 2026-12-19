@@ -3688,6 +3688,138 @@ body.cal-open .datestrip { z-index: 60; }
   .ct-cell { padding: .32rem .2rem; font-size: .74rem; }
 }
 
+/* ─── Sekmesiz 2 Sütunlu Korner Düzeni ───────────────────────────────────── */
+
+.ck-dual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .7rem;
+}
+.ck-dual-grid .cs-block + .cs-block { margin-top: 0; }
+.ct-table.compact { margin-top: .25rem; gap: .3rem; }
+.ct-row.compact {
+  grid-template-columns: 1fr 4.9rem 4.9rem;
+  padding: .34rem .45rem .34rem .6rem;
+}
+.ck-ht-strip {
+  margin-top: .65rem;
+  padding-top: .55rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+}
+.ck-ht-lbl {
+  font-size: .72rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+.ck-ht-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .32rem;
+}
+.ck-mini-pill {
+  text-align: center;
+  padding: .3rem .25rem;
+  border-radius: 8px;
+  font-size: .7rem;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+.ck-mini-pill b { color: var(--text); }
+.ck-mini-pill.over {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--accent);
+}
+.ck-mini-pill.over b { color: var(--accent); }
+.ck-mini-pill.under {
+  background: color-mix(in srgb, var(--home) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--home) 26%, transparent);
+  color: var(--home);
+}
+.ck-mini-pill.under b { color: var(--home); }
+
+.ck-teams-stack {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+}
+.ck-team-box {
+  padding: .58rem .68rem;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border);
+}
+.ck-team-box.home { border-left-color: var(--home); }
+.ck-team-box.away { border-left-color: var(--away); }
+.ck-team-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  margin-bottom: .45rem;
+}
+.ck-team-id {
+  display: flex;
+  align-items: center;
+  gap: .36rem;
+  font-size: .8rem;
+  min-width: 0;
+}
+.ck-team-id b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ck-team-avg {
+  font-size: .84rem;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.ck-team-avg small {
+  font-size: .68rem;
+  color: var(--text-muted);
+  margin-left: .2rem;
+}
+.ck-team-lines {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .35rem;
+}
+.ck-tline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .1rem;
+  padding: .36rem .25rem;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.ck-tline.main {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+.ck-tline-num {
+  font-size: .82rem;
+  font-weight: 760;
+}
+.ck-tline-side {
+  font-size: .68rem;
+  font-weight: 620;
+}
+.ck-tline-side.over { color: var(--accent); }
+.ck-tline-side.under { color: var(--home); }
+
+@media (max-width: 720px) {
+  .ck-dual-grid { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 720px) {
   .sg-cols { grid-template-columns: 1fr; }
   .ps-watermark.single { padding-left: 52%; }

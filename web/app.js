@@ -1594,8 +1594,9 @@ function dualGaugeHTML(leftLabel, leftProb, rightLabel, rightProb, cls = "") {
     </div>`;
 }
 
-/** Sadeleştirilmiş, tek kartta interaktif korner tahmin stüdyosu:
-    Toplam / İlk Yarı / Ev Sahibi / Deplasman sekmeleri + baraj seçici + korner yarışı. */
+/** Sekmesiz, tek bakışta okunan 2 sütunlu Korner paneli:
+    Üstte 3'lü KPI özeti, ortada Maç Toplamı (+İY) ve Takım Kornerleri yan yana,
+    altta Kim daha çok korner kullanır çubuğu. */
 function cornerPredictionHTML(match) {
   const cm = computeCornerMarkets(match);
   const homeName = match.home.short || match.home.name;
@@ -1608,34 +1609,62 @@ function cornerPredictionHTML(match) {
     </section>`;
   }
 
-  const scopes = [];
-  if (cm.total != null) {
-    scopes.push({
-      key: "total", label: "Toplam", prefix: "", teamId: null,
-      lambda: cm.total, lines: cm.totalLines, def: cm.defaultTotalLine,
-    });
-  }
-  if (cm.htTotal != null) {
-    scopes.push({
-      key: "ht", label: "İlk Yarı", prefix: "İY ", teamId: null,
-      lambda: cm.htTotal, lines: cm.htLines, def: cm.defaultHtLine,
-    });
-  }
-  if (cm.home != null) {
-    scopes.push({
-      key: "home", label: homeName, prefix: `${homeName} `, teamId: match.home.id,
-      lambda: cm.home, lines: cm.teamLines, def: cm.defaultHomeLine,
-    });
-  }
-  if (cm.away != null) {
-    scopes.push({
-      key: "away", label: awayName, prefix: `${awayName} `, teamId: match.away.id,
-      lambda: cm.away, lines: cm.teamLines, def: cm.defaultAwayLine,
-    });
-  }
+  // Maç toplamı için ana baraj etrafında 4 temiz satır
+  const totalCenter = cm.total != null ? Math.round(cm.total) - 0.5 : 9.5;
+  const totalWindow = [totalCenter - 1, totalCenter, totalCenter + 1, totalCenter + 2]
+    .filter((l) => l >= 5.5 && l <= 13.5);
 
-  const active = scopes[0];
-  const scopeConfig = esc(JSON.stringify(scopes));
+  const totalRows = cm.total != null ? totalWindow.map((line) => {
+    const ov = poissonOver(cm.total, line);
+    const un = Math.max(0, 1 - ov);
+    const overWins = ov >= un;
+    const isMain = line === totalCenter;
+    return `
+      <div class="ct-row compact${isMain ? " main" : ""}">
+        <div class="ct-line"><b>${line}</b>${isMain ? '<span class="ct-tag">Ana</span>' : ""}</div>
+        <div class="ct-cell${!overWins ? " win-under" : ""}"><span>Alt</span><b>%${pct(un)}</b></div>
+        <div class="ct-cell${overWins ? " win-over" : ""}"><span>Üst</span><b>%${pct(ov)}</b></div>
+      </div>`;
+  }).join("") : "";
+
+  const htStrip = cm.htTotal != null ? `
+    <div class="ck-ht-strip">
+      <span class="ck-ht-lbl">İlk Yarı (${cm.htTotal.toFixed(1)})</span>
+      <div class="ck-ht-pills">
+        ${[3.5, 4.5, 5.5].map((line) => {
+          const ov = poissonOver(cm.htTotal, line);
+          const isOver = ov >= 0.5;
+          return `<span class="ck-mini-pill ${isOver ? "over" : "under"}">
+            <b>${line}</b> ${isOver ? "Üst" : "Alt"} %${pct(isOver ? ov : 1 - ov)}
+          </span>`;
+        }).join("")}
+      </div>
+    </div>` : "";
+
+  const teamCornerBlock = (side, teamObj, val, htVal) => {
+    if (val == null) return "";
+    const tName = teamObj.short || teamObj.name;
+    const center = Math.max(2.5, Math.min(6.5, Math.round(val) - 0.5));
+    const lines = [center - 1, center, center + 1].filter((l) => l >= 1.5 && l <= 7.5);
+    return `
+      <div class="ck-team-box ${side}">
+        <div class="ck-team-head">
+          <span class="ck-team-id">${crest(teamObj.id, "cs-tab-crest")}<b>${esc(tName)}</b></span>
+          <span class="ck-team-avg"><b>${val.toFixed(1)}</b>${htVal != null ? ` <small>İY ${htVal.toFixed(1)}</small>` : ""}</span>
+        </div>
+        <div class="ck-team-lines">
+          ${lines.map((line) => {
+            const ov = poissonOver(val, line);
+            const isOver = ov >= 0.5;
+            const isMain = line === center;
+            return `<div class="ck-tline${isMain ? " main" : ""}">
+              <span class="ck-tline-num">${line}</span>
+              <span class="ck-tline-side ${isOver ? "over" : "under"}">${isOver ? "Üst" : "Alt"} <b>%${pct(isOver ? ov : 1 - ov)}</b></span>
+            </div>`;
+          }).join("")}
+        </div>
+      </div>`;
+  };
 
   const raceHTML = cm.race ? `
     <div class="cs-block cs-race-block">
@@ -1675,57 +1704,30 @@ function cornerPredictionHTML(match) {
       </div>
     </div>
 
-    <div class="cs-block cs-table-studio" data-corner-studio data-scopes="${scopeConfig}"
-         data-active-scope="${active.key}">
-      <div class="cs-scope-tabs" role="tablist" aria-label="Korner tipi">
-        ${scopes.map((s) => `
-          <button type="button" class="cs-scope-btn${s.key === active.key ? " on" : ""}"
-                  data-corner-scope="${s.key}" aria-pressed="${s.key === active.key}">
-            ${s.teamId ? crest(s.teamId, "cs-tab-crest") : ""}
-            <span class="cs-tab-lbl">${esc(s.label)}</span>
-            <small class="cs-tab-avg">${s.lambda.toFixed(1)}</small>
-          </button>`).join("")}
+    <div class="ck-dual-grid">
+      <div class="cs-block">
+        <div class="cs-block-head">
+          <span>Maç toplamı Alt / Üst</span>
+          <small>son 10 maç</small>
+        </div>
+        <div class="ct-table compact">${totalRows}</div>
+        ${htStrip}
       </div>
-      <div data-corner-hist-host>
-        ${cornerTableHTML(active)}
+
+      <div class="cs-block">
+        <div class="cs-block-head">
+          <span>Takım kornerleri</span>
+          <small>takım bazlı barajlar</small>
+        </div>
+        <div class="ck-teams-stack">
+          ${teamCornerBlock("home", match.home, cm.home, cm.htHome)}
+          ${teamCornerBlock("away", match.away, cm.away, cm.htAway)}
+        </div>
       </div>
     </div>
 
     ${raceHTML}
   </section>`;
-}
-
-/** Sade, tek bakışta okunan korner Alt / Üst tablosu. */
-function cornerTableHTML(scope) {
-  const rows = scope.lines.map((line) => {
-    const over = poissonOver(scope.lambda, line);
-    const under = Math.max(0, 1 - over);
-    const overWins = over >= under;
-    const isMain = line === scope.def;
-    return `
-      <div class="ct-row${isMain ? " main" : ""}">
-        <div class="ct-line">
-          <b>${line}</b>
-          ${isMain ? '<span class="ct-tag">Ana baraj</span>' : ""}
-        </div>
-        <div class="ct-cell${!overWins ? " win-under" : ""}">
-          <span>Alt</span><b>%${pct(under)}</b>
-        </div>
-        <div class="ct-cell${overWins ? " win-over" : ""}">
-          <span>Üst</span><b>%${pct(over)}</b>
-        </div>
-      </div>`;
-  }).join("");
-
-  return `
-    <div class="ct-table" role="table" aria-label="${esc(scope.label)} korner barajları">
-      <div class="ct-head">
-        <span>${esc(scope.label)} barajı</span>
-        <span>Alt</span>
-        <span>Üst</span>
-      </div>
-      ${rows}
-    </div>`;
 }
 
 /* Kadrolar. Oynanmamış maçta FotMob tahmini 11'i veriyor; bunu kesin
