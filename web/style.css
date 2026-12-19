@@ -403,86 +403,94 @@ a.match:hover { background: var(--surface-2); }
 }
 .crest.lg { width: 52px; height: 52px; border-radius: 10px; padding: 3px; }
 
-.match-markets { display: flex; flex-direction: column; gap: .26rem; align-items: flex-end; }
+.match-markets { display: flex; flex-direction: column; gap: .28rem; align-items: flex-end; }
 
-/* Minimalist Spotlight Pick (maç listesi sağ sütun) */
-.om-row {
-  display: inline-flex;
-  align-items: center;
-  gap: .5rem;
+/* Denge Şeridi + Hizalı Sütunlar (maç listesi sağ sütun) */
+.om-strip {
+  width: 196px;
+  display: flex;
+  flex-direction: column;
+  gap: .28rem;
   font-variant-numeric: tabular-nums;
 }
-.om-pick {
+.om-nums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: baseline;
+}
+.om-num {
   display: inline-flex;
   align-items: baseline;
-  gap: .3rem;
-  padding: .24rem .58rem;
-  border-radius: 999px;
-  font-size: .82rem;
-  line-height: 1.15;
-  background: var(--accent-soft);
-  color: var(--accent);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-}
-.om-pick i {
-  font-style: normal;
-  font-size: .68rem;
-  font-weight: 700;
-  opacity: .85;
-}
-.om-pick b { font-weight: 800; }
-.om-pick.home {
-  background: color-mix(in srgb, var(--home) 14%, transparent);
-  border-color: color-mix(in srgb, var(--home) 32%, transparent);
-  color: var(--home);
-}
-.om-pick.away {
-  background: color-mix(in srgb, var(--away) 14%, transparent);
-  border-color: color-mix(in srgb, var(--away) 30%, transparent);
-  color: var(--away);
-}
-.om-pick.toss {
-  background: var(--warn-soft);
-  border-color: color-mix(in srgb, var(--draw-1x2) 34%, transparent);
-  color: var(--warn);
-}
-.om-rest {
-  display: inline-flex;
-  align-items: center;
-  gap: .32rem;
-  font-size: .72rem;
+  gap: .2rem;
+  font-size: .74rem;
+  line-height: 1.1;
   color: var(--text-muted);
 }
-.om-rest b { color: var(--text); font-weight: 620; }
-.om-rest em { font-style: normal; opacity: .45; }
-.om-rest .drawish,
-.om-rest .drawish b { color: var(--draw-1x2); }
+.om-num.is-h { justify-self: start; }
+.om-num.is-d { justify-self: center; }
+.om-num.is-a { justify-self: end; }
+.om-num i {
+  font-style: normal;
+  font-size: .64rem;
+  font-weight: 600;
+  opacity: .68;
+}
+.om-num b { font-weight: 600; color: var(--text-muted); }
 
-.om-meta {
-  display: inline-flex;
+.om-num.is-best { font-size: .86rem; }
+.om-num.is-best i { opacity: .88; font-weight: 700; }
+.om-num.is-best b { font-weight: 800; }
+.om-num.is-best.is-h,
+.om-num.is-best.is-h b { color: var(--home); }
+.om-num.is-best.is-a,
+.om-num.is-best.is-a b { color: var(--away); }
+.om-num.is-best.is-d,
+.om-num.is-best.is-d b { color: var(--draw-1x2); }
+
+.om-num.is-toss { font-size: .8rem; }
+.om-num.is-toss b { font-weight: 720; color: var(--text); }
+.om-num.is-drawish,
+.om-num.is-drawish b { color: var(--draw-1x2); }
+
+.om-bar {
+  display: flex;
+  gap: 2px;
+  height: 4px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.om-seg {
+  height: 100%;
+  border-radius: 999px;
+  opacity: .34;
+  transition: opacity .15s;
+}
+.om-seg.is-h { background: var(--home); }
+.om-seg.is-d { background: var(--draw); }
+.om-seg.is-d.is-drawish { background: var(--draw-1x2); opacity: .85; }
+.om-seg.is-a { background: var(--away); }
+.om-seg.is-best { opacity: 1; }
+.om-seg.is-toss { opacity: .78; }
+a.match:hover .om-seg { opacity: .55; }
+a.match:hover .om-seg.is-best,
+a.match:hover .om-seg.is-drawish { opacity: 1; }
+
+.om-foot {
+  width: 196px;
+  display: flex;
   align-items: center;
-  gap: .35rem;
-  font-size: .69rem;
+  justify-content: space-between;
+  gap: .5rem;
+  font-size: .68rem;
+  line-height: 1.15;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.om-meta em { font-style: normal; opacity: .45; }
-.om-meta-item {
-  display: inline-flex;
-  align-items: center;
-  gap: .28rem;
-}
-.om-meta-item i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--draw);
-  flex: none;
-}
-.om-meta-item.is-over i { background: var(--accent); }
-.om-meta-item.is-under i { background: var(--home); }
-.om-meta-item b { color: var(--text); font-weight: 650; }
+.om-foot b { font-weight: 680; color: var(--text); }
+.om-foot-main.is-over b { color: var(--accent); }
+.om-foot-main.is-under b { color: var(--home); }
 
 .odds { display: flex; gap: .22rem; }
 .odds-cell {
@@ -708,6 +716,7 @@ td.pts { font-weight: 700; }
     row-gap: .55rem;
   }
   .match-markets { grid-column: 1 / -1; align-items: flex-start; }
+  .om-strip, .om-foot { width: 100%; }
   .odds-cell { flex: 1; }
   .form-grid { grid-template-columns: 1fr; }
   .match-hero { padding: 1.15rem .7rem; gap: .5rem; }

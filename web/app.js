@@ -270,23 +270,44 @@ const TOSS_UP = 0.04;
 function oddsCells(match) {
   const p = match.markets.result;
   const labels = ["1", "X", "2"];
+  const keys = ["h", "d", "a"];
   const tossUp = Math.abs(p[0] - p[2]) < TOSS_UP;
   const drawish = p[1] >= DRAW_ALERT;
   const best = p.indexOf(Math.max(...p));
-  const others = [0, 1, 2].filter((i) => i !== best);
-  const badgeCls = tossUp ? "toss" : (best === 0 ? "home" : best === 2 ? "away" : "draw");
   const tip = tossUp
     ? "Başabaş maç: iki taraf arasında anlamlı fark yok"
     : drawish
       ? "Beraberliğe açık maç"
       : `Model tahmini: ${labels[best]} (%${pct(p[best])})`;
-  return `<div class="om-row" title="${tip}">
-    <span class="om-pick ${badgeCls}">
-      <i>${tossUp ? "1/2" : labels[best]}</i><b>%${pct(p[best])}</b>
-    </span>
-    <span class="om-rest">
-      ${others.map((i) => `<span${i === 1 && drawish ? ' class="drawish"' : ""}>${labels[i]} <b>%${pct(p[i])}</b></span>`).join('<em aria-hidden="true">·</em>')}
-    </span>
+  const nums = p.map((v, i) => {
+    const isBest = !tossUp && i === best;
+    const isToss = tossUp && (i === 0 || i === 2);
+    const isDraw = i === 1 && drawish;
+    const cls = [
+      "om-num",
+      `is-${keys[i]}`,
+      isBest ? "is-best" : "",
+      isToss ? "is-toss" : "",
+      isDraw ? "is-drawish" : "",
+    ].filter(Boolean).join(" ");
+    return `<span class="${cls}"><i>${labels[i]}</i><b>%${pct(v)}</b></span>`;
+  }).join("");
+  const segs = p.map((v, i) => {
+    const isBest = !tossUp && i === best;
+    const isToss = tossUp && (i === 0 || i === 2);
+    const isDraw = i === 1 && drawish;
+    const cls = [
+      "om-seg",
+      `is-${keys[i]}`,
+      isBest ? "is-best" : "",
+      isToss ? "is-toss" : "",
+      isDraw ? "is-drawish" : "",
+    ].filter(Boolean).join(" ");
+    return `<span class="${cls}" style="width:${(v * 100).toFixed(1)}%"></span>`;
+  }).join("");
+  return `<div class="om-strip" title="${tip}">
+    <div class="om-nums">${nums}</div>
+    <div class="om-bar" aria-hidden="true">${segs}</div>
   </div>`;
 }
 
@@ -317,12 +338,12 @@ function extraChips(match) {
   const ca = match.away?.stats?.corners;
   const cornerTotal = Number.isFinite(ch) && Number.isFinite(ca) ? ch + ca : null;
   const mainText = showOU
-    ? `<span class="om-meta-item ${over ? "is-over" : "is-under"}"><i aria-hidden="true"></i>2.5 ${over ? "Üst" : "Alt"} <b>%${pct(over ? ou[1] : ou[0])}</b></span>`
-    : `<span class="om-meta-item ${yes ? "is-over" : "is-under"}"><i aria-hidden="true"></i>KG ${yes ? "Var" : "Yok"} <b>%${pct(yes ? bt[1] : bt[0])}</b></span>`;
+    ? `<span class="om-foot-main ${over ? "is-over" : "is-under"}">2.5 ${over ? "Üst" : "Alt"} <b>%${pct(over ? ou[1] : ou[0])}</b></span>`
+    : `<span class="om-foot-main ${yes ? "is-over" : "is-under"}">KG ${yes ? "Var" : "Yok"} <b>%${pct(yes ? bt[1] : bt[0])}</b></span>`;
   const cornerText = cornerTotal != null
-    ? `<em aria-hidden="true">·</em><span class="om-meta-item is-corner" title="Beklenen toplam korner">Korner <b>${cornerTotal.toFixed(1)}</b></span>`
+    ? `<span class="om-foot-side" title="Beklenen toplam korner">Korner <b>${cornerTotal.toFixed(1)}</b></span>`
     : "";
-  return `<div class="om-meta">${mainText}${cornerText}</div>`;
+  return `<div class="om-foot">${mainText}${cornerText}</div>`;
 }
 
 function isTimeConfirmed(match) {
