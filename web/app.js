@@ -1611,25 +1611,25 @@ function cornerPredictionHTML(match) {
   const scopes = [];
   if (cm.total != null) {
     scopes.push({
-      key: "total", label: "Toplam", prefix: "",
+      key: "total", label: "Toplam", prefix: "", teamId: null,
       lambda: cm.total, lines: cm.totalLines, def: cm.defaultTotalLine,
     });
   }
   if (cm.htTotal != null) {
     scopes.push({
-      key: "ht", label: "İlk Yarı", prefix: "İY ",
+      key: "ht", label: "İlk Yarı", prefix: "İY ", teamId: null,
       lambda: cm.htTotal, lines: cm.htLines, def: cm.defaultHtLine,
     });
   }
   if (cm.home != null) {
     scopes.push({
-      key: "home", label: homeName, prefix: `${homeName} `,
+      key: "home", label: homeName, prefix: `${homeName} `, teamId: match.home.id,
       lambda: cm.home, lines: cm.teamLines, def: cm.defaultHomeLine,
     });
   }
   if (cm.away != null) {
     scopes.push({
-      key: "away", label: awayName, prefix: `${awayName} `,
+      key: "away", label: awayName, prefix: `${awayName} `, teamId: match.away.id,
       lambda: cm.away, lines: cm.teamLines, def: cm.defaultAwayLine,
     });
   }
@@ -1637,6 +1637,18 @@ function cornerPredictionHTML(match) {
   const active = scopes[0];
   const activeOver = poissonOver(active.lambda, active.def);
   const scopeConfig = esc(JSON.stringify(scopes));
+  const cornerLineCardsHTML = (scope, selectedLine) => scope.lines.map((line) => {
+    const ov = poissonOver(scope.lambda, line);
+    const isOver = ov >= 0.5;
+    const pWin = isOver ? ov : 1 - ov;
+    const on = line === selectedLine;
+    return `
+      <button type="button" class="cs-line-card${on ? " on" : ""}"
+              data-corner-line="${line}" aria-pressed="${on}">
+        <b>${line}</b>
+        <span class="${isOver ? "over" : "under"}">${isOver ? "Üst" : "Alt"} %${pct(pWin)}</span>
+      </button>`;
+  }).join("");
 
   const raceHTML = cm.race ? `
     <div class="cs-block cs-race-block">
@@ -1676,26 +1688,28 @@ function cornerPredictionHTML(match) {
       </div>
     </div>
 
-    <div class="cs-block" data-corner-studio data-scopes="${scopeConfig}"
+    <div class="cs-block cs-interactive" data-corner-studio data-scopes="${scopeConfig}"
          data-active-scope="${active.key}" data-lambda="${active.lambda.toFixed(4)}">
       <div class="cs-scope-tabs" role="tablist" aria-label="Korner tipi">
         ${scopes.map((s) => `
           <button type="button" class="cs-scope-btn${s.key === active.key ? " on" : ""}"
                   data-corner-scope="${s.key}" aria-pressed="${s.key === active.key}">
-            ${esc(s.label)}
+            ${s.teamId ? crest(s.teamId, "cs-tab-crest") : ""}
+            <span class="cs-tab-lbl">${esc(s.label)}</span>
+            <small class="cs-tab-avg">${s.lambda.toFixed(1)}</small>
           </button>`).join("")}
       </div>
-      <div class="cs-block-head" style="margin-top:.65rem">
-        <span data-corner-title>${esc(active.label)} korner Alt / Üst</span>
-        <b class="cs-pick-tag">${active.def} ${activeOver >= 0.5 ? "ÜST" : "ALT"} · %${pct(Math.max(activeOver, 1 - activeOver))}</b>
+      <div class="cs-line-grid" data-corner-lines role="group" aria-label="Korner barajı">
+        ${cornerLineCardsHTML(active, active.def)}
       </div>
-      <div class="line-pills" data-corner-lines role="group" aria-label="Korner barajı">
-        ${active.lines.map((line) => `
-          <button type="button" class="line-pill${line === active.def ? " on" : ""}"
-                  data-corner-line="${line}" aria-pressed="${line === active.def}">${line}</button>`).join("")}
-      </div>
-      <div class="cs-gauge-host">
-        ${dualGaugeHTML(`${active.prefix}${active.def} Alt`, 1 - activeOver, `${active.prefix}${active.def} Üst`, activeOver)}
+      <div class="cs-result-panel">
+        <div class="cs-block-head" style="margin-bottom:.45rem">
+          <span data-corner-title>${esc(active.label)} korner · <b>${active.def}</b> barajı</span>
+          <b class="cs-pick-tag">${active.def} ${activeOver >= 0.5 ? "ÜST" : "ALT"} · %${pct(Math.max(activeOver, 1 - activeOver))}</b>
+        </div>
+        <div class="cs-gauge-host">
+          ${dualGaugeHTML(`${active.prefix}${active.def} Alt`, 1 - activeOver, `${active.prefix}${active.def} Üst`, activeOver)}
+        </div>
       </div>
     </div>
 
@@ -3772,16 +3786,25 @@ const onContentClick = (event) => {
       btn.setAttribute("aria-pressed", String(on));
     });
     const title = box.querySelector("[data-corner-title]");
-    if (title) title.textContent = `${target.label} korner Alt / Üst`;
+    if (title) title.innerHTML = `${esc(target.label)} korner · <b>${target.def}</b> barajı`;
     const over = poissonOver(target.lambda, target.def);
     const under = Math.max(0, 1 - over);
     const tag = box.querySelector(".cs-pick-tag");
     if (tag) tag.textContent = `${target.def} ${over >= 0.5 ? "ÜST" : "ALT"} · %${pct(Math.max(over, under))}`;
     const linesHost = box.querySelector("[data-corner-lines]");
     if (linesHost) {
-      linesHost.innerHTML = target.lines.map((line) => `
-        <button type="button" class="line-pill${line === target.def ? " on" : ""}"
-                data-corner-line="${line}" aria-pressed="${line === target.def}">${line}</button>`).join("");
+      linesHost.innerHTML = target.lines.map((line) => {
+        const ov = poissonOver(target.lambda, line);
+        const isOver = ov >= 0.5;
+        const pWin = isOver ? ov : 1 - ov;
+        const on = line === target.def;
+        return `
+          <button type="button" class="cs-line-card${on ? " on" : ""}"
+                  data-corner-line="${line}" aria-pressed="${on}">
+            <b>${line}</b>
+            <span class="${isOver ? "over" : "under"}">${isOver ? "Üst" : "Alt"} %${pct(pWin)}</span>
+          </button>`;
+      }).join("");
     }
     const host = box.querySelector(".cs-gauge-host");
     if (host) {
@@ -3809,6 +3832,8 @@ const onContentClick = (event) => {
       btn.classList.toggle("on", on);
       btn.setAttribute("aria-pressed", String(on));
     });
+    const title = box.querySelector("[data-corner-title]");
+    if (title) title.innerHTML = `${esc(active.label)} korner · <b>${line}</b> barajı`;
     const tag = box.querySelector(".cs-pick-tag");
     if (tag) {
       tag.textContent = `${line} ${over >= 0.5 ? "ÜST" : "ALT"} · %${pct(Math.max(over, under))}`;

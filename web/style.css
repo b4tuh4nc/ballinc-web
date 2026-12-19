@@ -3033,31 +3033,104 @@ body.cal-open .datestrip { z-index: 60; }
 .cs-scope-tabs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  gap: .28rem;
-  padding: .24rem;
-  border-radius: 9px;
+  gap: .3rem;
+  padding: .26rem;
+  border-radius: 11px;
   background: var(--surface);
   border: 1px solid var(--border);
 }
 .cs-scope-btn {
-  padding: .38rem .4rem;
-  border-radius: 7px;
-  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .36rem;
+  padding: .46rem .45rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);
   font: inherit;
-  font-size: .76rem;
+  font-size: .78rem;
   font-weight: 640;
   cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: background .14s, color .14s;
+  min-width: 0;
+  transition: background .14s, color .14s, border-color .14s;
 }
 .cs-scope-btn:hover { color: var(--text); }
 .cs-scope-btn.on {
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  color: var(--accent);
+}
+.cs-tab-crest {
+  width: 17px;
+  height: 17px;
+  padding: 1px;
+  flex: none;
+}
+.cs-tab-lbl {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cs-tab-avg {
+  font-size: .68rem;
+  font-weight: 700;
+  opacity: .78;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.cs-line-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: .45rem;
+  margin-top: .75rem;
+}
+.cs-line-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .14rem;
+  padding: .56rem .35rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color .14s, background .14s, transform .1s, box-shadow .14s;
+}
+.cs-line-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  transform: translateY(-1px);
+}
+.cs-line-card b {
+  font-size: .95rem;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.cs-line-card span {
+  font-size: .68rem;
+  font-weight: 650;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.cs-line-card.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.cs-line-card.on b,
+.cs-line-card.on span {
+  color: var(--accent);
+}
+.cs-result-panel {
+  margin-top: .75rem;
+  padding: .7rem .8rem;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 .cs-race-block { margin-top: .7rem; }
 
