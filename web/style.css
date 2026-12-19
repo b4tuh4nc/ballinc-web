@@ -405,105 +405,138 @@ a.match:hover { background: var(--surface-2); }
 
 .match-markets {
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: .65rem;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: .3rem;
 }
 
-/* Yan Yana Bölünmüş 1X2 (Alt Çizgi Ölçer) + Gol/Korner */
-.om-1x2 {
-  display: grid;
-  grid-template-columns: repeat(3, 3.05rem);
-  gap: .24rem;
-  font-variant-numeric: tabular-nums;
-}
-.om-col {
+/* Mini Karar Kartı (maç listesi sağ sütun — takım armalı, göz alıcı) */
+.mc-card {
+  --mc-accent: var(--accent);
+  width: 214px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: .12rem;
-  padding: .24rem .22rem .22rem;
-  border-radius: 7px;
-  background: transparent;
-  transition: background .14s;
+  gap: .28rem;
+  padding: .34rem .55rem .32rem;
+  border-radius: 10px;
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--mc-accent) 15%, var(--surface-2)) 0%,
+    color-mix(in srgb, var(--mc-accent) 5%, var(--surface-2)) 100%);
+  border: 1px solid color-mix(in srgb, var(--mc-accent) 30%, transparent);
+  font-variant-numeric: tabular-nums;
+  transition: border-color .15s, transform .15s;
 }
-.om-col i {
-  font-style: normal;
-  font-size: .6rem;
-  font-weight: 650;
-  color: var(--text-muted);
-  opacity: .72;
+a.match:hover .mc-card {
+  border-color: color-mix(in srgb, var(--mc-accent) 52%, transparent);
+}
+.mc-card.is-home { --mc-accent: var(--home); }
+.mc-card.is-away { --mc-accent: var(--away); }
+.mc-card.is-toss { --mc-accent: var(--draw-1x2); }
+
+.mc-top {
+  display: flex;
+  align-items: center;
+  gap: .38rem;
+  min-width: 0;
+}
+.mc-crest {
+  width: 17px !important;
+  height: 17px !important;
+  border-radius: 4px !important;
+  flex-shrink: 0;
+}
+.mc-duo {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.mc-duo .mc-crest + .mc-crest {
+  margin-left: -6px;
+  box-shadow: -1px 0 0 var(--surface-2);
+}
+.mc-name {
+  font-size: .76rem;
+  font-weight: 680;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+.mc-draw {
+  font-size: .63rem;
+  font-weight: 700;
+  color: var(--draw-1x2);
+  background: color-mix(in srgb, var(--draw-1x2) 16%, transparent);
+  padding: .08rem .32rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.mc-pct {
+  font-size: .86rem;
+  font-weight: 820;
+  color: var(--mc-accent);
+  flex-shrink: 0;
   line-height: 1;
 }
-.om-col b {
-  font-size: .82rem;
-  font-weight: 620;
-  color: var(--text-muted);
-  line-height: 1.15;
+.mc-pct i {
+  font-style: normal;
+  opacity: .55;
+  margin: 0 .1rem;
+  font-weight: 500;
 }
-.om-gauge {
-  display: block;
+
+.mc-bar {
+  display: flex;
+  gap: 2px;
+  height: 3px;
   width: 100%;
-  height: 2.5px;
-  margin-top: .08rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--border) 85%, transparent);
   overflow: hidden;
 }
-.om-gauge s {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  text-decoration: none;
-  background: var(--draw);
-  opacity: .42;
-}
-.om-col.is-h .om-gauge s { background: var(--home); }
-.om-col.is-a .om-gauge s { background: var(--away); }
-.om-col.is-d.is-drawish .om-gauge s { background: var(--draw-1x2); opacity: .9; }
+.mc-seg { height: 100%; border-radius: 999px; opacity: .35; }
+.mc-seg.is-h { background: var(--home); }
+.mc-seg.is-d { background: var(--draw); }
+.mc-seg.is-d.is-drawish { background: var(--draw-1x2); opacity: .88; }
+.mc-seg.is-a { background: var(--away); }
+.mc-card.is-home .mc-seg.is-h,
+.mc-card.is-away .mc-seg.is-a { opacity: 1; }
+.mc-card.is-toss .mc-seg.is-h,
+.mc-card.is-toss .mc-seg.is-a { opacity: .82; }
 
-.om-col.is-best { background: color-mix(in srgb, var(--surface-2) 82%, transparent); }
-.om-col.is-best i { opacity: .9; }
-.om-col.is-best b { font-weight: 800; }
-.om-col.is-best .om-gauge s { opacity: 1; }
-.om-col.is-best.is-h { background: color-mix(in srgb, var(--home) 11%, transparent); }
-.om-col.is-best.is-h i,
-.om-col.is-best.is-h b { color: var(--home); }
-.om-col.is-best.is-a { background: color-mix(in srgb, var(--away) 11%, transparent); }
-.om-col.is-best.is-a i,
-.om-col.is-best.is-a b { color: var(--away); }
-.om-col.is-best.is-d { background: color-mix(in srgb, var(--draw-1x2) 13%, transparent); }
-.om-col.is-best.is-d i,
-.om-col.is-best.is-d b { color: var(--draw-1x2); }
-
-.om-col.is-toss b { color: var(--text); font-weight: 700; }
-.om-col.is-toss .om-gauge s { opacity: .78; }
-.om-col.is-drawish i,
-.om-col.is-drawish b { color: var(--draw-1x2); }
-
-.om-side {
+.mc-pills {
+  width: 214px;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: .24rem;
-  min-width: 5.9rem;
-  padding-left: .65rem;
-  border-left: 1px solid var(--border);
+  align-items: center;
+  justify-content: space-between;
+  gap: .3rem;
   font-variant-numeric: tabular-nums;
 }
-.om-stat {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: .4rem;
-  font-size: .7rem;
-  line-height: 1.15;
+.mc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .24rem;
+  padding: .14rem .42rem;
+  border-radius: 999px;
+  font-size: .67rem;
+  line-height: 1.2;
+  color: var(--text-muted);
+  background: var(--surface-2);
   white-space: nowrap;
 }
-.om-stat i { font-style: normal; color: var(--text-muted); }
-.om-stat b { font-weight: 700; color: var(--text); }
-.om-stat.is-over b { color: var(--accent); }
-.om-stat.is-under b { color: var(--home); }
+.mc-pill i { font-style: normal; font-size: .64rem; line-height: 1; }
+.mc-pill b { font-weight: 720; color: var(--text); }
+.mc-pill.is-over {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: color-mix(in srgb, var(--accent) 82%, var(--text));
+}
+.mc-pill.is-over b { color: var(--accent); }
+.mc-pill.is-under {
+  background: color-mix(in srgb, var(--home) 11%, transparent);
+  color: color-mix(in srgb, var(--home) 80%, var(--text));
+}
+.mc-pill.is-under b { color: var(--home); }
 
 .odds { display: flex; gap: .22rem; }
 .odds-cell {
@@ -731,10 +764,9 @@ td.pts { font-weight: 700; }
   .match-markets {
     grid-column: 1 / -1;
     width: 100%;
-    justify-content: space-between;
+    align-items: stretch;
   }
-  .om-1x2 { flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .om-side { min-width: 6.4rem; }
+  .mc-card, .mc-pills { width: 100%; }
   .odds-cell { flex: 1; }
   .form-grid { grid-template-columns: 1fr; }
   .match-hero { padding: 1.15rem .7rem; gap: .5rem; }
@@ -1711,6 +1743,50 @@ td.pts { font-weight: 700; }
   .goal-flash::after, .gf-inner, .gf-badge {
     animation: none; opacity: 1;
   }
+}
+
+/* Sadece localhost'ta görünen yayın grafiği test çubuğu */
+.flash-dock {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 90;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  padding: .42rem .55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .28);
+}
+.flash-dock .fd-label {
+  font-size: .7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 0 .25rem;
+}
+.flash-dock button {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 600 .73rem/1 inherit;
+  padding: .36rem .58rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .12s, border-color .12s;
+}
+.flash-dock button:hover {
+  background: var(--surface-3);
+  border-color: var(--accent);
+}
+.flash-dock .fd-close {
+  padding: .32rem .5rem;
+  color: var(--text-muted);
 }
 
 /* ─── Kırmızı kart ────────────────────────────────────────────────────── */

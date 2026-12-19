@@ -270,34 +270,43 @@ const TOSS_UP = 0.04;
 function oddsCells(match) {
   const p = match.markets.result;
   const labels = ["1", "X", "2"];
-  const keys = ["h", "d", "a"];
   const tossUp = Math.abs(p[0] - p[2]) < TOSS_UP;
   const drawish = p[1] >= DRAW_ALERT;
   const best = p.indexOf(Math.max(...p));
-  const tip = tossUp
-    ? "Başabaş maç: iki taraf arasında anlamlı fark yok"
-    : drawish
-      ? "Beraberliğe açık maç"
-      : `Model tahmini: ${labels[best]} (%${pct(p[best])})`;
-  const cols = p.map((v, i) => {
-    const isBest = !tossUp && i === best;
-    const isToss = tossUp && (i === 0 || i === 2);
-    const isDraw = i === 1 && drawish;
-    const cls = [
-      "om-col",
-      `is-${keys[i]}`,
-      isBest ? "is-best" : "",
-      isToss ? "is-toss" : "",
-      isDraw ? "is-drawish" : "",
-    ].filter(Boolean).join(" ");
-    const fill = Math.max(8, Math.round(v * 100));
-    return `<span class="${cls}">
-      <i>${labels[i]}</i>
-      <b>%${pct(v)}</b>
-      <em class="om-gauge" aria-hidden="true"><s style="width:${fill}%"></s></em>
-    </span>`;
-  }).join("");
-  return `<div class="om-1x2" title="${tip}">${cols}</div>`;
+  const tone = tossUp ? "toss" : (best === 0 ? "home" : best === 2 ? "away" : "draw");
+  const favTeam = best === 0 ? match.home : match.away;
+  const tip = `1: %${pct(p[0])} · X: %${pct(p[1])} · 2: %${pct(p[2])}` +
+    (tossUp ? " (Başabaş)" : drawish ? " (Beraberliğe açık)" : "");
+
+  const visual = tossUp
+    ? `<span class="mc-duo">${crest(match.home.id, "mc-crest")}${crest(match.away.id, "mc-crest")}</span>`
+    : crest(favTeam.id, "mc-crest");
+
+  const labelHtml = tossUp
+    ? `<span class="mc-name">Başabaş</span>`
+    : `<span class="mc-name">${esc(favTeam.name)}</span>`;
+
+  const valueHtml = tossUp
+    ? `<span class="mc-pct">%${pct(p[0])}<i>/</i>%${pct(p[2])}</span>`
+    : `<span class="mc-pct">%${pct(p[best])}</span>`;
+
+  const drawTag = drawish && !tossUp
+    ? `<span class="mc-draw" title="Beraberlik ihtimali yüksek">X %${pct(p[1])}</span>`
+    : "";
+
+  return `<div class="mc-card is-${tone}" title="${tip}">
+    <div class="mc-top">
+      ${visual}
+      ${labelHtml}
+      ${drawTag}
+      ${valueHtml}
+    </div>
+    <div class="mc-bar" aria-hidden="true">
+      <span class="mc-seg is-h" style="width:${(p[0] * 100).toFixed(1)}%"></span>
+      <span class="mc-seg is-d${drawish ? " is-drawish" : ""}" style="width:${(p[1] * 100).toFixed(1)}%"></span>
+      <span class="mc-seg is-a" style="width:${(p[2] * 100).toFixed(1)}%"></span>
+    </div>
+  </div>`;
 }
 
 /* Alt/Üst ve KG seçimleri maçın ana sonucuyla BİRLİKTE tutarlı olmalı.
@@ -327,12 +336,12 @@ function extraChips(match) {
   const ca = match.away?.stats?.corners;
   const cornerTotal = Number.isFinite(ch) && Number.isFinite(ca) ? ch + ca : null;
   const mainText = showOU
-    ? `<span class="om-stat ${over ? "is-over" : "is-under"}"><i>2.5 ${over ? "Üst" : "Alt"}</i><b>%${pct(over ? ou[1] : ou[0])}</b></span>`
-    : `<span class="om-stat ${yes ? "is-over" : "is-under"}"><i>KG ${yes ? "Var" : "Yok"}</i><b>%${pct(yes ? bt[1] : bt[0])}</b></span>`;
+    ? `<span class="mc-pill ${over ? "is-over" : "is-under"}"><i>⚽</i>2.5 ${over ? "Üst" : "Alt"} <b>%${pct(over ? ou[1] : ou[0])}</b></span>`
+    : `<span class="mc-pill ${yes ? "is-over" : "is-under"}"><i>⚽</i>KG ${yes ? "Var" : "Yok"} <b>%${pct(yes ? bt[1] : bt[0])}</b></span>`;
   const cornerText = cornerTotal != null
-    ? `<span class="om-stat is-corner" title="Beklenen toplam korner"><i>Korner</i><b>${cornerTotal.toFixed(1)}</b></span>`
+    ? `<span class="mc-pill is-corner" title="Beklenen toplam korner"><i>🚩</i><b>${cornerTotal.toFixed(1)}</b> Korner</span>`
     : "";
-  return `<div class="om-side">${mainText}${cornerText}</div>`;
+  return `<div class="mc-pills">${mainText}${cornerText}</div>`;
 }
 
 function isTimeConfirmed(match) {
@@ -4336,11 +4345,42 @@ function flashEvent(key, { kind = "gol", side = "home" } = {}) {
   renderFlashOnNode(node, { kind, side });
 }
 
-// Local test yardımcısı: tarayıcı konsolundan previewFlash('gol' | 'iptal' | 'kirmizi', 'home' | 'away')
+// Local test yardımcısı: tarayıcı konsolundan veya alttaki önizleme çubuğundan
 window.previewFlash = (kind = "gol", side = "home") => {
-  const target = document.querySelector("a.match, .match-hero");
-  if (target) renderFlashOnNode(target, { kind, side });
+  const rows = [...document.querySelectorAll("a.match, .match-hero")];
+  const visible = rows.find((el) => {
+    const r = el.getBoundingClientRect();
+    return r.top >= 40 && r.bottom <= window.innerHeight;
+  }) || rows[0];
+  if (visible) renderFlashOnNode(visible, { kind, side });
 };
+
+function mountLocalFlashDock() {
+  const isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+  if (!isLocal || document.getElementById("local-flash-dock")) return;
+  const dock = document.createElement("div");
+  dock.id = "local-flash-dock";
+  dock.className = "flash-dock";
+  dock.innerHTML = `
+    <span class="fd-label">Yayın önizleme</span>
+    <button type="button" data-fk="gol" data-fs="home">⚽ Gol (Ev)</button>
+    <button type="button" data-fk="gol" data-fs="away">⚽ Gol (Dep)</button>
+    <button type="button" data-fk="iptal" data-fs="home">VAR İptal</button>
+    <button type="button" data-fk="kirmizi" data-fs="away">🟥 Kırmızı</button>
+    <button type="button" class="fd-close" aria-label="Kapat">×</button>`;
+  dock.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    if (btn.classList.contains("fd-close")) { dock.remove(); return; }
+    window.previewFlash(btn.dataset.fk, btn.dataset.fs);
+  });
+  document.body.appendChild(dock);
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", mountLocalFlashDock, { once: true });
+} else {
+  mountLocalFlashDock();
+}
 
 /* Golcü bilgisi ayrı bir uçta ve FotMob oraya CORS izni VERMİYOR (liste ucuna
    veriyor, matchDetails'e vermiyor — ikisi de tarayıcıdan test edildi). Yani
