@@ -4249,22 +4249,37 @@ let firstLivePass = true;
    ilgili taraftan süpürmesi, hangi takımı ilgilendirdiğini tek başına
    anlatıyor. */
 const BALL_SVG = '<svg class="gf-ball-svg" viewBox="0 0 360 360" aria-hidden="true"><use href="#loading-football"/></svg>';
+const GOAL_NET_SVG = `<svg class="gf-goal-svg" viewBox="0 0 46 64" fill="none" aria-hidden="true">
+  <path class="gf-net-mesh" d="M12 6H42V58H12M20 6V58M28 6V58M36 6V58M12 16H42M12 26H42M12 36H42M12 46H42" stroke="currentColor" stroke-width="1.2" opacity=".42"/>
+  <path class="gf-post" d="M10 4H43V60H10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="gf-post-front" d="M10 4V60" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+</svg>`;
 
 const FLASH_TEXT = {
   gol: {
     title: "GOL!",
-    badge: BALL_SVG,
+    badge: "",
+    hasGoal: true,
     runner: `<span class="gf-runner-ball">${BALL_SVG}</span>`,
   },
   iptal: {
     title: "GOL İPTAL",
     badge: "VAR",
+    hasGoal: true,
+    goalAtStart: true,
     runner: `<span class="gf-runner-cancel">${BALL_SVG}<i class="gf-slash" aria-hidden="true"></i></span>`,
   },
   kirmizi: {
     title: "KIRMIZI KART",
-    badge: '<b class="rc"></b>',
+    badge: "",
+    hasGoal: false,
     runner: '<span class="gf-runner-card" aria-hidden="true"></span>',
+  },
+  penalti_kacti: {
+    title: "PENALTI KAÇTI",
+    badge: "PENALTI",
+    hasGoal: true,
+    runner: `<span class="gf-runner-miss">${BALL_SVG}</span>`,
   },
 };
 
@@ -4338,12 +4353,20 @@ function renderFlashOnNode(node, { kind = "gol", side = "home" } = {}) {
   const teamHtml = team.name
     ? `<span class="gf-team">${esc(team.name)}</span>`
     : "";
+  const badgeHtml = cfg.badge ? `<span class="gf-badge">${cfg.badge}</span>` : "";
+  const goalSide = cfg.goalAtStart
+    ? (sweep === "away" ? "right" : "left")
+    : (sweep === "away" ? "left" : "right");
+  const goalHtml = cfg.hasGoal
+    ? `<span class="gf-goal at-${goalSide}" aria-hidden="true">${GOAL_NET_SVG}</span>`
+    : "";
   flash.innerHTML = `
     <div class="gf-track" aria-hidden="true">
+      ${goalHtml}
       <span class="gf-runner">${cfg.runner}</span>
     </div>
     <div class="gf-inner">
-      <span class="gf-badge">${cfg.badge}</span>
+      ${badgeHtml}
       ${crestHtml}
       <span class="gf-copy">
         <strong class="gf-title">${cfg.title}</strong>
@@ -4353,7 +4376,7 @@ function renderFlashOnNode(node, { kind = "gol", side = "home" } = {}) {
   node.appendChild(flash);
   const remove = () => flash.remove();
   flash.addEventListener("animationend", (e) => { if (e.target === flash) remove(); });
-  setTimeout(remove, 4500);
+  setTimeout(remove, 8000);
 }
 
 function flashEvent(key, { kind = "gol", side = "home" } = {}) {
@@ -4386,6 +4409,8 @@ function mountLocalFlashDock() {
     <button type="button" data-fk="iptal" data-fs="away">VAR İptal (Dep)</button>
     <button type="button" data-fk="kirmizi" data-fs="home">🟥 Kırmızı (Ev)</button>
     <button type="button" data-fk="kirmizi" data-fs="away">🟥 Kırmızı (Dep)</button>
+    <button type="button" data-fk="penalti_kacti" data-fs="home">Penaltı Kaçtı (Ev)</button>
+    <button type="button" data-fk="penalti_kacti" data-fs="away">Penaltı Kaçtı (Dep)</button>
     <button type="button" class="fd-close" aria-label="Kapat">×</button>`;
   dock.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
@@ -4412,6 +4437,7 @@ if (document.readyState === "loading") {
    boşuna istek atmasın. */
 const goalCache = new Map();
 const previousCards = new Map();
+const previousMissedPens = new Map();
 let goalsUnavailable = false;
 
 async function fetchGoals(matchId, scoreKey) {
@@ -4431,8 +4457,9 @@ async function fetchGoals(matchId, scoreKey) {
   const payload = await response.json();
   const goals = (payload.goals ?? []).slice().sort((a, b) => a.minute - b.minute);
   const redCards = (payload.redCards ?? []).slice().sort((a, b) => a.minute - b.minute);
+  const missedPenalties = (payload.missedPenalties ?? []).slice().sort((a, b) => a.minute - b.minute);
 
-  const events = { goals, redCards };
+  const events = { goals, redCards, missedPenalties };
   goalCache.set(matchId, { scoreKey, events });
   return events;
 }
@@ -4519,6 +4546,19 @@ async function paintGoals() {
       }
     }
     previousCards.set(key, nowCards);
+
+    // Kaçan penaltı skoru değiştirmediği için aynı şekilde takip ediliyor.
+    const missed = events.missedPenalties ?? [];
+    const mh = missed.filter((e) => e.home).length;
+    const ma = missed.filter((e) => !e.home).length;
+    const seenMissed = previousMissedPens.get(key);
+    const nowMissed = `${mh}-${ma}`;
+    if (seenMissed !== undefined && seenMissed !== nowMissed) {
+      const [pmh, pma] = seenMissed.split("-").map(Number);
+      const mSide = mh > pmh ? "home" : ma > pma ? "away" : null;
+      if (mSide) flashEvent(key, { kind: "penalti_kacti", side: mSide });
+    }
+    previousMissedPens.set(key, nowMissed);
   }));
 }
 

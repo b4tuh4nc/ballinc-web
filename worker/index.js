@@ -930,11 +930,20 @@ export default {
         second: /yellowred/i.test(e.card ?? ""),
       }));
 
+    const missedPenalties = events
+      .filter((e) => e.type === "MissedPenalty")
+      .map((e) => ({
+        name: e.nameStr ?? e.player?.name ?? "",
+        minute: e.timeStr ?? e.time,
+        home: !!e.isHome,
+      }));
+
     const body = JSON.stringify({
       matchId,
       ongoing,
       goals,
       redCards,
+      missedPenalties,
       timeline: buildTimeline(events),
       stats: buildStats(payload?.content?.stats?.Periods),
       cornerStats: buildCornerStats(payload?.content?.stats?.Periods),
