@@ -4248,10 +4248,24 @@ let firstLivePass = true;
 /* Bant üç olayda birden çıkıyor. Yazı ve renk dışında hepsi aynı; olayın
    ilgili taraftan süpürmesi, hangi takımı ilgilendirdiğini tek başına
    anlatıyor. */
+const BALL_SVG = '<svg class="gf-ball-svg" viewBox="0 0 360 360" aria-hidden="true"><use href="#loading-football"/></svg>';
+
 const FLASH_TEXT = {
-  gol: { title: "GOL!", badge: "⚽" },
-  iptal: { title: "GOL İPTAL", badge: "VAR" },
-  kirmizi: { title: "KIRMIZI KART", badge: '<b class="rc"></b>' },
+  gol: {
+    title: "GOL!",
+    badge: BALL_SVG,
+    runner: `<span class="gf-runner-ball">${BALL_SVG}</span>`,
+  },
+  iptal: {
+    title: "GOL İPTAL",
+    badge: "VAR",
+    runner: `<span class="gf-runner-cancel">${BALL_SVG}<i class="gf-slash" aria-hidden="true"></i></span>`,
+  },
+  kirmizi: {
+    title: "KIRMIZI KART",
+    badge: '<b class="rc"></b>',
+    runner: '<span class="gf-runner-card" aria-hidden="true"></span>',
+  },
 };
 
 const previousFinished = new Map();
@@ -4325,6 +4339,9 @@ function renderFlashOnNode(node, { kind = "gol", side = "home" } = {}) {
     ? `<span class="gf-team">${esc(team.name)}</span>`
     : "";
   flash.innerHTML = `
+    <div class="gf-track" aria-hidden="true">
+      <span class="gf-runner">${cfg.runner}</span>
+    </div>
     <div class="gf-inner">
       <span class="gf-badge">${cfg.badge}</span>
       ${crestHtml}
@@ -4336,7 +4353,7 @@ function renderFlashOnNode(node, { kind = "gol", side = "home" } = {}) {
   node.appendChild(flash);
   const remove = () => flash.remove();
   flash.addEventListener("animationend", (e) => { if (e.target === flash) remove(); });
-  setTimeout(remove, 4200);
+  setTimeout(remove, 4500);
 }
 
 function flashEvent(key, { kind = "gol", side = "home" } = {}) {
@@ -4365,8 +4382,10 @@ function mountLocalFlashDock() {
     <span class="fd-label">Yayın önizleme</span>
     <button type="button" data-fk="gol" data-fs="home">⚽ Gol (Ev)</button>
     <button type="button" data-fk="gol" data-fs="away">⚽ Gol (Dep)</button>
-    <button type="button" data-fk="iptal" data-fs="home">VAR İptal</button>
-    <button type="button" data-fk="kirmizi" data-fs="away">🟥 Kırmızı</button>
+    <button type="button" data-fk="iptal" data-fs="home">VAR İptal (Ev)</button>
+    <button type="button" data-fk="iptal" data-fs="away">VAR İptal (Dep)</button>
+    <button type="button" data-fk="kirmizi" data-fs="home">🟥 Kırmızı (Ev)</button>
+    <button type="button" data-fk="kirmizi" data-fs="away">🟥 Kırmızı (Dep)</button>
     <button type="button" class="fd-close" aria-label="Kapat">×</button>`;
   dock.addEventListener("click", (e) => {
     const btn = e.target.closest("button");

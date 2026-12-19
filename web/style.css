@@ -1602,13 +1602,107 @@ td.pts { font-weight: 700; }
 }
 .goal-flash.from-home {
   background: linear-gradient(100deg, var(--gf-bg-a) 0%, var(--gf-bg-b) 100%);
-  animation: goalSweep 3.6s cubic-bezier(.22, .85, .32, 1) both;
+  animation: goalSweep 3.9s cubic-bezier(.22, .85, .32, 1) both;
 }
 .goal-flash.from-away {
   border-left: 0;
   border-right: 4px solid var(--gf-accent);
   background: linear-gradient(260deg, var(--gf-bg-a) 0%, var(--gf-bg-b) 100%);
-  animation: goalSweepBack 3.6s cubic-bezier(.22, .85, .32, 1) both;
+  animation: goalSweepBack 3.9s cubic-bezier(.22, .85, .32, 1) both;
+}
+
+/* Şerit boyunca yavaşça kayan top / kırmızı kart / VAR iptal topu */
+.gf-track {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.gf-runner {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+}
+.goal-flash.from-home .gf-runner {
+  animation: gfGlideRight 3.55s cubic-bezier(.25, .1, .25, 1) .12s both;
+}
+.goal-flash.from-away .gf-runner {
+  animation: gfGlideLeft 3.55s cubic-bezier(.25, .1, .25, 1) .12s both;
+}
+
+.gf-ball-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.gf-badge .gf-ball-svg {
+  --accent: #7effc6;
+  width: 18px;
+  height: 18px;
+}
+
+.gf-runner-ball {
+  --accent: #68f7ba;
+  display: block;
+  width: 44px;
+  height: 44px;
+  opacity: .56;
+  filter: drop-shadow(0 0 12px rgba(53, 201, 138, .65));
+}
+.goal-flash.from-home .gf-runner-ball .gf-ball-svg {
+  animation: gfSpinCW 3.55s linear .12s both;
+}
+.goal-flash.from-away .gf-runner-ball .gf-ball-svg {
+  animation: gfSpinCCW 3.55s linear .12s both;
+}
+
+.gf-runner-cancel {
+  --accent: #f0be3c;
+  position: relative;
+  display: block;
+  width: 42px;
+  height: 42px;
+  opacity: .52;
+  filter: drop-shadow(0 0 10px rgba(240, 190, 60, .45));
+}
+.goal-flash.from-home .gf-runner-cancel .gf-ball-svg {
+  animation: gfSpinCW 3.55s linear .12s both;
+}
+.goal-flash.from-away .gf-runner-cancel .gf-ball-svg {
+  animation: gfSpinCCW 3.55s linear .12s both;
+}
+.gf-runner-cancel .gf-slash {
+  position: absolute;
+  top: 50%;
+  left: -4px;
+  right: -4px;
+  height: 4px;
+  border-radius: 999px;
+  background: #ff5a52;
+  box-shadow: 0 0 8px rgba(0, 0, 0, .65);
+  transform: translateY(-50%) rotate(-38deg);
+}
+
+.gf-runner-card {
+  display: block;
+  width: 24px;
+  height: 34px;
+  border-radius: 4px;
+  background: linear-gradient(155deg, #ff5b50 0%, #d92d20 100%);
+  border: 2px solid rgba(255, 255, 255, .92);
+  box-shadow: 0 0 16px rgba(255, 77, 66, .65);
+  opacity: .72;
+}
+.goal-flash.from-home .gf-runner-card {
+  animation: gfCardTiltR 3.55s ease-in-out .12s both;
+}
+.goal-flash.from-away .gf-runner-card {
+  animation: gfCardTiltL 3.55s ease-in-out .12s both;
 }
 
 .goal-flash.kind-iptal {
@@ -1624,12 +1718,15 @@ td.pts { font-weight: 700; }
 
 .gf-inner {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   gap: .65rem;
   max-width: 100%;
-  animation: goalPop 3.6s cubic-bezier(.22, .85, .32, 1) both;
+  padding: .22rem .75rem .22rem .4rem;
+  border-radius: 999px;
+  background: rgba(8, 12, 16, .34);
+  animation: goalPop 3.9s cubic-bezier(.22, .85, .32, 1) both;
 }
 .gf-badge {
   display: inline-grid;
@@ -1709,6 +1806,38 @@ td.pts { font-weight: 700; }
 
 .match { position: relative; }
 
+@keyframes gfGlideRight {
+  0%   { left: -8%;  transform: translate(-50%, -50%); opacity: 0; }
+  12%  { opacity: 1; }
+  84%  { opacity: 1; }
+  100% { left: 108%; transform: translate(-50%, -50%); opacity: 0; }
+}
+@keyframes gfGlideLeft {
+  0%   { left: 108%; transform: translate(-50%, -50%); opacity: 0; }
+  12%  { opacity: 1; }
+  84%  { opacity: 1; }
+  100% { left: -8%;  transform: translate(-50%, -50%); opacity: 0; }
+}
+@keyframes gfSpinCW {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(620deg); }
+}
+@keyframes gfSpinCCW {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(-620deg); }
+}
+@keyframes gfCardTiltR {
+  0%   { transform: rotate(-18deg) scale(.92); }
+  35%  { transform: rotate(10deg) scale(1.06); }
+  70%  { transform: rotate(-12deg) scale(1); }
+  100% { transform: rotate(14deg) scale(.92); }
+}
+@keyframes gfCardTiltL {
+  0%   { transform: rotate(18deg) scale(.92); }
+  35%  { transform: rotate(-10deg) scale(1.06); }
+  70%  { transform: rotate(12deg) scale(1); }
+  100% { transform: rotate(-14deg) scale(.92); }
+}
 @keyframes gfSheen {
   0%   { transform: translateX(-110%); }
   100% { transform: translateX(120%); }
@@ -1740,9 +1869,11 @@ td.pts { font-weight: 700; }
 /* Hareket hassasiyeti: kutlama yerine sade bir vurgu. */
 @media (prefers-reduced-motion: reduce) {
   .goal-flash, .goal-flash.from-home, .goal-flash.from-away,
-  .goal-flash::after, .gf-inner, .gf-badge {
+  .goal-flash::after, .gf-inner, .gf-badge,
+  .gf-runner, .gf-runner-ball .gf-ball-svg, .gf-runner-cancel .gf-ball-svg, .gf-runner-card {
     animation: none; opacity: 1;
   }
+  .gf-track { display: none; }
 }
 
 /* Sadece localhost'ta görünen yayın grafiği test çubuğu */
