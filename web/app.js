@@ -4336,17 +4336,15 @@ function extractFlashTeam(node, side) {
 function renderFlashOnNode(node, { kind = "gol", side = "home" } = {}) {
   const cfg = FLASH_TEXT[kind];
   if (!node || !cfg) return;
-  node.querySelector(".goal-flash")?.remove();
+  const fullScreen = node.classList.contains("match-hero");
+  const host = fullScreen ? document.body : node;
+  if (fullScreen) document.querySelector("body > .goal-flash.is-fullscreen")?.remove();
+  else node.querySelector(".goal-flash")?.remove();
+
   const sweep = kind === "iptal" ? (side === "home" ? "away" : "home") : side;
   const team = extractFlashTeam(node, side);
   const flash = document.createElement("div");
-  flash.className = `goal-flash kind-${kind} from-${sweep === "away" ? "away" : "home"}`;
-  const crestHtml = team.crest
-    ? `<img class="gf-crest" src="${esc(team.crest)}" alt="" aria-hidden="true">`
-    : "";
-  const teamHtml = team.name
-    ? `<span class="gf-team">${esc(team.name)}</span>`
-    : "";
+  flash.className = `goal-flash kind-${kind} from-${sweep === "away" ? "away" : "home"}${fullScreen ? " is-fullscreen" : ""}`;
   const badgeHtml = cfg.badge ? `<span class="gf-badge">${cfg.badge}</span>` : "";
   const goalSide = cfg.goalAtStart
     ? (sweep === "away" ? "right" : "left")
@@ -4367,7 +4365,7 @@ function renderFlashOnNode(node, { kind = "gol", side = "home" } = {}) {
       ${badgeHtml}
       <strong class="gf-title">${cfg.title}</strong>
     </div>`;
-  node.appendChild(flash);
+  host.appendChild(flash);
   const remove = () => flash.remove();
   flash.addEventListener("animationend", (e) => { if (e.target === flash) remove(); });
   setTimeout(remove, 12500);
