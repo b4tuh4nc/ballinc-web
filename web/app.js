@@ -352,14 +352,45 @@ function matchStar(id) {
 
 const PICK_LABEL = ["1", "X", "2"];
 
-/** Oynanmış maçta modelin maç öncesi ne dediği ve tutup tutmadığı. */
+/** Oynanmış maçta modelin maç öncesi tahminiyle gerçek sonucun karşılaştırması.
+    Sadece düz ✓ / ✗ yerine 4 akıllı durum gösterir:
+      1. Tam isabet (✓ 1 · %61)
+      2. Çifte şans tuttu (≈ 1X · %84 — favori berabere kaldı)
+      3. Sürpriz (⚡ Sürpriz · 2 %14 — düşük ihtimalli sonuç geldi)
+      4. Ters sonuç (1 → 2 · %33 — yakın maçta diğer taraf kazandı) */
 function forecastChip(result) {
   const f = result.forecast;
-  if (!f) return "";
-  const cls = f.hit ? "hit" : "miss";
-  return `<span class="pred-chip ${cls}" title="Model maç öncesi bu sonucu bekliyordu">
-    <span class="mark">${f.hit ? "✓" : "✗"}</span>
-    ${PICK_LABEL[f.pick]} <b>%${pct(f.probs[f.pick])}</b></span>`;
+  if (!f || !Array.isArray(f.probs) || !result.score) return "";
+  const [hg, ag] = result.score;
+  const actual = hg > ag ? 0 : hg === ag ? 1 : 2;
+  const pick = f.pick;
+  const pickLbl = PICK_LABEL[pick] ?? "";
+  const actLbl = PICK_LABEL[actual] ?? "";
+  const pickProb = Number(f.probs[pick]) || 0;
+  const actProb = Number(f.probs[actual]) || 0;
+
+  if (f.hit || actual === pick) {
+    return `<span class="pred-chip hit" title="Tam isabet: model ${pickLbl} (%${pct(pickProb)}) bekliyordu">
+      <span class="mark">✓</span>${pickLbl} <b>%${pct(pickProb)}</b></span>`;
+  }
+
+  // Model 1 veya 2 dedi, maç berabere bitti → 1X / X2 çifte şans tuttu
+  if (actual === 1 && (pick === 0 || pick === 2)) {
+    const dcLabel = pick === 0 ? "1X" : "X2";
+    const dcProb = pickProb + (Number(f.probs[1]) || 0);
+    return `<span class="pred-chip near" title="Model ${pickLbl} (%${pct(pickProb)}) bekliyordu, maç berabere bitti ama ${dcLabel} (%${pct(dcProb)}) tuttu">
+      <span class="mark">≈</span>${dcLabel} <b>%${pct(dcProb)}</b></span>`;
+  }
+
+  // Düşük ihtimalli büyük sürpriz
+  if (actProb <= 0.22) {
+    return `<span class="pred-chip upset" title="Sürpriz: model ${pickLbl} (%${pct(pickProb)}) bekliyordu, ${actLbl} (%${pct(actProb)}) kazandı">
+      <span class="mark">⚡</span>Sürpriz · ${actLbl} <b>%${pct(actProb)}</b></span>`;
+  }
+
+  // Yakın / makul ihtimalli diğer sonuç
+  return `<span class="pred-chip miss" title="Model ${pickLbl} (%${pct(pickProb)}) bekliyordu, sonuç ${actLbl} (%${pct(actProb)}) oldu">
+    ${pickLbl} → ${actLbl} <b>%${pct(actProb)}</b></span>`;
 }
 
 /** `perspective` verilirse (takım sayfası) sonuç o takım açısından

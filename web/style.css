@@ -890,17 +890,42 @@ td.pts { font-weight: 700; }
 
 .pred-chip {
   display: inline-flex; align-items: center; gap: .3rem;
-  padding: .16rem .45rem;
-  border-radius: 6px;
+  padding: .2rem .52rem;
+  border-radius: 7px;
+  border: 1px solid transparent;
   background: var(--surface-2);
-  font-size: .68rem; color: var(--text-muted);
+  font-size: .7rem; font-weight: 600; color: var(--text-muted);
   white-space: nowrap;
 }
-.pred-chip b { color: var(--text); font-weight: 620; font-variant-numeric: tabular-nums; }
-.pred-chip .mark { font-weight: 700; }
-.pred-chip.hit { background: var(--accent-soft); color: var(--accent); }
+.pred-chip b { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pred-chip .mark { font-weight: 760; }
+.pred-chip.hit {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--accent);
+}
 .pred-chip.hit b { color: inherit; }
-.pred-chip.miss { background: color-mix(in srgb, var(--away) 15%, transparent); color: var(--away); }
+.pred-chip.near {
+  background: var(--warn-soft);
+  border-color: color-mix(in srgb, var(--draw-1x2) 34%, transparent);
+  color: var(--warn);
+}
+.pred-chip.near b { color: inherit; }
+.pred-chip.upset {
+  background: color-mix(in srgb, #a855f7 14%, var(--surface-2));
+  border-color: color-mix(in srgb, #a855f7 32%, transparent);
+  color: #c084fc;
+}
+:root[data-theme="light"] .pred-chip.upset { color: #7e22ce; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .pred-chip.upset { color: #7e22ce; }
+}
+.pred-chip.upset b { color: inherit; }
+.pred-chip.miss {
+  background: color-mix(in srgb, var(--away) 10%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--away) 22%, transparent);
+  color: color-mix(in srgb, var(--away) 82%, var(--text-muted));
+}
 .pred-chip.miss b { color: inherit; }
 
 
