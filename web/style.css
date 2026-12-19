@@ -3831,6 +3831,96 @@ body.cal-open .datestrip { z-index: 60; }
   color: var(--text-muted);
 }
 
+/* ─── Sade 3'lü Özet & Gol Kartları ──────────────────────────────────────── */
+
+.og-stack {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+}
+.og-stack .sm-wrap {
+  margin-top: 0;
+  background: var(--surface);
+}
+.og-stack .pg-details { margin-top: 0; }
+
+.og-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65rem;
+}
+.og-card {
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  padding: .9rem .95rem;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.og-kicker {
+  font-size: .7rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--text-muted);
+}
+.og-val {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .45rem;
+}
+.og-val strong {
+  font-size: 1.18rem;
+  font-weight: 780;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.og-val b {
+  font-size: 1.12rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.og-val b.over { color: var(--accent); }
+.og-val b.under { color: var(--home); }
+
+.og-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.og-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.og-bar i.over { background: var(--accent); }
+.og-bar i.under { background: var(--home); }
+
+.og-foot {
+  font-size: .74rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.og-foot b {
+  color: var(--text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .og-trio { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 720px) {
   .sg-cols { grid-template-columns: 1fr; }
   .ps-watermark.single { padding-left: 52%; }
