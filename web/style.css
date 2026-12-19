@@ -403,94 +403,107 @@ a.match:hover { background: var(--surface-2); }
 }
 .crest.lg { width: 52px; height: 52px; border-radius: 10px; padding: 3px; }
 
-.match-markets { display: flex; flex-direction: column; gap: .28rem; align-items: flex-end; }
+.match-markets {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: .65rem;
+}
 
-/* Denge Şeridi + Hizalı Sütunlar (maç listesi sağ sütun) */
-.om-strip {
-  width: 196px;
+/* Yan Yana Bölünmüş 1X2 (Alt Çizgi Ölçer) + Gol/Korner */
+.om-1x2 {
+  display: grid;
+  grid-template-columns: repeat(3, 3.05rem);
+  gap: .24rem;
+  font-variant-numeric: tabular-nums;
+}
+.om-col {
   display: flex;
   flex-direction: column;
-  gap: .28rem;
-  font-variant-numeric: tabular-nums;
+  align-items: center;
+  gap: .12rem;
+  padding: .24rem .22rem .22rem;
+  border-radius: 7px;
+  background: transparent;
+  transition: background .14s;
 }
-.om-nums {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: baseline;
-}
-.om-num {
-  display: inline-flex;
-  align-items: baseline;
-  gap: .2rem;
-  font-size: .74rem;
-  line-height: 1.1;
-  color: var(--text-muted);
-}
-.om-num.is-h { justify-self: start; }
-.om-num.is-d { justify-self: center; }
-.om-num.is-a { justify-self: end; }
-.om-num i {
+.om-col i {
   font-style: normal;
-  font-size: .64rem;
-  font-weight: 600;
-  opacity: .68;
+  font-size: .6rem;
+  font-weight: 650;
+  color: var(--text-muted);
+  opacity: .72;
+  line-height: 1;
 }
-.om-num b { font-weight: 600; color: var(--text-muted); }
-
-.om-num.is-best { font-size: .86rem; }
-.om-num.is-best i { opacity: .88; font-weight: 700; }
-.om-num.is-best b { font-weight: 800; }
-.om-num.is-best.is-h,
-.om-num.is-best.is-h b { color: var(--home); }
-.om-num.is-best.is-a,
-.om-num.is-best.is-a b { color: var(--away); }
-.om-num.is-best.is-d,
-.om-num.is-best.is-d b { color: var(--draw-1x2); }
-
-.om-num.is-toss { font-size: .8rem; }
-.om-num.is-toss b { font-weight: 720; color: var(--text); }
-.om-num.is-drawish,
-.om-num.is-drawish b { color: var(--draw-1x2); }
-
-.om-bar {
-  display: flex;
-  gap: 2px;
-  height: 4px;
+.om-col b {
+  font-size: .82rem;
+  font-weight: 620;
+  color: var(--text-muted);
+  line-height: 1.15;
+}
+.om-gauge {
+  display: block;
   width: 100%;
+  height: 2.5px;
+  margin-top: .08rem;
   border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 85%, transparent);
   overflow: hidden;
 }
-.om-seg {
+.om-gauge s {
+  display: block;
   height: 100%;
-  border-radius: 999px;
-  opacity: .34;
-  transition: opacity .15s;
+  border-radius: inherit;
+  text-decoration: none;
+  background: var(--draw);
+  opacity: .42;
 }
-.om-seg.is-h { background: var(--home); }
-.om-seg.is-d { background: var(--draw); }
-.om-seg.is-d.is-drawish { background: var(--draw-1x2); opacity: .85; }
-.om-seg.is-a { background: var(--away); }
-.om-seg.is-best { opacity: 1; }
-.om-seg.is-toss { opacity: .78; }
-a.match:hover .om-seg { opacity: .55; }
-a.match:hover .om-seg.is-best,
-a.match:hover .om-seg.is-drawish { opacity: 1; }
+.om-col.is-h .om-gauge s { background: var(--home); }
+.om-col.is-a .om-gauge s { background: var(--away); }
+.om-col.is-d.is-drawish .om-gauge s { background: var(--draw-1x2); opacity: .9; }
 
-.om-foot {
-  width: 196px;
+.om-col.is-best { background: color-mix(in srgb, var(--surface-2) 82%, transparent); }
+.om-col.is-best i { opacity: .9; }
+.om-col.is-best b { font-weight: 800; }
+.om-col.is-best .om-gauge s { opacity: 1; }
+.om-col.is-best.is-h { background: color-mix(in srgb, var(--home) 11%, transparent); }
+.om-col.is-best.is-h i,
+.om-col.is-best.is-h b { color: var(--home); }
+.om-col.is-best.is-a { background: color-mix(in srgb, var(--away) 11%, transparent); }
+.om-col.is-best.is-a i,
+.om-col.is-best.is-a b { color: var(--away); }
+.om-col.is-best.is-d { background: color-mix(in srgb, var(--draw-1x2) 13%, transparent); }
+.om-col.is-best.is-d i,
+.om-col.is-best.is-d b { color: var(--draw-1x2); }
+
+.om-col.is-toss b { color: var(--text); font-weight: 700; }
+.om-col.is-toss .om-gauge s { opacity: .78; }
+.om-col.is-drawish i,
+.om-col.is-drawish b { color: var(--draw-1x2); }
+
+.om-side {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .5rem;
-  font-size: .68rem;
-  line-height: 1.15;
-  color: var(--text-muted);
+  flex-direction: column;
+  justify-content: center;
+  gap: .24rem;
+  min-width: 5.9rem;
+  padding-left: .65rem;
+  border-left: 1px solid var(--border);
   font-variant-numeric: tabular-nums;
+}
+.om-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .4rem;
+  font-size: .7rem;
+  line-height: 1.15;
   white-space: nowrap;
 }
-.om-foot b { font-weight: 680; color: var(--text); }
-.om-foot-main.is-over b { color: var(--accent); }
-.om-foot-main.is-under b { color: var(--home); }
+.om-stat i { font-style: normal; color: var(--text-muted); }
+.om-stat b { font-weight: 700; color: var(--text); }
+.om-stat.is-over b { color: var(--accent); }
+.om-stat.is-under b { color: var(--home); }
 
 .odds { display: flex; gap: .22rem; }
 .odds-cell {
@@ -715,8 +728,13 @@ td.pts { font-weight: 700; }
     grid-template-columns: 2.8rem minmax(0, 1fr) 1rem;
     row-gap: .55rem;
   }
-  .match-markets { grid-column: 1 / -1; align-items: flex-start; }
-  .om-strip, .om-foot { width: 100%; }
+  .match-markets {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .om-1x2 { flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .om-side { min-width: 6.4rem; }
   .odds-cell { flex: 1; }
   .form-grid { grid-template-columns: 1fr; }
   .match-hero { padding: 1.15rem .7rem; gap: .5rem; }
@@ -1519,103 +1537,180 @@ td.pts { font-weight: 700; }
 .hero-team .scorers { margin-top: .25rem; text-align: center; }
 .hero-team .scorers::before { content: "⚽ "; opacity: .75; }
 
-/* ─── Gol bildirimi ───────────────────────────────────────────────────── */
-/* Skor değiştiği an maç satırının üzerinden geçen kutlama. Golcü adı yok:
-   bildirimin kendisi zaten skor değişiminden üretiliyor. */
+/* ─── Gol / VAR İptal / Kırmızı Kart bildirimi ────────────────────────── */
+/* Yayın grafiği (broadcast glass) tarzı şerit: ilgili takımın arması, adı
+   ve olay etiketi ile satır üzerinden pürüzsüz bir ışık süpürmesiyle geçer. */
 
 .goal-flash {
-  position: absolute; inset: 0; z-index: 3;
-  display: grid; place-items: center;
+  --gf-accent: var(--accent);
+  --gf-bg-a: rgba(9, 44, 31, .92);
+  --gf-bg-b: rgba(15, 72, 50, .86);
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1rem;
   border-radius: inherit;
+  overflow: hidden;
   pointer-events: none;
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  border-left: 4px solid var(--gf-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gf-accent) 36%, transparent);
 }
-/* Ev sahibi soldan sağa, deplasman sağdan sola. Degrade de aynı yöne
-   bakıyor: parlak kenar süpürmenin gittiği tarafta kalıyor. */
+.goal-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 22%, rgba(255, 255, 255, .18) 50%, transparent 78%);
+  transform: translateX(-110%);
+  animation: gfSheen 1.4s ease .25s 1 both;
+}
 .goal-flash.from-home {
-  background: linear-gradient(100deg,
-    color-mix(in srgb, var(--accent) 92%, #000) 0%,
-    var(--accent) 45%,
-    color-mix(in srgb, var(--accent) 78%, #fff) 100%);
-  animation: goalSweep 3.4s cubic-bezier(.2, .8, .3, 1) both;
+  background: linear-gradient(100deg, var(--gf-bg-a) 0%, var(--gf-bg-b) 100%);
+  animation: goalSweep 3.6s cubic-bezier(.22, .85, .32, 1) both;
 }
 .goal-flash.from-away {
-  background: linear-gradient(260deg,
-    color-mix(in srgb, var(--accent) 92%, #000) 0%,
-    var(--accent) 45%,
-    color-mix(in srgb, var(--accent) 78%, #fff) 100%);
-  animation: goalSweepBack 3.4s cubic-bezier(.2, .8, .3, 1) both;
+  border-left: 0;
+  border-right: 4px solid var(--gf-accent);
+  background: linear-gradient(260deg, var(--gf-bg-a) 0%, var(--gf-bg-b) 100%);
+  animation: goalSweepBack 3.6s cubic-bezier(.22, .85, .32, 1) both;
 }
-.goal-flash span {
-  font-size: 1.5rem; font-weight: 800; letter-spacing: .18em;
-  color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, .35);
-  animation: goalPop 3.4s cubic-bezier(.2, .8, .3, 1) both;
-}
-.goal-flash i { font-style: normal; animation: goalBounce .5s ease 3 alternate; }
 
-/* Gol dışındaki olaylar aynı bandı ve aynı süpürmeyi kullanıyor; yalnızca
-   renk ve yazı değişiyor. Üç sınıflı seçici, iki sınıflı `.from-*` kuralının
-   arka planını geçiyor ama animasyonuna dokunmuyor. */
-.goal-flash.kind-iptal.from-home {
-  background: linear-gradient(100deg, #2b303a 0%, #454c5a 45%, #5d6575 100%);
+.goal-flash.kind-iptal {
+  --gf-accent: var(--draw-1x2);
+  --gf-bg-a: rgba(24, 27, 34, .95);
+  --gf-bg-b: rgba(42, 39, 30, .9);
 }
-.goal-flash.kind-iptal.from-away {
-  background: linear-gradient(260deg, #2b303a 0%, #454c5a 45%, #5d6575 100%);
+.goal-flash.kind-kirmizi {
+  --gf-accent: #ff4d42;
+  --gf-bg-a: rgba(58, 12, 16, .94);
+  --gf-bg-b: rgba(112, 20, 24, .88);
 }
-.goal-flash.kind-kirmizi.from-home {
-  background: linear-gradient(100deg,
-    color-mix(in srgb, var(--away) 88%, #000) 0%,
-    var(--away) 45%,
-    color-mix(in srgb, var(--away) 80%, #fff) 100%);
+
+.gf-inner {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  max-width: 100%;
+  animation: goalPop 3.6s cubic-bezier(.22, .85, .32, 1) both;
 }
-.goal-flash.kind-kirmizi.from-away {
-  background: linear-gradient(260deg,
-    color-mix(in srgb, var(--away) 88%, #000) 0%,
-    var(--away) 45%,
-    color-mix(in srgb, var(--away) 80%, #fff) 100%);
+.gf-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 .35rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--gf-accent) 22%, rgba(0, 0, 0, .25));
+  border: 1px solid color-mix(in srgb, var(--gf-accent) 55%, transparent);
+  color: #fff;
+  font-size: .85rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  flex-shrink: 0;
 }
-/* "İPTAL" ve "KIRMIZI" gol yazısından uzun: dar satırlarda taşmasınlar. */
-.goal-flash.kind-iptal span,
-.goal-flash.kind-kirmizi span { font-size: 1.15rem; letter-spacing: .13em; }
-/* Yazının yanındaki kart. Zemin zaten kırmızı olduğu için kart beyaz. */
+.goal-flash.kind-iptal .gf-badge {
+  font-size: .68rem;
+  letter-spacing: .1em;
+  color: var(--draw-1x2);
+}
+.goal-flash.kind-gol .gf-badge {
+  animation: goalBounce .48s ease 3 alternate;
+}
+.gf-crest {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .92);
+  padding: 2px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+  flex-shrink: 0;
+}
+.gf-copy {
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+  min-width: 0;
+}
+.gf-title {
+  font-size: 1.05rem;
+  font-weight: 850;
+  letter-spacing: .12em;
+  color: #fff;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .4);
+  white-space: nowrap;
+}
+.goal-flash.kind-gol .gf-title {
+  font-size: 1.18rem;
+  letter-spacing: .16em;
+  color: #d9ffec;
+}
+.goal-flash.kind-iptal .gf-title {
+  color: #ffe8a3;
+}
+.goal-flash.kind-kirmizi .gf-title {
+  color: #ffd5d2;
+}
+.gf-team {
+  font-size: .82rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, .86);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .goal-flash .rc {
-  display: inline-block; width: 11px; height: 15px;
-  margin-right: .45rem; vertical-align: -2px;
-  border-radius: 2px; background: #fff;
-  transform: rotate(-8deg);
+  display: inline-block;
+  width: 10px;
+  height: 14px;
+  border-radius: 2px;
+  background: #ff4438;
+  border: 1.5px solid #fff;
+  transform: rotate(-10deg);
 }
 
 .match { position: relative; }
 
+@keyframes gfSheen {
+  0%   { transform: translateX(-110%); }
+  100% { transform: translateX(120%); }
+}
 @keyframes goalSweep {
   0%   { opacity: 0; clip-path: inset(0 100% 0 0); }
-  12%  { opacity: 1; clip-path: inset(0 0 0 0); }
-  78%  { opacity: 1; clip-path: inset(0 0 0 0); }
+  11%  { opacity: 1; clip-path: inset(0 0 0 0); }
+  82%  { opacity: 1; clip-path: inset(0 0 0 0); }
   100% { opacity: 0; clip-path: inset(0 0 0 100%); }
 }
 @keyframes goalSweepBack {
   0%   { opacity: 0; clip-path: inset(0 0 0 100%); }
-  12%  { opacity: 1; clip-path: inset(0 0 0 0); }
-  78%  { opacity: 1; clip-path: inset(0 0 0 0); }
+  11%  { opacity: 1; clip-path: inset(0 0 0 0); }
+  82%  { opacity: 1; clip-path: inset(0 0 0 0); }
   100% { opacity: 0; clip-path: inset(0 100% 0 0); }
 }
 @keyframes goalPop {
-  0%   { transform: scale(.6); opacity: 0; }
-  14%  { transform: scale(1.06); opacity: 1; }
-  20%  { transform: scale(1); }
-  80%  { transform: scale(1); opacity: 1; }
-  100% { transform: scale(.94); opacity: 0; }
+  0%   { transform: translateY(4px) scale(.92); opacity: 0; }
+  14%  { transform: translateY(0) scale(1.02); opacity: 1; }
+  22%  { transform: translateY(0) scale(1); }
+  82%  { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(-2px) scale(.97); opacity: 0; }
 }
 @keyframes goalBounce {
   from { transform: translateY(0); }
-  to   { transform: translateY(-5px); }
+  to   { transform: translateY(-3px); }
 }
 
 /* Hareket hassasiyeti: kutlama yerine sade bir vurgu. */
 @media (prefers-reduced-motion: reduce) {
-  .goal-flash, .goal-flash.from-home, .goal-flash.from-away {
+  .goal-flash, .goal-flash.from-home, .goal-flash.from-away,
+  .goal-flash::after, .gf-inner, .gf-badge {
     animation: none; opacity: 1;
   }
-  .goal-flash span, .goal-flash i { animation: none; }
 }
 
 /* ─── Kırmızı kart ────────────────────────────────────────────────────── */

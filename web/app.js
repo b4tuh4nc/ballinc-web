@@ -279,36 +279,25 @@ function oddsCells(match) {
     : drawish
       ? "Beraberliğe açık maç"
       : `Model tahmini: ${labels[best]} (%${pct(p[best])})`;
-  const nums = p.map((v, i) => {
+  const cols = p.map((v, i) => {
     const isBest = !tossUp && i === best;
     const isToss = tossUp && (i === 0 || i === 2);
     const isDraw = i === 1 && drawish;
     const cls = [
-      "om-num",
+      "om-col",
       `is-${keys[i]}`,
       isBest ? "is-best" : "",
       isToss ? "is-toss" : "",
       isDraw ? "is-drawish" : "",
     ].filter(Boolean).join(" ");
-    return `<span class="${cls}"><i>${labels[i]}</i><b>%${pct(v)}</b></span>`;
+    const fill = Math.max(8, Math.round(v * 100));
+    return `<span class="${cls}">
+      <i>${labels[i]}</i>
+      <b>%${pct(v)}</b>
+      <em class="om-gauge" aria-hidden="true"><s style="width:${fill}%"></s></em>
+    </span>`;
   }).join("");
-  const segs = p.map((v, i) => {
-    const isBest = !tossUp && i === best;
-    const isToss = tossUp && (i === 0 || i === 2);
-    const isDraw = i === 1 && drawish;
-    const cls = [
-      "om-seg",
-      `is-${keys[i]}`,
-      isBest ? "is-best" : "",
-      isToss ? "is-toss" : "",
-      isDraw ? "is-drawish" : "",
-    ].filter(Boolean).join(" ");
-    return `<span class="${cls}" style="width:${(v * 100).toFixed(1)}%"></span>`;
-  }).join("");
-  return `<div class="om-strip" title="${tip}">
-    <div class="om-nums">${nums}</div>
-    <div class="om-bar" aria-hidden="true">${segs}</div>
-  </div>`;
+  return `<div class="om-1x2" title="${tip}">${cols}</div>`;
 }
 
 /* Alt/Üst ve KG seçimleri maçın ana sonucuyla BİRLİKTE tutarlı olmalı.
@@ -338,12 +327,12 @@ function extraChips(match) {
   const ca = match.away?.stats?.corners;
   const cornerTotal = Number.isFinite(ch) && Number.isFinite(ca) ? ch + ca : null;
   const mainText = showOU
-    ? `<span class="om-foot-main ${over ? "is-over" : "is-under"}">2.5 ${over ? "Üst" : "Alt"} <b>%${pct(over ? ou[1] : ou[0])}</b></span>`
-    : `<span class="om-foot-main ${yes ? "is-over" : "is-under"}">KG ${yes ? "Var" : "Yok"} <b>%${pct(yes ? bt[1] : bt[0])}</b></span>`;
+    ? `<span class="om-stat ${over ? "is-over" : "is-under"}"><i>2.5 ${over ? "Üst" : "Alt"}</i><b>%${pct(over ? ou[1] : ou[0])}</b></span>`
+    : `<span class="om-stat ${yes ? "is-over" : "is-under"}"><i>KG ${yes ? "Var" : "Yok"}</i><b>%${pct(yes ? bt[1] : bt[0])}</b></span>`;
   const cornerText = cornerTotal != null
-    ? `<span class="om-foot-side" title="Beklenen toplam korner">Korner <b>${cornerTotal.toFixed(1)}</b></span>`
+    ? `<span class="om-stat is-corner" title="Beklenen toplam korner"><i>Korner</i><b>${cornerTotal.toFixed(1)}</b></span>`
     : "";
-  return `<div class="om-foot">${mainText}${cornerText}</div>`;
+  return `<div class="om-side">${mainText}${cornerText}</div>`;
 }
 
 function isTimeConfirmed(match) {
@@ -4251,9 +4240,9 @@ let firstLivePass = true;
    ilgili taraftan süpürmesi, hangi takımı ilgilendirdiğini tek başına
    anlatıyor. */
 const FLASH_TEXT = {
-  gol: "G<i>O</i>L!",
-  iptal: "İPTAL",
-  kirmizi: '<b class="rc"></b>KIRMIZI',
+  gol: { title: "GOL!", badge: "⚽" },
+  iptal: { title: "GOL İPTAL", badge: "VAR" },
+  kirmizi: { title: "KIRMIZI KART", badge: '<b class="rc"></b>' },
 };
 
 const previousFinished = new Map();
@@ -4291,23 +4280,67 @@ function detectEvents() {
 
     İptal tek istisna: kutlamanın geri alınması olduğu için bant golün geldiği
     yönün tersine gidiyor. */
+function extractFlashTeam(node, side) {
+  const isAway = side === "away";
+  const rowLines = node.querySelectorAll(".team-line");
+  if (rowLines.length >= 2) {
+    const line = rowLines[isAway ? 1 : 0];
+    return {
+      name: line.querySelector(".team-name")?.textContent?.trim() || "",
+      crest: line.querySelector("img.crest")?.getAttribute("src") || "",
+    };
+  }
+  const heroTeams = node.querySelectorAll(".hero-team");
+  if (heroTeams.length >= 2) {
+    const team = heroTeams[isAway ? 1 : 0];
+    return {
+      name: team.querySelector("a, span, strong, .hero-name")?.textContent?.trim() || "",
+      crest: team.querySelector("img.crest")?.getAttribute("src") || "",
+    };
+  }
+  return { name: "", crest: "" };
+}
+
+function renderFlashOnNode(node, { kind = "gol", side = "home" } = {}) {
+  const cfg = FLASH_TEXT[kind];
+  if (!node || !cfg) return;
+  node.querySelector(".goal-flash")?.remove();
+  const sweep = kind === "iptal" ? (side === "home" ? "away" : "home") : side;
+  const team = extractFlashTeam(node, side);
+  const flash = document.createElement("div");
+  flash.className = `goal-flash kind-${kind} from-${sweep === "away" ? "away" : "home"}`;
+  const crestHtml = team.crest
+    ? `<img class="gf-crest" src="${esc(team.crest)}" alt="" aria-hidden="true">`
+    : "";
+  const teamHtml = team.name
+    ? `<span class="gf-team">${esc(team.name)}</span>`
+    : "";
+  flash.innerHTML = `
+    <div class="gf-inner">
+      <span class="gf-badge">${cfg.badge}</span>
+      ${crestHtml}
+      <span class="gf-copy">
+        <strong class="gf-title">${cfg.title}</strong>
+        ${teamHtml}
+      </span>
+    </div>`;
+  node.appendChild(flash);
+  const remove = () => flash.remove();
+  flash.addEventListener("animationend", (e) => { if (e.target === flash) remove(); });
+  setTimeout(remove, 4200);
+}
+
 function flashEvent(key, { kind = "gol", side = "home" } = {}) {
   const node = document.querySelector(`[data-live="${CSS.escape(key)}"]`);
   if (!node || node.querySelector(".goal-flash")) return;
-  const sweep = kind === "iptal" ? (side === "home" ? "away" : "home") : side;
-  const flash = document.createElement("div");
-  flash.className = `goal-flash kind-${kind} from-${sweep === "away" ? "away" : "home"}`;
-  flash.innerHTML = `<span>${FLASH_TEXT[kind] ?? ""}</span>`;
-  node.appendChild(flash);
-  // Zaman aşımı yedeği şart: hareket azaltma modunda animasyon çalışmıyor,
-  // dolayısıyla animationend hiç tetiklenmiyor ve bildirim ekranda kalıyordu.
-  const remove = () => flash.remove();
-  // Hedef kontrolü de şart: animationend baloncuklanıyor ve "GOL!" içindeki
-  // zıplama 1.5 saniyede bitiyor — bant 3.4 saniyelik süpürmesini
-  // tamamlayamadan kalkıyordu.
-  flash.addEventListener("animationend", (e) => { if (e.target === flash) remove(); });
-  setTimeout(remove, 4000);
+  renderFlashOnNode(node, { kind, side });
 }
+
+// Local test yardımcısı: tarayıcı konsolundan previewFlash('gol' | 'iptal' | 'kirmizi', 'home' | 'away')
+window.previewFlash = (kind = "gol", side = "home") => {
+  const target = document.querySelector("a.match, .match-hero");
+  if (target) renderFlashOnNode(target, { kind, side });
+};
 
 /* Golcü bilgisi ayrı bir uçta ve FotMob oraya CORS izni VERMİYOR (liste ucuna
    veriyor, matchDetails'e vermiyor — ikisi de tarayıcıdan test edildi). Yani
