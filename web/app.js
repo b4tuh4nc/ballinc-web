@@ -2400,59 +2400,85 @@ function predictionTiles(match, meta) {
   </div>`;
 }
 
-/** İnteraktif 5x5 skor ısı haritası. */
+/** Kullanıcı dostu 3 sütunlu skor olasılıkları:
+    Ev Kazanır / Beraberlik / Deplasman Kazanır olarak gruplanmış en olası skorlar. */
 function scoreMatrixHTML(match) {
   const [lh, la] = match.lambdas ?? [];
   if (!Number.isFinite(lh) || !Number.isFinite(la)) return "";
+  const p = match.markets?.result ?? [0, 0, 0];
   const homeName = match.home.short || match.home.name;
   const awayName = match.away.short || match.away.name;
   const top = match.top_scores?.[0];
 
-  const cells = [];
-  let maxP = 0;
-  for (let h = 0; h <= 4; h++) {
-    for (let a = 0; a <= 4; a++) {
-      const p = poisson(lh, h) * poisson(la, a);
-      if (p > maxP) maxP = p;
-      cells.push({ h, a, p });
+  const all = [];
+  for (let h = 0; h <= 5; h++) {
+    for (let a = 0; a <= 5; a++) {
+      all.push({ h, a, p: poisson(lh, h) * poisson(la, a) });
     }
   }
   const best = top
     ? { h: top.home, a: top.away, p: top.prob }
-    : cells.reduce((acc, c) => (c.p > acc.p ? c : acc), cells[0]);
+    : all.reduce((acc, c) => (c.p > acc.p ? c : acc), all[0]);
+  const maxP = Math.max(...all.map((c) => c.p), 0.01);
 
-  const describeScore = (h, a, p) => {
+  const groups = [
+    {
+      key: "home",
+      title: `${homeName} kazanır`,
+      prob: p[0],
+      icon: crest(match.home.id),
+      list: all.filter((c) => c.h > c.a).sort((x, y) => y.p - x.p).slice(0, 4),
+    },
+    {
+      key: "draw",
+      title: "Beraberlik",
+      prob: p[1],
+      icon: '<span class="sg-draw-dot" aria-hidden="true">X</span>',
+      list: all.filter((c) => c.h === c.a).sort((x, y) => y.p - x.p).slice(0, 4),
+    },
+    {
+      key: "away",
+      title: `${awayName} kazanır`,
+      prob: p[2],
+      icon: crest(match.away.id),
+      list: all.filter((c) => c.h < c.a).sort((x, y) => y.p - x.p).slice(0, 4),
+    },
+  ];
+
+  const describeScore = (h, a, prob) => {
     const res = h > a ? `${homeName} kazanır` : h < a ? `${awayName} kazanır` : "Beraberlik";
     const ou = h + a > 2.5 ? "2.5 Üst" : "2.5 Alt";
     const btts = h > 0 && a > 0 ? "KG Var" : "KG Yok";
-    return `<b>${h} - ${a}</b><span>%${(p * 100).toFixed(1)}</span><em>${esc(res)} · ${ou} · ${btts}</em>`;
+    return `<b>${h} - ${a}</b><span>%${(prob * 100).toFixed(1)}</span><em>${esc(res)} · ${ou} · ${btts}</em>`;
   };
 
-  let gridRows = `<div class="sm-corner">${esc(homeName.slice(0, 6))} \\ ${esc(awayName.slice(0, 6))}</div>`;
-  for (let a = 0; a <= 4; a++) gridRows += `<div class="sm-axis">${a}</div>`;
-  for (let h = 0; h <= 4; h++) {
-    gridRows += `<div class="sm-axis">${h}</div>`;
-    for (let a = 0; a <= 4; a++) {
-      const cell = cells[h * 5 + a];
-      const intensity = maxP > 0 ? Math.min(1, cell.p / maxP) : 0;
-      const side = h > a ? "home" : h < a ? "away" : "draw";
-      const isBest = best.h === h && best.a === a;
-      gridRows += `<button type="button" class="sm-cell ${side}${isBest ? " best on" : ""}"
-        style="--heat:${intensity.toFixed(2)}"
-        data-score-cell="${h}-${a}" data-score-prob="${cell.p.toFixed(4)}"
-        data-home-name="${esc(homeName)}" data-away-name="${esc(awayName)}"
-        aria-label="${h}-${a} olasılık %${(cell.p * 100).toFixed(1)}">
-        <span>${(cell.p * 100).toFixed(1)}%</span>
-      </button>`;
-    }
-  }
-
-  return `<div class="sm-wrap">
+  return `<div class="sm-wrap sb-wrap">
     <div class="cs-block-head">
-      <span>Skor olasılık matrisi</span>
-      <small>Detay için skora dokun</small>
+      <span>Skor olasılıkları</span>
+      <small>Sonuca göre en olası skorlar · detayı görmek için dokun</small>
     </div>
-    <div class="sm-grid">${gridRows}</div>
+    <div class="sg-cols">
+      ${groups.map((g) => `
+        <div class="sg-col ${g.key}">
+          <div class="sg-col-head">
+            <span class="sg-col-title">${g.icon}<span>${esc(g.title)}</span></span>
+            <b>%${pct(g.prob)}</b>
+          </div>
+          <div class="sg-list">
+            ${g.list.map((c) => {
+              const isBest = c.h === best.h && c.a === best.a;
+              const width = Math.max(10, Math.round((c.p / maxP) * 100));
+              return `<button type="button" class="sg-item sm-cell${isBest ? " best on" : ""}"
+                data-score-cell="${c.h}-${c.a}" data-score-prob="${c.p.toFixed(4)}"
+                data-home-name="${esc(homeName)}" data-away-name="${esc(awayName)}">
+                <span class="sg-score">${c.h} - ${c.a}</span>
+                <span class="sg-bar"><i style="width:${width}%"></i></span>
+                <span class="sg-pct">%${(c.p * 100).toFixed(1)}</span>
+              </button>`;
+            }).join("")}
+          </div>
+        </div>`).join("")}
+    </div>
     <div class="sm-inspector" id="score-inspector">
       ${describeScore(best.h, best.a, best.p)}
     </div>
@@ -2482,8 +2508,18 @@ function predictionStudioHTML(match, meta, standing, info) {
   const overInfo = reliability(meta.metrics, "over_2_5");
   const bttsInfo = reliability(meta.metrics, "btts");
 
+  const watermarkHTML = tossUp
+    ? `<div class="ps-watermark dual" aria-hidden="true">
+         ${crest(match.home.id, "ps-wm-img wm-left")}
+         ${crest(match.away.id, "ps-wm-img wm-right")}
+       </div>`
+    : `<div class="ps-watermark single" aria-hidden="true">
+         ${crest(fav.id, "ps-wm-img")}
+       </div>`;
+
   const spotlight = `
     <section class="pred-spotlight">
+      ${watermarkHTML}
       <div class="ps-main">
         <div class="ps-kicker">Model öne çıkan tahmini${info?.reliable
           ? ` · <span>+%${(info.skill * 100).toFixed(1)} skill</span>` : ""}</div>
@@ -2570,35 +2606,31 @@ function predictionStudioHTML(match, meta, standing, info) {
         </div>
       </div>
 
-      ${topScores.length ? `
-        <div class="cs-block" style="margin-top:.7rem">
-          <div class="cs-block-head">
-            <span>En olası skorlar</span>
-            <small>İlk 5 ihtimal</small>
-          </div>
-          <div class="scores">
-            ${topScores.map((s, idx) => `<div class="score-cell${idx === 0 ? " best" : ""}">
-              <b>${s.home} - ${s.away}</b><span>%${(s.prob * 100).toFixed(1)}</span></div>`).join("")}
-          </div>
-        </div>` : ""}
+      ${scoreMatrixHTML(match)}
 
       <details class="more-scores pg-details">
-        <summary>Skor matrisi & İY/MS detaylarını aç</summary>
+        <summary>İlk Yarı / Maç Sonu (İY/MS) & senaryo detayları</summary>
         <div class="pg-details-body">
-          ${scoreMatrixHTML(match)}
           ${scenarioHTML(match)}
           ${ht ? (() => {
             const best = ht.htft.indexOf(Math.max(...ht.htft));
             const maxHtft = Math.max(...ht.htft);
+            const humanLabels = [
+              "Ev / Ev", "Ev / Ber.", "Ev / Dep",
+              "Ber. / Ev", "Ber. / Ber.", "Ber. / Dep",
+              "Dep / Ev", "Dep / Ber.", "Dep / Dep",
+            ];
             const cells = ht.htftLabels.map((lbl, i) => `
               <div class="ht-ft-cell${i === best ? " best" : ""}"
                    style="--heat:${(maxHtft > 0 ? ht.htft[i] / maxHtft : 0).toFixed(2)}">
-                <b>${lbl}</b><span>%${pct(ht.htft[i])}</span>
+                <b>${lbl}</b>
+                <small class="htft-sub">${humanLabels[i]}</small>
+                <span>%${pct(ht.htft[i])}</span>
               </div>`).join("");
             return `<div class="cs-block pg-htft-block">
               <div class="cs-block-head">
                 <span>İlk Yarı / Maç Sonu (İY/MS)</span>
-                <small>En olası: ${ht.htftLabels[best]} (%${pct(ht.htft[best])})</small>
+                <small>En olası: ${ht.htftLabels[best]} · ${humanLabels[best]} (%${pct(ht.htft[best])})</small>
               </div>
               <div class="ht-ft-grid">${cells}</div>
             </div>`;
