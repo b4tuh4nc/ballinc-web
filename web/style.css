@@ -4404,6 +4404,8 @@ body.cal-open .datestrip { z-index: 60; }
 
 /* ─── Sade 3'lü Özet & Gol Kartları ──────────────────────────────────────── */
 
+[data-pred-panel][hidden] { display: none !important; }
+
 .og-stack {
   display: flex;
   flex-direction: column;
