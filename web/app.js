@@ -273,13 +273,20 @@ function oddsCells(match) {
   const tossUp = Math.abs(p[0] - p[2]) < TOSS_UP;
   const best = tossUp ? -1 : p.indexOf(Math.max(...p));
   const drawish = p[1] >= DRAW_ALERT;
-  return `<div class="odds">${p.map((v, i) => `
-    <div class="odds-cell${i === best ? " best" : ""}${
-      tossUp && i !== 1 ? " toss" : ""}${i === 1 && drawish ? " drawish" : ""}"${
-      tossUp && i !== 1 ? ` title="Başabaş maç: iki taraf arasında anlamlı fark yok"` : ""}${
-      i === 1 && drawish ? ` title="Beraberliğe açık maç: bu olasılıktaki maçların yaklaşık %29 kadarı berabere bitiyor"` : ""}>
-      <span>${labels[i]}</span><b>%${pct(v)}</b>
-    </div>`).join("")}</div>`;
+  return `<div class="odds-wrap">
+    <div class="odds">${p.map((v, i) => `
+      <div class="odds-cell${i === best ? " best" : ""}${
+        tossUp && i !== 1 ? " toss" : ""}${i === 1 && drawish ? " drawish" : ""}"${
+        tossUp && i !== 1 ? ` title="Başabaş maç: iki taraf arasında anlamlı fark yok"` : ""}${
+        i === 1 && drawish ? ` title="Beraberliğe açık maç: bu olasılıktaki maçların yaklaşık %29 kadarı berabere bitiyor"` : ""}>
+        <span>${labels[i]}</span><b>%${pct(v)}</b>
+      </div>`).join("")}</div>
+    <div class="odds-meter" aria-hidden="true">
+      <i class="m-home" style="flex:${p[0]}"></i>
+      <i class="m-draw" style="flex:${p[1]}"></i>
+      <i class="m-away" style="flex:${p[2]}"></i>
+    </div>
+  </div>`;
 }
 
 /* Alt/Üst ve KG seçimleri maçın ana sonucuyla BİRLİKTE tutarlı olmalı.
@@ -305,13 +312,16 @@ function extraChips(match) {
   const showOU = ouEdge >= btEdge;
   const over = ou[1] >= ou[0];
   const yes = bt[1] >= bt[0];
-  // Buraya "BERABERLİĞE AÇIK" diye ayrı bir çip konmuştu ama satırdaki
-  // diğer çipleri kaydırıp listeyi hizasız bırakıyordu. Sarı X kutusu
-  // uyarıyı zaten veriyor.
-  return `<div class="extra">${showOU
-    ? `<span class="extra-chip">2.5 ${over ? "ÜST" : "ALT"} <b>%${pct(over ? ou[1] : ou[0])}</b></span>`
-    : `<span class="extra-chip">KG ${yes ? "VAR" : "YOK"} <b>%${pct(yes ? bt[1] : bt[0])}</b></span>`}
-  </div>`;
+  const ch = match.home?.stats?.corners;
+  const ca = match.away?.stats?.corners;
+  const cornerTotal = Number.isFinite(ch) && Number.isFinite(ca) ? ch + ca : null;
+  const mainChip = showOU
+    ? `<span class="extra-chip ${over ? "is-over" : "is-under"}">2.5 ${over ? "ÜST" : "ALT"} <b>%${pct(over ? ou[1] : ou[0])}</b></span>`
+    : `<span class="extra-chip ${yes ? "is-over" : "is-under"}">KG ${yes ? "VAR" : "YOK"} <b>%${pct(yes ? bt[1] : bt[0])}</b></span>`;
+  const cornerChip = cornerTotal != null
+    ? `<span class="extra-chip is-corner" title="Beklenen toplam korner">⚑ <b>${cornerTotal.toFixed(1)}</b></span>`
+    : "";
+  return `<div class="extra">${mainChip}${cornerChip}</div>`;
 }
 
 function isTimeConfirmed(match) {

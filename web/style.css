@@ -403,37 +403,77 @@ a.match:hover { background: var(--surface-2); }
 }
 .crest.lg { width: 52px; height: 52px; border-radius: 10px; padding: 3px; }
 
-.match-markets { display: flex; flex-direction: column; gap: .3rem; align-items: stretch; }
+.match-markets { display: flex; flex-direction: column; gap: .32rem; align-items: stretch; }
 
-.odds { display: flex; gap: .22rem; }
-.odds-cell {
-  min-width: 3rem;
-  text-align: center;
-  padding: .26rem .3rem;
-  border-radius: 7px;
+.odds-wrap {
+  display: flex;
+  flex-direction: column;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid var(--border);
   background: var(--surface-2);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
 }
-.odds-cell span { display: block; font-size: .6rem; color: var(--text-muted); letter-spacing: .04em; }
-.odds-cell b { display: block; font-size: .84rem; font-weight: 650; }
+.odds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(2.85rem, 1fr));
+}
+.odds-cell {
+  text-align: center;
+  padding: .24rem .28rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.18;
+}
+.odds-cell + .odds-cell {
+  border-left: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+.odds-cell span { display: block; font-size: .58rem; color: var(--text-muted); letter-spacing: .04em; }
+.odds-cell b { display: block; font-size: .82rem; font-weight: 700; }
 .odds-cell.best { background: var(--accent-soft); color: var(--accent); }
-.odds-cell.best span { color: inherit; opacity: .72; }
+.odds-cell.best span { color: inherit; opacity: .78; }
+
+.odds-meter {
+  display: flex;
+  height: 3px;
+  gap: 1px;
+  background: var(--surface-3);
+}
+.odds-meter i { display: block; height: 100%; }
+.odds-meter .m-home { background: var(--home); }
+.odds-meter .m-draw { background: var(--draw-1x2); }
+.odds-meter .m-away { background: var(--away); }
 
 /* Kullanıcı diğer tahminleri görmek için tıklamak gerektiğini bilmeyebilir,
-   bu yüzden en önemli iki market satırda doğrudan görünüyor. */
-.extra { display: flex; gap: .28rem; }
+   bu yüzden en önemli yan market + beklenen korner satırda doğrudan görünüyor. */
+.extra { display: flex; gap: .26rem; }
 .extra-chip {
   flex: 1;
   text-align: center;
-  padding: .16rem .35rem;
-  border-radius: 6px;
+  padding: .18rem .38rem;
+  border-radius: 7px;
+  border: 1px solid var(--border);
   background: var(--surface-2);
   font-size: .68rem;
+  font-weight: 600;
   color: var(--text-muted);
   white-space: nowrap;
 }
-.extra-chip b { color: var(--text); font-weight: 620; font-variant-numeric: tabular-nums; }
+.extra-chip b { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.extra-chip.is-over {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
+  color: var(--accent);
+}
+.extra-chip.is-over b { color: inherit; }
+.extra-chip.is-under {
+  background: color-mix(in srgb, var(--home) 10%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--home) 24%, var(--border));
+  color: var(--home);
+}
+.extra-chip.is-under b { color: inherit; }
+.extra-chip.is-corner {
+  flex: 0 0 auto;
+  padding: .18rem .42rem;
+}
 
 .chev { color: var(--text-muted); font-size: 1.1rem; text-align: right; }
 
