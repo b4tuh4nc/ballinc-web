@@ -661,6 +661,8 @@ a.match:hover .mc-card {
 /* Üç sütunlu düzen artık içteki .hero-names'te; hero'nun kendisi dikey
    akıyor ki olasılık çubuğu tam genişlikte alta gelsin. */
 .match-hero {
+  position: relative;
+  overflow: hidden;
   display: block;
   padding: 1.5rem 1rem;
   background: var(--surface);
@@ -1868,6 +1870,11 @@ td.pts { font-weight: 700; }
 }
 
 .match { position: relative; }
+.match-hero .gf-wm-img { width: 136px; height: 136px; }
+.match-hero .gf-goal { width: 58px; height: 76px; }
+.match-hero .gf-runner-ball,
+.match-hero .gf-runner-cancel { width: 42px; height: 42px; }
+.match-hero .gf-title { font-size: 1.38rem; }
 
 @keyframes gfGoalEnterR {
   0%   { left: 2%;                  transform: translate(-50%, -50%) scale(.9); opacity: 0; }
