@@ -4354,7 +4354,11 @@ function renderFlashOnNode(node, { kind = "gol", side = "home" } = {}) {
   const goalHtml = cfg.hasGoal
     ? `<span class="gf-goal at-${goalSide}" aria-hidden="true">${GOAL_NET_SVG}</span>`
     : "";
+  const wmHtml = team.crest
+    ? `<div class="gf-watermark" aria-hidden="true"><img class="gf-wm-img" src="${esc(team.crest)}" alt=""></div>`
+    : "";
   flash.innerHTML = `
+    ${wmHtml}
     <div class="gf-track" aria-hidden="true">
       ${goalHtml}
       <span class="gf-runner">${cfg.runner}</span>

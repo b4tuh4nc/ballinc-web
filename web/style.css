@@ -1611,6 +1611,39 @@ td.pts { font-weight: 700; }
   animation: goalSweepBack 11.5s cubic-bezier(.22, .85, .32, 1) both;
 }
 
+/* Şerit arka planında soluk, hafif eğik takım logosu (Tahmin kartıyla aynı dil) */
+.gf-watermark {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.goal-flash.from-home .gf-watermark {
+  justify-content: flex-start;
+  padding-left: 14%;
+}
+.goal-flash.from-away .gf-watermark {
+  justify-content: flex-end;
+  padding-right: 14%;
+}
+.gf-wm-img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  opacity: .16;
+  filter: saturate(.9);
+  transform: rotate(-12deg);
+}
+.goal-flash.from-away .gf-wm-img {
+  transform: rotate(12deg);
+}
+
 /* Şerit boyunca kale + kayan top / kırmızı kart / VAR iptal */
 .gf-track {
   position: absolute;
