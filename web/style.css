@@ -1602,16 +1602,16 @@ td.pts { font-weight: 700; }
 }
 .goal-flash.from-home {
   background: linear-gradient(100deg, var(--gf-bg-a) 0%, var(--gf-bg-b) 100%);
-  animation: goalSweep 7.2s cubic-bezier(.22, .85, .32, 1) both;
+  animation: goalSweep 11.5s cubic-bezier(.22, .85, .32, 1) both;
 }
 .goal-flash.from-away {
   border-left: 0;
   border-right: 4px solid var(--gf-accent);
   background: linear-gradient(260deg, var(--gf-bg-a) 0%, var(--gf-bg-b) 100%);
-  animation: goalSweepBack 7.2s cubic-bezier(.22, .85, .32, 1) both;
+  animation: goalSweepBack 11.5s cubic-bezier(.22, .85, .32, 1) both;
 }
 
-/* Şerit boyunca kale + kayan top / kırmızı kart / VAR / kaçan penaltı */
+/* Şerit boyunca kale + kayan top / kırmızı kart / VAR iptal */
 .gf-track {
   position: absolute;
   inset: 0;
@@ -1633,16 +1633,10 @@ td.pts { font-weight: 700; }
 .gf-goal-svg { display: block; width: 100%; height: 100%; }
 
 .goal-flash.kind-gol .gf-goal.at-right {
-  animation: gfNetHitR 7.2s ease both;
+  animation: gfNetHitR 11.5s ease both;
 }
 .goal-flash.kind-gol .gf-goal.at-left {
-  animation: gfNetHitL 7.2s ease both;
-}
-.goal-flash.kind-penalti_kacti .gf-goal.at-right {
-  animation: gfPostShakeR 7.2s ease both;
-}
-.goal-flash.kind-penalti_kacti .gf-goal.at-left {
-  animation: gfPostShakeL 7.2s ease both;
+  animation: gfNetHitL 11.5s ease both;
 }
 
 .gf-runner {
@@ -1656,33 +1650,26 @@ td.pts { font-weight: 700; }
   will-change: left, transform, opacity;
 }
 
-/* Gol: top kaleye girip ağların içinde dönmeye devam eder */
+/* Gol: top kaleye girip ağların içinde uzun süre dönmeye devam eder */
 .goal-flash.kind-gol.from-home .gf-runner {
-  animation: gfGoalEnterR 6.9s cubic-bezier(.22, .82, .32, 1) .12s both;
+  animation: gfGoalEnterR 11.2s cubic-bezier(.22, .82, .32, 1) .12s both;
 }
 .goal-flash.kind-gol.from-away .gf-runner {
-  animation: gfGoalEnterL 6.9s cubic-bezier(.22, .82, .32, 1) .12s both;
+  animation: gfGoalEnterL 11.2s cubic-bezier(.22, .82, .32, 1) .12s both;
 }
-/* Kırmızı kart: sona kayıp olduğu yerde döner */
+/* Kırmızı kart: sona kayıp olduğu yerde uzun süre döner */
 .goal-flash.kind-kirmizi.from-home .gf-runner {
-  animation: gfCardEnterR 6.9s cubic-bezier(.22, .82, .32, 1) .12s both;
+  animation: gfCardEnterR 11.2s cubic-bezier(.22, .82, .32, 1) .12s both;
 }
 .goal-flash.kind-kirmizi.from-away .gf-runner {
-  animation: gfCardEnterL 6.9s cubic-bezier(.22, .82, .32, 1) .12s both;
+  animation: gfCardEnterL 11.2s cubic-bezier(.22, .82, .32, 1) .12s both;
 }
 /* VAR İptal: kaleden geri çekilip karşıda bekler */
 .goal-flash.kind-iptal.from-home .gf-runner {
-  animation: gfCancelPullR 6.9s cubic-bezier(.25, .8, .3, 1) .12s both;
+  animation: gfCancelPullR 11.2s cubic-bezier(.25, .8, .3, 1) .12s both;
 }
 .goal-flash.kind-iptal.from-away .gf-runner {
-  animation: gfCancelPullL 6.9s cubic-bezier(.25, .8, .3, 1) .12s both;
-}
-/* Penaltı kaçtı: direğe çarpıp dışarı seker ve orada döner */
-.goal-flash.kind-penalti_kacti.from-home .gf-runner {
-  animation: gfMissBounceR 6.9s cubic-bezier(.22, .82, .32, 1) .12s both;
-}
-.goal-flash.kind-penalti_kacti.from-away .gf-runner {
-  animation: gfMissBounceL 6.9s cubic-bezier(.22, .82, .32, 1) .12s both;
+  animation: gfCancelPullL 11.2s cubic-bezier(.25, .8, .3, 1) .12s both;
 }
 
 .gf-ball-svg {
@@ -1700,25 +1687,10 @@ td.pts { font-weight: 700; }
   filter: drop-shadow(0 0 12px rgba(53, 201, 138, .85));
 }
 .goal-flash.from-home .gf-runner-ball .gf-ball-svg {
-  animation: gfSpinCW 6.9s linear .12s both;
+  animation: gfSpinCW 11.2s linear .12s both;
 }
 .goal-flash.from-away .gf-runner-ball .gf-ball-svg {
-  animation: gfSpinCCW 6.9s linear .12s both;
-}
-
-.gf-runner-miss {
-  --accent: #ff9f43;
-  display: block;
-  width: 34px;
-  height: 34px;
-  opacity: .9;
-  filter: drop-shadow(0 0 10px rgba(255, 159, 67, .75));
-}
-.goal-flash.from-home .gf-runner-miss .gf-ball-svg {
-  animation: gfSpinCW 6.9s linear .12s both;
-}
-.goal-flash.from-away .gf-runner-miss .gf-ball-svg {
-  animation: gfSpinCCW 6.9s linear .12s both;
+  animation: gfSpinCCW 11.2s linear .12s both;
 }
 
 .gf-runner-cancel {
@@ -1731,10 +1703,10 @@ td.pts { font-weight: 700; }
   filter: drop-shadow(0 0 10px rgba(240, 190, 60, .55));
 }
 .goal-flash.from-home .gf-runner-cancel .gf-ball-svg {
-  animation: gfSpinCW 6.9s linear .12s both;
+  animation: gfSpinCW 11.2s linear .12s both;
 }
 .goal-flash.from-away .gf-runner-cancel .gf-ball-svg {
-  animation: gfSpinCCW 6.9s linear .12s both;
+  animation: gfSpinCCW 11.2s linear .12s both;
 }
 .gf-runner-cancel .gf-slash {
   position: absolute;
@@ -1759,10 +1731,10 @@ td.pts { font-weight: 700; }
   opacity: .95;
 }
 .goal-flash.from-home .gf-runner-card {
-  animation: gfCardSpin3DR 6.9s linear .12s both;
+  animation: gfCardSpin3DR 11.2s linear .12s both;
 }
 .goal-flash.from-away .gf-runner-card {
-  animation: gfCardSpin3DL 6.9s linear .12s both;
+  animation: gfCardSpin3DL 11.2s linear .12s both;
 }
 
 .goal-flash.kind-iptal {
@@ -1774,11 +1746,6 @@ td.pts { font-weight: 700; }
   --gf-accent: #ff4d42;
   --gf-bg-a: rgba(58, 12, 16, .94);
   --gf-bg-b: rgba(112, 20, 24, .88);
-}
-.goal-flash.kind-penalti_kacti {
-  --gf-accent: #ff9f43;
-  --gf-bg-a: rgba(52, 24, 12, .94);
-  --gf-bg-b: rgba(94, 42, 16, .88);
 }
 
 .gf-inner {
@@ -1792,7 +1759,7 @@ td.pts { font-weight: 700; }
   border-radius: 999px;
   background: rgba(8, 12, 16, .42);
   border: 1px solid rgba(255, 255, 255, .08);
-  animation: goalPop 7.2s cubic-bezier(.22, .85, .32, 1) both;
+  animation: goalPop 11.5s cubic-bezier(.22, .85, .32, 1) both;
 }
 .gf-badge {
   display: inline-grid;
@@ -1809,8 +1776,7 @@ td.pts { font-weight: 700; }
   letter-spacing: .06em;
   flex-shrink: 0;
 }
-.goal-flash.kind-iptal .gf-badge,
-.goal-flash.kind-penalti_kacti .gf-badge {
+.goal-flash.kind-iptal .gf-badge {
   font-size: .64rem;
   letter-spacing: .09em;
   color: var(--gf-accent);
@@ -1850,9 +1816,6 @@ td.pts { font-weight: 700; }
 .goal-flash.kind-kirmizi .gf-title {
   color: #ffd5d2;
 }
-.goal-flash.kind-penalti_kacti .gf-title {
-  color: #ffe0bd;
-}
 .gf-team {
   font-size: .82rem;
   font-weight: 600;
@@ -1875,105 +1838,77 @@ td.pts { font-weight: 700; }
 
 @keyframes gfGoalEnterR {
   0%   { left: 2%;                  transform: translate(-50%, -50%) scale(.9); opacity: 0; }
-  6%   { opacity: 1; }
-  32%  { left: calc(100% - 28px);   transform: translate(-50%, -50%) scale(1);  opacity: 1; }
-  36%  { left: calc(100% - 31px);   transform: translate(-50%, -50%) scale(.96); }
-  90%  { left: calc(100% - 31px);   transform: translate(-50%, -50%) scale(.96); opacity: 1; }
+  4%   { opacity: 1; }
+  22%  { left: calc(100% - 28px);   transform: translate(-50%, -50%) scale(1);  opacity: 1; }
+  25%  { left: calc(100% - 31px);   transform: translate(-50%, -50%) scale(.96); }
+  93%  { left: calc(100% - 31px);   transform: translate(-50%, -50%) scale(.96); opacity: 1; }
   100% { left: calc(100% - 31px);   transform: translate(-50%, -50%) scale(.88); opacity: 0; }
 }
 @keyframes gfGoalEnterL {
   0%   { left: 98%;                 transform: translate(-50%, -50%) scale(.9); opacity: 0; }
-  6%   { opacity: 1; }
-  32%  { left: 28px;                transform: translate(-50%, -50%) scale(1);  opacity: 1; }
-  36%  { left: 31px;                transform: translate(-50%, -50%) scale(.96); }
-  90%  { left: 31px;                transform: translate(-50%, -50%) scale(.96); opacity: 1; }
+  4%   { opacity: 1; }
+  22%  { left: 28px;                transform: translate(-50%, -50%) scale(1);  opacity: 1; }
+  25%  { left: 31px;                transform: translate(-50%, -50%) scale(.96); }
+  93%  { left: 31px;                transform: translate(-50%, -50%) scale(.96); opacity: 1; }
   100% { left: 31px;                transform: translate(-50%, -50%) scale(.88); opacity: 0; }
 }
 @keyframes gfCardEnterR {
   0%   { left: 4%;                  transform: translate(-50%, -50%) scale(.88); opacity: 0; }
-  7%   { opacity: 1; }
-  30%  { left: calc(100% - 36px);   transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
-  90%  { left: calc(100% - 36px);   transform: translate(-50%, -50%) scale(1.04); opacity: 1; }
+  5%   { opacity: 1; }
+  22%  { left: calc(100% - 36px);   transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
+  93%  { left: calc(100% - 36px);   transform: translate(-50%, -50%) scale(1.04); opacity: 1; }
   100% { left: calc(100% - 36px);   transform: translate(-50%, -50%) scale(.9);  opacity: 0; }
 }
 @keyframes gfCardEnterL {
   0%   { left: 96%;                 transform: translate(-50%, -50%) scale(.88); opacity: 0; }
-  7%   { opacity: 1; }
-  30%  { left: 36px;                transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
-  90%  { left: 36px;                transform: translate(-50%, -50%) scale(1.04); opacity: 1; }
+  5%   { opacity: 1; }
+  22%  { left: 36px;                transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
+  93%  { left: 36px;                transform: translate(-50%, -50%) scale(1.04); opacity: 1; }
   100% { left: 36px;                transform: translate(-50%, -50%) scale(.9);  opacity: 0; }
 }
 @keyframes gfCancelPullR {
   0%   { left: 31px;                transform: translate(-50%, -50%) scale(.94); opacity: 0; }
-  8%   { opacity: 1; }
-  36%  { left: calc(100% - 40px);   transform: translate(-50%, -50%) scale(1);   opacity: 1; }
-  90%  { left: calc(100% - 40px);   transform: translate(-50%, -50%) scale(1);   opacity: 1; }
+  5%   { opacity: 1; }
+  24%  { left: calc(100% - 40px);   transform: translate(-50%, -50%) scale(1);   opacity: 1; }
+  93%  { left: calc(100% - 40px);   transform: translate(-50%, -50%) scale(1);   opacity: 1; }
   100% { left: calc(100% - 40px);   transform: translate(-50%, -50%) scale(.9);  opacity: 0; }
 }
 @keyframes gfCancelPullL {
   0%   { left: calc(100% - 31px);   transform: translate(-50%, -50%) scale(.94); opacity: 0; }
-  8%   { opacity: 1; }
-  36%  { left: 40px;                transform: translate(-50%, -50%) scale(1);   opacity: 1; }
-  90%  { left: 40px;                transform: translate(-50%, -50%) scale(1);   opacity: 1; }
+  5%   { opacity: 1; }
+  24%  { left: 40px;                transform: translate(-50%, -50%) scale(1);   opacity: 1; }
+  93%  { left: 40px;                transform: translate(-50%, -50%) scale(1);   opacity: 1; }
   100% { left: 40px;                transform: translate(-50%, -50%) scale(.9);  opacity: 0; }
 }
-@keyframes gfMissBounceR {
-  0%   { left: 4%;                  transform: translate(-50%, -50%) scale(.9); opacity: 0; }
-  6%   { opacity: 1; }
-  28%  { left: calc(100% - 52px);   transform: translate(-50%, -62%) scale(1);  opacity: 1; }
-  39%  { left: calc(100% - 92px);   transform: translate(-50%, -36%) scale(.96); opacity: 1; }
-  90%  { left: calc(100% - 92px);   transform: translate(-50%, -36%) scale(.96); opacity: 1; }
-  100% { left: calc(100% - 92px);   transform: translate(-50%, -36%) scale(.88); opacity: 0; }
-}
-@keyframes gfMissBounceL {
-  0%   { left: 96%;                 transform: translate(-50%, -50%) scale(.9); opacity: 0; }
-  6%   { opacity: 1; }
-  28%  { left: 52px;                transform: translate(-50%, -62%) scale(1);  opacity: 1; }
-  39%  { left: 92px;                transform: translate(-50%, -36%) scale(.96); opacity: 1; }
-  90%  { left: 92px;                transform: translate(-50%, -36%) scale(.96); opacity: 1; }
-  100% { left: 92px;                transform: translate(-50%, -36%) scale(.88); opacity: 0; }
-}
 @keyframes gfNetHitR {
-  0%, 30% { transform: translateY(-50%) scaleX(1); }
-  34%     { transform: translateY(-50%) scaleX(1.16) translateX(2px); color: #8dffcc; }
-  41%     { transform: translateY(-50%) scaleX(.96); }
-  48%, 100% { transform: translateY(-50%) scaleX(1); color: rgba(255, 255, 255, .85); }
+  0%, 20% { transform: translateY(-50%) scaleX(1); }
+  23%     { transform: translateY(-50%) scaleX(1.16) translateX(2px); color: #8dffcc; }
+  28%     { transform: translateY(-50%) scaleX(.96); }
+  33%, 100% { transform: translateY(-50%) scaleX(1); color: rgba(255, 255, 255, .85); }
 }
 @keyframes gfNetHitL {
-  0%, 30% { transform: translateY(-50%) scaleX(-1); }
-  34%     { transform: translateY(-50%) scaleX(-1.16) translateX(2px); color: #8dffcc; }
-  41%     { transform: translateY(-50%) scaleX(-.96); }
-  48%, 100% { transform: translateY(-50%) scaleX(-1); color: rgba(255, 255, 255, .85); }
-}
-@keyframes gfPostShakeR {
-  0%, 26% { transform: translateY(-50%); }
-  29%     { transform: translateY(-50%) translateX(3px) rotate(3deg); color: #ffb366; }
-  33%     { transform: translateY(-50%) translateX(-2px) rotate(-2deg); }
-  38%, 100% { transform: translateY(-50%); }
-}
-@keyframes gfPostShakeL {
-  0%, 26% { transform: translateY(-50%) scaleX(-1); }
-  29%     { transform: translateY(-50%) scaleX(-1) translateX(3px) rotate(3deg); color: #ffb366; }
-  33%     { transform: translateY(-50%) scaleX(-1) translateX(-2px) rotate(-2deg); }
-  38%, 100% { transform: translateY(-50%) scaleX(-1); }
+  0%, 20% { transform: translateY(-50%) scaleX(-1); }
+  23%     { transform: translateY(-50%) scaleX(-1.16) translateX(2px); color: #8dffcc; }
+  28%     { transform: translateY(-50%) scaleX(-.96); }
+  33%, 100% { transform: translateY(-50%) scaleX(-1); color: rgba(255, 255, 255, .85); }
 }
 @keyframes gfSpinCW {
   from { transform: rotate(0deg); }
-  to   { transform: rotate(1260deg); }
+  to   { transform: rotate(2160deg); }
 }
 @keyframes gfSpinCCW {
   from { transform: rotate(0deg); }
-  to   { transform: rotate(-1260deg); }
+  to   { transform: rotate(-2160deg); }
 }
 @keyframes gfCardSpin3DR {
   0%   { transform: rotate(-14deg) rotateY(0deg); }
-  30%  { transform: rotate(6deg)   rotateY(0deg); }
-  100% { transform: rotate(6deg)   rotateY(1080deg); }
+  22%  { transform: rotate(6deg)   rotateY(0deg); }
+  100% { transform: rotate(6deg)   rotateY(1800deg); }
 }
 @keyframes gfCardSpin3DL {
   0%   { transform: rotate(14deg)  rotateY(0deg); }
-  30%  { transform: rotate(-6deg)  rotateY(0deg); }
-  100% { transform: rotate(-6deg)  rotateY(-1080deg); }
+  22%  { transform: rotate(-6deg)  rotateY(0deg); }
+  100% { transform: rotate(-6deg)  rotateY(-1800deg); }
 }
 @keyframes gfSheen {
   0%   { transform: translateX(-110%); }
@@ -1981,21 +1916,21 @@ td.pts { font-weight: 700; }
 }
 @keyframes goalSweep {
   0%   { opacity: 0; clip-path: inset(0 100% 0 0); }
-  7%   { opacity: 1; clip-path: inset(0 0 0 0); }
-  90%  { opacity: 1; clip-path: inset(0 0 0 0); }
+  5%   { opacity: 1; clip-path: inset(0 0 0 0); }
+  93%  { opacity: 1; clip-path: inset(0 0 0 0); }
   100% { opacity: 0; clip-path: inset(0 0 0 100%); }
 }
 @keyframes goalSweepBack {
   0%   { opacity: 0; clip-path: inset(0 0 0 100%); }
-  7%   { opacity: 1; clip-path: inset(0 0 0 0); }
-  90%  { opacity: 1; clip-path: inset(0 0 0 0); }
+  5%   { opacity: 1; clip-path: inset(0 0 0 0); }
+  93%  { opacity: 1; clip-path: inset(0 0 0 0); }
   100% { opacity: 0; clip-path: inset(0 100% 0 0); }
 }
 @keyframes goalPop {
   0%   { transform: translateY(4px) scale(.92); opacity: 0; }
-  9%   { transform: translateY(0) scale(1.02); opacity: 1; }
-  14%  { transform: translateY(0) scale(1); }
-  90%  { transform: translateY(0) scale(1); opacity: 1; }
+  7%   { transform: translateY(0) scale(1.02); opacity: 1; }
+  11%  { transform: translateY(0) scale(1); }
+  93%  { transform: translateY(0) scale(1); opacity: 1; }
   100% { transform: translateY(-2px) scale(.97); opacity: 0; }
 }
 @keyframes goalBounce {

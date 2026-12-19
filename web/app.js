@@ -4275,12 +4275,6 @@ const FLASH_TEXT = {
     hasGoal: false,
     runner: '<span class="gf-runner-card" aria-hidden="true"></span>',
   },
-  penalti_kacti: {
-    title: "PENALTI KAÇTI",
-    badge: "PENALTI",
-    hasGoal: true,
-    runner: `<span class="gf-runner-miss">${BALL_SVG}</span>`,
-  },
 };
 
 const previousFinished = new Map();
@@ -4376,7 +4370,7 @@ function renderFlashOnNode(node, { kind = "gol", side = "home" } = {}) {
   node.appendChild(flash);
   const remove = () => flash.remove();
   flash.addEventListener("animationend", (e) => { if (e.target === flash) remove(); });
-  setTimeout(remove, 8000);
+  setTimeout(remove, 12500);
 }
 
 function flashEvent(key, { kind = "gol", side = "home" } = {}) {
@@ -4409,8 +4403,6 @@ function mountLocalFlashDock() {
     <button type="button" data-fk="iptal" data-fs="away">VAR İptal (Dep)</button>
     <button type="button" data-fk="kirmizi" data-fs="home">🟥 Kırmızı (Ev)</button>
     <button type="button" data-fk="kirmizi" data-fs="away">🟥 Kırmızı (Dep)</button>
-    <button type="button" data-fk="penalti_kacti" data-fs="home">Penaltı Kaçtı (Ev)</button>
-    <button type="button" data-fk="penalti_kacti" data-fs="away">Penaltı Kaçtı (Dep)</button>
     <button type="button" class="fd-close" aria-label="Kapat">×</button>`;
   dock.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
@@ -4437,7 +4429,6 @@ if (document.readyState === "loading") {
    boşuna istek atmasın. */
 const goalCache = new Map();
 const previousCards = new Map();
-const previousMissedPens = new Map();
 let goalsUnavailable = false;
 
 async function fetchGoals(matchId, scoreKey) {
@@ -4457,9 +4448,8 @@ async function fetchGoals(matchId, scoreKey) {
   const payload = await response.json();
   const goals = (payload.goals ?? []).slice().sort((a, b) => a.minute - b.minute);
   const redCards = (payload.redCards ?? []).slice().sort((a, b) => a.minute - b.minute);
-  const missedPenalties = (payload.missedPenalties ?? []).slice().sort((a, b) => a.minute - b.minute);
 
-  const events = { goals, redCards, missedPenalties };
+  const events = { goals, redCards };
   goalCache.set(matchId, { scoreKey, events });
   return events;
 }
@@ -4546,19 +4536,6 @@ async function paintGoals() {
       }
     }
     previousCards.set(key, nowCards);
-
-    // Kaçan penaltı skoru değiştirmediği için aynı şekilde takip ediliyor.
-    const missed = events.missedPenalties ?? [];
-    const mh = missed.filter((e) => e.home).length;
-    const ma = missed.filter((e) => !e.home).length;
-    const seenMissed = previousMissedPens.get(key);
-    const nowMissed = `${mh}-${ma}`;
-    if (seenMissed !== undefined && seenMissed !== nowMissed) {
-      const [pmh, pma] = seenMissed.split("-").map(Number);
-      const mSide = mh > pmh ? "home" : ma > pma ? "away" : null;
-      if (mSide) flashEvent(key, { kind: "penalti_kacti", side: mSide });
-    }
-    previousMissedPens.set(key, nowMissed);
   }));
 }
 
