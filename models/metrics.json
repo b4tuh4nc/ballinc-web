@@ -1,562 +1,822 @@
 {
-  "generated_at": "2026-08-30T20:12:53+00:00",
+  "generated_at": "2026-12-20T22:05:15+00:00",
   "method": "walk-forward: her sezon, kendisinden önceki maçlarla eğitildi",
   "markets": {
     "result": {
       "label": "1X2",
-      "n": 39918,
-      "logloss": 0.9899,
-      "baseline_logloss": 1.0703,
-      "skill": 0.0751,
-      "brier": 0.5901,
-      "baseline_brier": 0.6473,
-      "accuracy": 0.5211,
-      "baseline_accuracy": 0.4424,
+      "n": 56302,
+      "logloss": 0.9994,
+      "baseline_logloss": 1.0716,
+      "skill": 0.0675,
+      "brier": 0.5969,
+      "baseline_brier": 0.6482,
+      "accuracy": 0.5077,
+      "baseline_accuracy": 0.4405,
       "reliable": true
     },
     "over_2_5": {
       "label": "2.5 Alt/Üst",
-      "n": 39918,
-      "logloss": 0.6812,
-      "baseline_logloss": 0.6913,
-      "skill": 0.0146,
-      "brier": 0.4883,
-      "baseline_brier": 0.4982,
-      "accuracy": 0.5553,
-      "baseline_accuracy": 0.5279,
+      "n": 56302,
+      "logloss": 0.6802,
+      "baseline_logloss": 0.6923,
+      "skill": 0.0175,
+      "brier": 0.4873,
+      "baseline_brier": 0.4992,
+      "accuracy": 0.5593,
+      "baseline_accuracy": 0.5192,
       "reliable": false
     },
     "btts": {
       "label": "KG Var/Yok",
-      "n": 39918,
-      "logloss": 0.6888,
-      "baseline_logloss": 0.6906,
-      "skill": 0.0026,
-      "brier": 0.4957,
-      "baseline_brier": 0.4975,
-      "accuracy": 0.5389,
-      "baseline_accuracy": 0.5367,
+      "n": 56302,
+      "logloss": 0.6878,
+      "baseline_logloss": 0.6914,
+      "skill": 0.0052,
+      "brier": 0.4947,
+      "baseline_brier": 0.4982,
+      "accuracy": 0.5408,
+      "baseline_accuracy": 0.5309,
       "reliable": false
     }
   },
   "leagues": {
+    "WCQ_UEFA": {
+      "result": {
+        "n": 740,
+        "logloss": 0.8408,
+        "baseline_logloss": 1.0546,
+        "skill": 0.2025,
+        "accuracy": 0.6554,
+        "reliable": true
+      },
+      "over_2_5": {
+        "n": 740,
+        "logloss": 0.6687,
+        "baseline_logloss": 0.6912,
+        "skill": 0.0326,
+        "accuracy": 0.5649,
+        "reliable": true
+      },
+      "btts": {
+        "n": 740,
+        "logloss": 0.7045,
+        "baseline_logloss": 0.7006,
+        "skill": -0.0056,
+        "accuracy": 0.4689,
+        "reliable": false
+      }
+    },
     "POR": {
       "result": {
-        "n": 1530,
-        "logloss": 0.9516,
+        "n": 1646,
+        "logloss": 0.9379,
+        "baseline_logloss": 1.0739,
+        "skill": 0.1269,
+        "accuracy": 0.5601,
+        "reliable": true
+      },
+      "over_2_5": {
+        "n": 1646,
+        "logloss": 0.6758,
+        "baseline_logloss": 0.693,
+        "skill": 0.0249,
+        "accuracy": 0.579,
+        "reliable": true
+      },
+      "btts": {
+        "n": 1646,
+        "logloss": 0.6926,
+        "baseline_logloss": 0.6952,
+        "skill": 0.0037,
+        "accuracy": 0.5194,
+        "reliable": false
+      }
+    },
+    "UNL_C": {
+      "result": {
+        "n": 146,
+        "logloss": 0.9431,
         "baseline_logloss": 1.0734,
-        "skill": 0.1137,
-        "accuracy": 0.5477,
+        "skill": 0.1211,
+        "accuracy": 0.5685,
         "reliable": true
       },
       "over_2_5": {
-        "n": 1530,
-        "logloss": 0.6778,
-        "baseline_logloss": 0.6932,
-        "skill": 0.0222,
-        "accuracy": 0.5778,
-        "reliable": true
-      },
-      "btts": {
-        "n": 1530,
-        "logloss": 0.694,
-        "baseline_logloss": 0.6962,
-        "skill": 0.0031,
-        "accuracy": 0.5118,
-        "reliable": false
-      }
-    },
-    "UCL": {
-      "result": {
-        "n": 753,
-        "logloss": 0.9261,
-        "baseline_logloss": 1.0402,
-        "skill": 0.1099,
-        "accuracy": 0.5883,
-        "reliable": true
-      },
-      "over_2_5": {
-        "n": 753,
-        "logloss": 0.669,
-        "baseline_logloss": 0.6838,
-        "skill": 0.0218,
-        "accuracy": 0.5896,
-        "reliable": true
-      },
-      "btts": {
-        "n": 753,
-        "logloss": 0.6956,
-        "baseline_logloss": 0.6907,
-        "skill": -0.007,
-        "accuracy": 0.5445,
-        "reliable": false
-      }
-    },
-    "Serie_A": {
-      "result": {
-        "n": 4180,
-        "logloss": 0.9687,
-        "baseline_logloss": 1.079,
-        "skill": 0.1022,
-        "accuracy": 0.5428,
-        "reliable": true
-      },
-      "over_2_5": {
-        "n": 4180,
-        "logloss": 0.6871,
-        "baseline_logloss": 0.6931,
-        "skill": 0.0086,
-        "accuracy": 0.5433,
+        "n": 146,
+        "logloss": 0.6893,
+        "baseline_logloss": 0.6943,
+        "skill": 0.0073,
+        "accuracy": 0.5411,
         "reliable": false
       },
       "btts": {
-        "n": 4180,
-        "logloss": 0.6914,
-        "baseline_logloss": 0.6916,
-        "skill": 0.0002,
-        "accuracy": 0.5261,
-        "reliable": false
-      }
-    },
-    "NED": {
-      "result": {
-        "n": 1551,
-        "logloss": 0.9591,
-        "baseline_logloss": 1.0673,
-        "skill": 0.1013,
-        "accuracy": 0.5455,
-        "reliable": true
-      },
-      "over_2_5": {
-        "n": 1551,
-        "logloss": 0.6718,
-        "baseline_logloss": 0.6854,
-        "skill": 0.0198,
-        "accuracy": 0.6015,
-        "reliable": false
-      },
-      "btts": {
-        "n": 1551,
-        "logloss": 0.6829,
-        "baseline_logloss": 0.6866,
-        "skill": 0.0054,
-        "accuracy": 0.57,
+        "n": 146,
+        "logloss": 0.6906,
+        "baseline_logloss": 0.7034,
+        "skill": 0.0182,
+        "accuracy": 0.5548,
         "reliable": false
       }
     },
     "GRE": {
       "result": {
-        "n": 1192,
-        "logloss": 0.9804,
-        "baseline_logloss": 1.0805,
-        "skill": 0.0926,
-        "accuracy": 0.5126,
+        "n": 1281,
+        "logloss": 0.9626,
+        "baseline_logloss": 1.0775,
+        "skill": 0.1067,
+        "accuracy": 0.5199,
         "reliable": true
       },
       "over_2_5": {
-        "n": 1192,
-        "logloss": 0.6875,
-        "baseline_logloss": 0.6955,
-        "skill": 0.0116,
-        "accuracy": 0.5327,
+        "n": 1281,
+        "logloss": 0.6804,
+        "baseline_logloss": 0.6948,
+        "skill": 0.0207,
+        "accuracy": 0.5636,
+        "reliable": true
+      },
+      "btts": {
+        "n": 1281,
+        "logloss": 0.6902,
+        "baseline_logloss": 0.6971,
+        "skill": 0.0099,
+        "accuracy": 0.5301,
+        "reliable": false
+      }
+    },
+    "NED": {
+      "result": {
+        "n": 1685,
+        "logloss": 0.9572,
+        "baseline_logloss": 1.0709,
+        "skill": 0.1062,
+        "accuracy": 0.5401,
+        "reliable": true
+      },
+      "over_2_5": {
+        "n": 1685,
+        "logloss": 0.6608,
+        "baseline_logloss": 0.6876,
+        "skill": 0.039,
+        "accuracy": 0.6,
+        "reliable": true
+      },
+      "btts": {
+        "n": 1685,
+        "logloss": 0.677,
+        "baseline_logloss": 0.6868,
+        "skill": 0.0145,
+        "accuracy": 0.5864,
+        "reliable": false
+      }
+    },
+    "Serie_A": {
+      "result": {
+        "n": 4320,
+        "logloss": 0.9689,
+        "baseline_logloss": 1.0777,
+        "skill": 0.1009,
+        "accuracy": 0.544,
+        "reliable": true
+      },
+      "over_2_5": {
+        "n": 4320,
+        "logloss": 0.684,
+        "baseline_logloss": 0.6921,
+        "skill": 0.0118,
+        "accuracy": 0.5498,
         "reliable": false
       },
       "btts": {
-        "n": 1192,
-        "logloss": 0.6971,
-        "baseline_logloss": 0.6985,
-        "skill": 0.002,
-        "accuracy": 0.4983,
+        "n": 4320,
+        "logloss": 0.6876,
+        "baseline_logloss": 0.6915,
+        "skill": 0.0057,
+        "accuracy": 0.5456,
         "reliable": false
       }
     },
     "SCO": {
       "result": {
-        "n": 1140,
-        "logloss": 0.9651,
-        "baseline_logloss": 1.0618,
-        "skill": 0.0911,
-        "accuracy": 0.536,
+        "n": 1241,
+        "logloss": 0.9552,
+        "baseline_logloss": 1.062,
+        "skill": 0.1008,
+        "accuracy": 0.5399,
         "reliable": true
       },
       "over_2_5": {
-        "n": 1140,
-        "logloss": 0.6802,
-        "baseline_logloss": 0.6904,
-        "skill": 0.0149,
-        "accuracy": 0.5667,
+        "n": 1241,
+        "logloss": 0.678,
+        "baseline_logloss": 0.6911,
+        "skill": 0.0189,
+        "accuracy": 0.556,
         "reliable": false
       },
       "btts": {
-        "n": 1140,
-        "logloss": 0.6913,
-        "baseline_logloss": 0.694,
-        "skill": 0.0038,
-        "accuracy": 0.5158,
+        "n": 1241,
+        "logloss": 0.6895,
+        "baseline_logloss": 0.6927,
+        "skill": 0.0046,
+        "accuracy": 0.5455,
+        "reliable": false
+      }
+    },
+    "UCL": {
+      "result": {
+        "n": 861,
+        "logloss": 0.9437,
+        "baseline_logloss": 1.0405,
+        "skill": 0.0931,
+        "accuracy": 0.5714,
+        "reliable": true
+      },
+      "over_2_5": {
+        "n": 861,
+        "logloss": 0.6569,
+        "baseline_logloss": 0.6869,
+        "skill": 0.0438,
+        "accuracy": 0.6074,
+        "reliable": true
+      },
+      "btts": {
+        "n": 861,
+        "logloss": 0.695,
+        "baseline_logloss": 0.6899,
+        "skill": -0.0071,
+        "accuracy": 0.5424,
+        "reliable": false
+      }
+    },
+    "UNL_A": {
+      "result": {
+        "n": 160,
+        "logloss": 0.9755,
+        "baseline_logloss": 1.0699,
+        "skill": 0.0902,
+        "accuracy": 0.5312,
+        "reliable": true
+      },
+      "over_2_5": {
+        "n": 160,
+        "logloss": 0.6624,
+        "baseline_logloss": 0.6878,
+        "skill": 0.0373,
+        "accuracy": 0.5687,
+        "reliable": true
+      },
+      "btts": {
+        "n": 160,
+        "logloss": 0.6716,
+        "baseline_logloss": 0.6848,
+        "skill": 0.0193,
+        "accuracy": 0.6062,
         "reliable": false
       }
     },
     "EPL": {
       "result": {
-        "n": 4180,
-        "logloss": 0.9729,
-        "baseline_logloss": 1.0675,
-        "skill": 0.0889,
-        "accuracy": 0.5426,
+        "n": 4320,
+        "logloss": 0.9766,
+        "baseline_logloss": 1.0681,
+        "skill": 0.086,
+        "accuracy": 0.534,
         "reliable": true
       },
       "over_2_5": {
-        "n": 4180,
-        "logloss": 0.6818,
-        "baseline_logloss": 0.6908,
-        "skill": 0.013,
-        "accuracy": 0.5524,
+        "n": 4320,
+        "logloss": 0.6801,
+        "baseline_logloss": 0.6918,
+        "skill": 0.0169,
+        "accuracy": 0.5569,
         "reliable": false
       },
       "btts": {
-        "n": 4180,
-        "logloss": 0.6896,
-        "baseline_logloss": 0.6912,
-        "skill": 0.0022,
-        "accuracy": 0.533,
+        "n": 4320,
+        "logloss": 0.6883,
+        "baseline_logloss": 0.6916,
+        "skill": 0.0048,
+        "accuracy": 0.5431,
         "reliable": false
       }
     },
     "CZE": {
       "result": {
-        "n": 1420,
-        "logloss": 0.9773,
-        "baseline_logloss": 1.066,
-        "skill": 0.0834,
-        "accuracy": 0.5345,
+        "n": 1517,
+        "logloss": 0.9759,
+        "baseline_logloss": 1.0673,
+        "skill": 0.0858,
+        "accuracy": 0.5359,
         "reliable": true
       },
       "over_2_5": {
-        "n": 1420,
-        "logloss": 0.6857,
-        "baseline_logloss": 0.691,
-        "skill": 0.0078,
-        "accuracy": 0.5261,
+        "n": 1517,
+        "logloss": 0.6872,
+        "baseline_logloss": 0.6911,
+        "skill": 0.0057,
+        "accuracy": 0.5293,
         "reliable": false
       },
       "btts": {
-        "n": 1420,
-        "logloss": 0.6929,
-        "baseline_logloss": 0.6913,
-        "skill": -0.0024,
-        "accuracy": 0.531,
+        "n": 1517,
+        "logloss": 0.6925,
+        "baseline_logloss": 0.6915,
+        "skill": -0.0015,
+        "accuracy": 0.5339,
         "reliable": false
       }
     },
     "La_Liga": {
       "result": {
-        "n": 4180,
-        "logloss": 0.9807,
-        "baseline_logloss": 1.0662,
-        "skill": 0.0802,
-        "accuracy": 0.5297,
+        "n": 4332,
+        "logloss": 0.9818,
+        "baseline_logloss": 1.0668,
+        "skill": 0.0797,
+        "accuracy": 0.5261,
         "reliable": true
       },
       "over_2_5": {
-        "n": 4180,
-        "logloss": 0.6802,
-        "baseline_logloss": 0.6959,
-        "skill": 0.0225,
-        "accuracy": 0.56,
+        "n": 4332,
+        "logloss": 0.6795,
+        "baseline_logloss": 0.695,
+        "skill": 0.0223,
+        "accuracy": 0.5663,
         "reliable": true
       },
       "btts": {
-        "n": 4180,
-        "logloss": 0.688,
-        "baseline_logloss": 0.6929,
-        "skill": 0.007,
-        "accuracy": 0.5323,
-        "reliable": false
-      }
-    },
-    "Bundesliga": {
-      "result": {
-        "n": 3366,
-        "logloss": 0.9945,
-        "baseline_logloss": 1.0701,
-        "skill": 0.0706,
-        "accuracy": 0.5134,
-        "reliable": true
-      },
-      "over_2_5": {
-        "n": 3366,
-        "logloss": 0.6681,
-        "baseline_logloss": 0.687,
-        "skill": 0.0276,
-        "accuracy": 0.5882,
-        "reliable": true
-      },
-      "btts": {
-        "n": 3366,
-        "logloss": 0.6787,
-        "baseline_logloss": 0.6861,
-        "skill": 0.0108,
-        "accuracy": 0.5689,
+        "n": 4332,
+        "logloss": 0.6873,
+        "baseline_logloss": 0.6925,
+        "skill": 0.0075,
+        "accuracy": 0.5443,
         "reliable": false
       }
     },
     "CRO": {
       "result": {
-        "n": 900,
-        "logloss": 1.0014,
-        "baseline_logloss": 1.0746,
-        "skill": 0.0681,
-        "accuracy": 0.5022,
+        "n": 978,
+        "logloss": 0.9892,
+        "baseline_logloss": 1.071,
+        "skill": 0.0764,
+        "accuracy": 0.5143,
         "reliable": true
       },
       "over_2_5": {
-        "n": 900,
-        "logloss": 0.6882,
-        "baseline_logloss": 0.6952,
-        "skill": 0.01,
-        "accuracy": 0.5033,
+        "n": 978,
+        "logloss": 0.6811,
+        "baseline_logloss": 0.6932,
+        "skill": 0.0173,
+        "accuracy": 0.5644,
         "reliable": false
       },
       "btts": {
-        "n": 900,
-        "logloss": 0.6969,
-        "baseline_logloss": 0.6965,
-        "skill": -0.0006,
-        "accuracy": 0.4967,
+        "n": 978,
+        "logloss": 0.6924,
+        "baseline_logloss": 0.6949,
+        "skill": 0.0036,
+        "accuracy": 0.5123,
         "reliable": false
       }
     },
-    "Ligue_1": {
+    "Bundesliga": {
       "result": {
-        "n": 3857,
-        "logloss": 1.003,
-        "baseline_logloss": 1.0729,
-        "skill": 0.0652,
-        "accuracy": 0.5069,
+        "n": 3474,
+        "logloss": 0.9924,
+        "baseline_logloss": 1.0694,
+        "skill": 0.0718,
+        "accuracy": 0.513,
         "reliable": true
       },
       "over_2_5": {
-        "n": 3857,
-        "logloss": 0.6766,
-        "baseline_logloss": 0.692,
-        "skill": 0.0223,
-        "accuracy": 0.5725,
+        "n": 3474,
+        "logloss": 0.666,
+        "baseline_logloss": 0.6883,
+        "skill": 0.0325,
+        "accuracy": 0.5892,
         "reliable": true
       },
       "btts": {
-        "n": 3857,
-        "logloss": 0.6903,
-        "baseline_logloss": 0.6915,
-        "skill": 0.0018,
-        "accuracy": 0.5297,
-        "reliable": false
-      }
-    },
-    "TSL": {
-      "result": {
-        "n": 3700,
-        "logloss": 0.9993,
-        "baseline_logloss": 1.0663,
-        "skill": 0.0629,
-        "accuracy": 0.5186,
-        "reliable": true
-      },
-      "over_2_5": {
-        "n": 3700,
-        "logloss": 0.6843,
-        "baseline_logloss": 0.6913,
-        "skill": 0.0102,
-        "accuracy": 0.5324,
-        "reliable": false
-      },
-      "btts": {
-        "n": 3700,
-        "logloss": 0.6896,
-        "baseline_logloss": 0.6893,
-        "skill": -0.0004,
-        "accuracy": 0.5449,
+        "n": 3474,
+        "logloss": 0.6772,
+        "baseline_logloss": 0.6873,
+        "skill": 0.0147,
+        "accuracy": 0.5743,
         "reliable": false
       }
     },
     "BEL": {
       "result": {
-        "n": 1599,
-        "logloss": 1.0095,
-        "baseline_logloss": 1.0755,
-        "skill": 0.0614,
-        "accuracy": 0.5034,
+        "n": 1716,
+        "logloss": 0.9966,
+        "baseline_logloss": 1.073,
+        "skill": 0.0713,
+        "accuracy": 0.521,
         "reliable": true
       },
       "over_2_5": {
-        "n": 1599,
-        "logloss": 0.6826,
-        "baseline_logloss": 0.6909,
-        "skill": 0.0121,
-        "accuracy": 0.5472,
+        "n": 1716,
+        "logloss": 0.6816,
+        "baseline_logloss": 0.6908,
+        "skill": 0.0133,
+        "accuracy": 0.5559,
         "reliable": false
       },
       "btts": {
-        "n": 1599,
-        "logloss": 0.6902,
-        "baseline_logloss": 0.6897,
-        "skill": -0.0006,
-        "accuracy": 0.541,
+        "n": 1716,
+        "logloss": 0.6882,
+        "baseline_logloss": 0.6906,
+        "skill": 0.0035,
+        "accuracy": 0.5425,
+        "reliable": false
+      }
+    },
+    "TFF_1": {
+      "result": {
+        "n": 1963,
+        "logloss": 0.9937,
+        "baseline_logloss": 1.0667,
+        "skill": 0.0683,
+        "accuracy": 0.5125,
+        "reliable": true
+      },
+      "over_2_5": {
+        "n": 1963,
+        "logloss": 0.6806,
+        "baseline_logloss": 0.6935,
+        "skill": 0.0186,
+        "accuracy": 0.543,
+        "reliable": false
+      },
+      "btts": {
+        "n": 1963,
+        "logloss": 0.6908,
+        "baseline_logloss": 0.6951,
+        "skill": 0.0062,
+        "accuracy": 0.5201,
+        "reliable": false
+      }
+    },
+    "TSL": {
+      "result": {
+        "n": 3826,
+        "logloss": 0.9938,
+        "baseline_logloss": 1.0657,
+        "skill": 0.0676,
+        "accuracy": 0.5201,
+        "reliable": true
+      },
+      "over_2_5": {
+        "n": 3826,
+        "logloss": 0.6816,
+        "baseline_logloss": 0.6916,
+        "skill": 0.0144,
+        "accuracy": 0.5546,
+        "reliable": false
+      },
+      "btts": {
+        "n": 3826,
+        "logloss": 0.69,
+        "baseline_logloss": 0.6901,
+        "skill": 0.0002,
+        "accuracy": 0.5321,
+        "reliable": false
+      }
+    },
+    "Ligue_1": {
+      "result": {
+        "n": 3974,
+        "logloss": 1.002,
+        "baseline_logloss": 1.0727,
+        "skill": 0.066,
+        "accuracy": 0.5043,
+        "reliable": true
+      },
+      "over_2_5": {
+        "n": 3974,
+        "logloss": 0.6768,
+        "baseline_logloss": 0.6922,
+        "skill": 0.0222,
+        "accuracy": 0.5765,
+        "reliable": true
+      },
+      "btts": {
+        "n": 3974,
+        "logloss": 0.6879,
+        "baseline_logloss": 0.6915,
+        "skill": 0.0051,
+        "accuracy": 0.537,
         "reliable": false
       }
     },
     "UECL": {
       "result": {
-        "n": 729,
-        "logloss": 0.9908,
-        "baseline_logloss": 1.0512,
-        "skill": 0.0575,
-        "accuracy": 0.5267,
+        "n": 811,
+        "logloss": 0.9837,
+        "baseline_logloss": 1.0503,
+        "skill": 0.0636,
+        "accuracy": 0.5364,
         "reliable": true
       },
       "over_2_5": {
-        "n": 729,
-        "logloss": 0.6853,
-        "baseline_logloss": 0.6908,
-        "skill": 0.008,
-        "accuracy": 0.5473,
+        "n": 811,
+        "logloss": 0.6839,
+        "baseline_logloss": 0.6917,
+        "skill": 0.0113,
+        "accuracy": 0.5549,
         "reliable": false
       },
       "btts": {
-        "n": 729,
-        "logloss": 0.6932,
-        "baseline_logloss": 0.6939,
-        "skill": 0.001,
-        "accuracy": 0.513,
-        "reliable": false
-      }
-    },
-    "UEL": {
-      "result": {
-        "n": 799,
-        "logloss": 0.9984,
-        "baseline_logloss": 1.0473,
-        "skill": 0.0469,
-        "accuracy": 0.5419,
-        "reliable": true
-      },
-      "over_2_5": {
-        "n": 799,
-        "logloss": 0.6843,
-        "baseline_logloss": 0.6902,
-        "skill": 0.0086,
-        "accuracy": 0.5544,
-        "reliable": false
-      },
-      "btts": {
-        "n": 799,
-        "logloss": 0.6905,
-        "baseline_logloss": 0.6911,
-        "skill": 0.0008,
-        "accuracy": 0.5394,
+        "n": 811,
+        "logloss": 0.6922,
+        "baseline_logloss": 0.6932,
+        "skill": 0.0013,
+        "accuracy": 0.5253,
         "reliable": false
       }
     },
     "AUT": {
       "result": {
-        "n": 975,
-        "logloss": 1.0402,
-        "baseline_logloss": 1.0915,
-        "skill": 0.0468,
-        "accuracy": 0.4677,
+        "n": 1065,
+        "logloss": 1.0238,
+        "baseline_logloss": 1.0875,
+        "skill": 0.0586,
+        "accuracy": 0.4939,
         "reliable": true
       },
       "over_2_5": {
-        "n": 975,
-        "logloss": 0.6927,
-        "baseline_logloss": 0.6914,
-        "skill": -0.0019,
-        "accuracy": 0.5364,
+        "n": 1065,
+        "logloss": 0.6892,
+        "baseline_logloss": 0.6908,
+        "skill": 0.0023,
+        "accuracy": 0.5502,
         "reliable": false
       },
       "btts": {
-        "n": 975,
-        "logloss": 0.6862,
-        "baseline_logloss": 0.6881,
-        "skill": 0.0028,
-        "accuracy": 0.5579,
+        "n": 1065,
+        "logloss": 0.6827,
+        "baseline_logloss": 0.6885,
+        "skill": 0.0085,
+        "accuracy": 0.5568,
+        "reliable": false
+      }
+    },
+    "UNL_B": {
+      "result": {
+        "n": 138,
+        "logloss": 1.0107,
+        "baseline_logloss": 1.0722,
+        "skill": 0.0574,
+        "accuracy": 0.5072,
+        "reliable": true
+      },
+      "over_2_5": {
+        "n": 138,
+        "logloss": 0.6897,
+        "baseline_logloss": 0.6951,
+        "skill": 0.0077,
+        "accuracy": 0.5362,
+        "reliable": false
+      },
+      "btts": {
+        "n": 138,
+        "logloss": 0.6907,
+        "baseline_logloss": 0.6998,
+        "skill": 0.0129,
+        "accuracy": 0.5435,
         "reliable": false
       }
     },
     "DEN": {
       "result": {
-        "n": 965,
-        "logloss": 1.0428,
-        "baseline_logloss": 1.0851,
-        "skill": 0.039,
-        "accuracy": 0.4756,
+        "n": 1067,
+        "logloss": 1.0354,
+        "baseline_logloss": 1.0842,
+        "skill": 0.0451,
+        "accuracy": 0.4948,
         "reliable": true
       },
       "over_2_5": {
-        "n": 965,
-        "logloss": 0.6879,
-        "baseline_logloss": 0.6887,
-        "skill": 0.0011,
-        "accuracy": 0.5378,
+        "n": 1067,
+        "logloss": 0.6859,
+        "baseline_logloss": 0.6907,
+        "skill": 0.007,
+        "accuracy": 0.567,
         "reliable": false
       },
       "btts": {
-        "n": 965,
-        "logloss": 0.6802,
-        "baseline_logloss": 0.6838,
-        "skill": 0.0053,
-        "accuracy": 0.5886,
+        "n": 1067,
+        "logloss": 0.6791,
+        "baseline_logloss": 0.6856,
+        "skill": 0.0095,
+        "accuracy": 0.5904,
+        "reliable": false
+      }
+    },
+    "UEL": {
+      "result": {
+        "n": 898,
+        "logloss": 1.0068,
+        "baseline_logloss": 1.0519,
+        "skill": 0.0429,
+        "accuracy": 0.5234,
+        "reliable": true
+      },
+      "over_2_5": {
+        "n": 898,
+        "logloss": 0.6832,
+        "baseline_logloss": 0.6908,
+        "skill": 0.0109,
+        "accuracy": 0.5535,
+        "reliable": false
+      },
+      "btts": {
+        "n": 898,
+        "logloss": 0.692,
+        "baseline_logloss": 0.6906,
+        "skill": -0.0021,
+        "accuracy": 0.5434,
         "reliable": false
       }
     },
     "SUI": {
       "result": {
-        "n": 1044,
-        "logloss": 1.0522,
-        "baseline_logloss": 1.0751,
-        "skill": 0.0212,
-        "accuracy": 0.4492,
+        "n": 1140,
+        "logloss": 1.044,
+        "baseline_logloss": 1.076,
+        "skill": 0.0296,
+        "accuracy": 0.4614,
         "reliable": true
       },
       "over_2_5": {
-        "n": 1044,
-        "logloss": 0.6859,
-        "baseline_logloss": 0.6855,
-        "skill": -0.0006,
-        "accuracy": 0.5316,
+        "n": 1140,
+        "logloss": 0.6738,
+        "baseline_logloss": 0.6875,
+        "skill": 0.02,
+        "accuracy": 0.5675,
         "reliable": false
       },
       "btts": {
-        "n": 1044,
-        "logloss": 0.6757,
-        "baseline_logloss": 0.6793,
-        "skill": 0.0054,
-        "accuracy": 0.6188,
+        "n": 1140,
+        "logloss": 0.6684,
+        "baseline_logloss": 0.6817,
+        "skill": 0.0196,
+        "accuracy": 0.6193,
+        "reliable": false
+      }
+    },
+    "Serie_B": {
+      "result": {
+        "n": 2129,
+        "logloss": 1.0662,
+        "baseline_logloss": 1.094,
+        "skill": 0.0255,
+        "accuracy": 0.4256,
+        "reliable": true
+      },
+      "over_2_5": {
+        "n": 2129,
+        "logloss": 0.6906,
+        "baseline_logloss": 0.6966,
+        "skill": 0.0086,
+        "accuracy": 0.5467,
+        "reliable": false
+      },
+      "btts": {
+        "n": 2129,
+        "logloss": 0.6933,
+        "baseline_logloss": 0.6913,
+        "skill": -0.003,
+        "accuracy": 0.4951,
         "reliable": false
       }
     },
     "POL": {
       "result": {
-        "n": 1572,
-        "logloss": 1.0567,
-        "baseline_logloss": 1.0756,
-        "skill": 0.0175,
-        "accuracy": 0.4618,
+        "n": 1680,
+        "logloss": 1.052,
+        "baseline_logloss": 1.0734,
+        "skill": 0.0199,
+        "accuracy": 0.4536,
         "reliable": false
       },
       "over_2_5": {
-        "n": 1572,
-        "logloss": 0.6893,
-        "baseline_logloss": 0.6947,
-        "skill": 0.0078,
-        "accuracy": 0.5413,
+        "n": 1680,
+        "logloss": 0.6874,
+        "baseline_logloss": 0.6936,
+        "skill": 0.0089,
+        "accuracy": 0.5268,
         "reliable": false
       },
       "btts": {
-        "n": 1572,
-        "logloss": 0.6909,
-        "baseline_logloss": 0.6897,
-        "skill": -0.0018,
-        "accuracy": 0.5356,
+        "n": 1680,
+        "logloss": 0.6906,
+        "baseline_logloss": 0.6898,
+        "skill": -0.0012,
+        "accuracy": 0.5196,
+        "reliable": false
+      }
+    },
+    "La_Liga_2": {
+      "result": {
+        "n": 2545,
+        "logloss": 1.0535,
+        "baseline_logloss": 1.0748,
+        "skill": 0.0198,
+        "accuracy": 0.4511,
+        "reliable": false
+      },
+      "over_2_5": {
+        "n": 2545,
+        "logloss": 0.6813,
+        "baseline_logloss": 0.6974,
+        "skill": 0.0229,
+        "accuracy": 0.5583,
+        "reliable": true
+      },
+      "btts": {
+        "n": 2545,
+        "logloss": 0.6892,
+        "baseline_logloss": 0.6944,
+        "skill": 0.0074,
+        "accuracy": 0.5442,
+        "reliable": false
+      }
+    },
+    "Ligue_2": {
+      "result": {
+        "n": 1886,
+        "logloss": 1.0619,
+        "baseline_logloss": 1.0828,
+        "skill": 0.0193,
+        "accuracy": 0.4449,
+        "reliable": false
+      },
+      "over_2_5": {
+        "n": 1886,
+        "logloss": 0.6874,
+        "baseline_logloss": 0.6965,
+        "skill": 0.013,
+        "accuracy": 0.5514,
+        "reliable": false
+      },
+      "btts": {
+        "n": 1886,
+        "logloss": 0.6918,
+        "baseline_logloss": 0.6952,
+        "skill": 0.005,
+        "accuracy": 0.518,
+        "reliable": false
+      }
+    },
+    "Championship": {
+      "result": {
+        "n": 3047,
+        "logloss": 1.0546,
+        "baseline_logloss": 1.0751,
+        "skill": 0.0191,
+        "accuracy": 0.448,
+        "reliable": false
+      },
+      "over_2_5": {
+        "n": 3047,
+        "logloss": 0.6899,
+        "baseline_logloss": 0.6947,
+        "skill": 0.0068,
+        "accuracy": 0.5366,
+        "reliable": false
+      },
+      "btts": {
+        "n": 3047,
+        "logloss": 0.6917,
+        "baseline_logloss": 0.6923,
+        "skill": 0.001,
+        "accuracy": 0.5149,
+        "reliable": false
+      }
+    },
+    "Bundesliga_2": {
+      "result": {
+        "n": 1674,
+        "logloss": 1.0547,
+        "baseline_logloss": 1.0727,
+        "skill": 0.0169,
+        "accuracy": 0.4462,
+        "reliable": false
+      },
+      "over_2_5": {
+        "n": 1674,
+        "logloss": 0.686,
+        "baseline_logloss": 0.6881,
+        "skill": 0.003,
+        "accuracy": 0.5412,
+        "reliable": false
+      },
+      "btts": {
+        "n": 1674,
+        "logloss": 0.6815,
+        "baseline_logloss": 0.6863,
+        "skill": 0.007,
+        "accuracy": 0.5783,
         "reliable": false
       }
     }
@@ -565,72 +825,72 @@
     {
       "lo": 0.0,
       "hi": 0.5,
-      "n": 20843,
-      "single": 0.4269,
-      "double": 0.7088,
-      "double_said": 0.6979
+      "n": 32425,
+      "single": 0.4213,
+      "double": 0.704,
+      "double_said": 0.6986
     },
     {
       "lo": 0.5,
       "hi": 0.6,
-      "n": 9495,
-      "single": 0.5403,
-      "double": 0.7915,
-      "double_said": 0.7882
+      "n": 13223,
+      "single": 0.5494,
+      "double": 0.7966,
+      "double_said": 0.7885
     },
     {
       "lo": 0.6,
       "hi": 0.72,
-      "n": 6594,
-      "single": 0.6702,
-      "double": 0.8687,
-      "double_said": 0.8583
+      "n": 7385,
+      "single": 0.6787,
+      "double": 0.8746,
+      "double_said": 0.8572
     },
     {
       "lo": 0.72,
       "hi": 1.0,
-      "n": 2986,
-      "single": 0.788,
-      "double": 0.928,
-      "double_said": 0.9238
+      "n": 3269,
+      "single": 0.8106,
+      "double": 0.9361,
+      "double_said": 0.9236
     }
   ],
   "elo_gaps": [
     {
       "lo": 0,
       "hi": 40,
-      "n": 11122,
-      "logloss": 1.0741,
-      "baseline_logloss": 1.0792,
-      "skill": 0.0047,
-      "accuracy": 0.4324
+      "n": 17641,
+      "logloss": 1.0713,
+      "baseline_logloss": 1.0776,
+      "skill": 0.0058,
+      "accuracy": 0.4331
     },
     {
       "lo": 40,
       "hi": 100,
-      "n": 12456,
-      "logloss": 1.0506,
-      "baseline_logloss": 1.0755,
-      "skill": 0.0232,
-      "accuracy": 0.4614
+      "n": 19016,
+      "logloss": 1.0497,
+      "baseline_logloss": 1.0774,
+      "skill": 0.0257,
+      "accuracy": 0.459
     },
     {
       "lo": 100,
       "hi": 200,
-      "n": 11100,
-      "logloss": 0.9533,
-      "baseline_logloss": 1.0626,
-      "skill": 0.1028,
-      "accuracy": 0.5764
+      "n": 14189,
+      "logloss": 0.9472,
+      "baseline_logloss": 1.0625,
+      "skill": 0.1085,
+      "accuracy": 0.5762
     },
     {
       "lo": 200,
       "hi": null,
-      "n": 5240,
-      "logloss": 0.7443,
-      "baseline_logloss": 1.0164,
-      "skill": 0.2677,
-      "accuracy": 0.734
+      "n": 5456,
+      "logloss": 0.727,
+      "baseline_logloss": 1.0099,
+      "skill": 0.2802,
+      "accuracy": 0.741
     }
   ],
   "folds": [
@@ -638,12 +898,12 @@
       "sezon": "15/16",
       "market": "1X2",
       "n": 2132,
-      "logloss": 1.0147884841,
+      "logloss": 1.0087461836,
       "baseline_ll": 1.0694879266,
-      "kazanç": 0.0511454511,
-      "brier": 0.6077553897,
+      "kazanç": 0.0567951647,
+      "brier": 0.6038278898,
       "baseline_brier": 0.6465104246,
-      "acc": 0.4981238274,
+      "acc": 0.4971857411,
       "baseline_acc": 0.447467167,
       "rho": -0.035
     },
@@ -651,12 +911,12 @@
       "sezon": "15/16",
       "market": "2.5 Alt/Üst",
       "n": 2132,
-      "logloss": 0.6890442212,
+      "logloss": 0.6863988099,
       "baseline_ll": 0.6934006531,
-      "kazanç": 0.0062827053,
-      "brier": 0.4959594613,
+      "kazanç": 0.0100978319,
+      "brier": 0.4933287736,
       "baseline_brier": 0.5002534417,
-      "acc": 0.5412757974,
+      "acc": 0.5422138837,
       "baseline_acc": 0.4967166979,
       "rho": -0.035
     },
@@ -664,103 +924,103 @@
       "sezon": "15/16",
       "market": "KG Var/Yok",
       "n": 2132,
-      "logloss": 0.694479963,
+      "logloss": 0.6918495444,
       "baseline_ll": 0.6927986639,
-      "kazanç": -0.0024268222,
-      "brier": 0.501235084,
+      "kazanç": 0.0013699787,
+      "brier": 0.4986905841,
       "baseline_brier": 0.4996515177,
-      "acc": 0.5173545966,
+      "acc": 0.5304878049,
       "baseline_acc": 0.5136022514,
       "rho": -0.035
     },
     {
       "sezon": "16/17",
       "market": "1X2",
-      "n": 2132,
-      "logloss": 0.9571508249,
-      "baseline_ll": 1.0514552935,
-      "kazanç": 0.0896894705,
-      "brier": 0.5678130053,
-      "baseline_brier": 0.6339860704,
-      "acc": 0.5558161351,
-      "baseline_acc": 0.4817073171,
+      "n": 2410,
+      "logloss": 0.9540508954,
+      "baseline_ll": 1.0512221831,
+      "kazanç": 0.092436489,
+      "brier": 0.5656285785,
+      "baseline_brier": 0.6339169514,
+      "acc": 0.5576763485,
+      "baseline_acc": 0.4809128631,
       "rho": -0.04
     },
     {
       "sezon": "16/17",
       "market": "2.5 Alt/Üst",
-      "n": 2132,
-      "logloss": 0.6811222117,
-      "baseline_ll": 0.6936009377,
-      "kazanç": 0.0179912184,
-      "brier": 0.4883883318,
-      "baseline_brier": 0.500453753,
-      "acc": 0.5417448405,
-      "baseline_acc": 0.4573170732,
+      "n": 2410,
+      "logloss": 0.6823147502,
+      "baseline_ll": 0.6935715398,
+      "kazanç": 0.0162301781,
+      "brier": 0.4894110228,
+      "baseline_brier": 0.5004243554,
+      "acc": 0.5369294606,
+      "baseline_acc": 0.4601659751,
       "rho": -0.04
     },
     {
       "sezon": "16/17",
       "market": "KG Var/Yok",
-      "n": 2132,
-      "logloss": 0.6922368414,
-      "baseline_ll": 0.6921764862,
-      "kazanç": -8.71964e-05,
-      "brier": 0.4990528193,
-      "baseline_brier": 0.4990294635,
-      "acc": 0.5173545966,
-      "baseline_acc": 0.5262664165,
+      "n": 2410,
+      "logloss": 0.6931748161,
+      "baseline_ll": 0.6930362662,
+      "kazanç": -0.0001999173,
+      "brier": 0.4999631674,
+      "baseline_brier": 0.4998890795,
+      "acc": 0.5228215768,
+      "baseline_acc": 0.5082987552,
       "rho": -0.04
     },
     {
       "sezon": "17/18",
       "market": "1X2",
       "n": 2132,
-      "logloss": 0.967536107,
-      "baseline_ll": 1.0614701936,
-      "kazanç": 0.0884943235,
-      "brier": 0.5752948153,
-      "baseline_brier": 0.6410921304,
+      "logloss": 0.9631964808,
+      "baseline_ll": 1.0614217918,
+      "kazanç": 0.092541261,
+      "brier": 0.5723282911,
+      "baseline_brier": 0.6410663313,
       "acc": 0.54315197,
       "baseline_acc": 0.4601313321,
-      "rho": -0.04
+      "rho": -0.045
     },
     {
       "sezon": "17/18",
       "market": "2.5 Alt/Üst",
       "n": 2132,
-      "logloss": 0.6793182142,
-      "baseline_ll": 0.6922865834,
-      "kazanç": 0.0187326601,
-      "brier": 0.4862993526,
-      "baseline_brier": 0.4991395498,
-      "acc": 0.5497185741,
+      "logloss": 0.6768370514,
+      "baseline_ll": 0.6922483401,
+      "kazanç": 0.022262659,
+      "brier": 0.4839522954,
+      "baseline_brier": 0.4991013321,
+      "acc": 0.574108818,
       "baseline_acc": 0.5234521576,
-      "rho": -0.04
+      "rho": -0.045
     },
     {
       "sezon": "17/18",
       "market": "KG Var/Yok",
       "n": 2132,
-      "logloss": 0.6910375744,
-      "baseline_ll": 0.6930478562,
-      "kazanç": 0.0029006392,
-      "brier": 0.4978581768,
-      "baseline_brier": 0.4999006082,
-      "acc": 0.5323639775,
+      "logloss": 0.6894568309,
+      "baseline_ll": 0.6929906706,
+      "kazanç": 0.0050994045,
+      "brier": 0.4963291823,
+      "baseline_brier": 0.4998434781,
+      "acc": 0.5337711069,
       "baseline_acc": 0.5098499062,
-      "rho": -0.04
+      "rho": -0.045
     },
     {
       "sezon": "18/19",
       "market": "1X2",
       "n": 2132,
-      "logloss": 0.9880486794,
-      "baseline_ll": 1.070618372,
-      "kazanç": 0.077123366,
-      "brier": 0.5887400863,
-      "baseline_brier": 0.6471667165,
-      "acc": 0.5168855535,
+      "logloss": 0.9904011066,
+      "baseline_ll": 1.0707795227,
+      "kazanç": 0.075065328,
+      "brier": 0.5902698051,
+      "baseline_brier": 0.6472537433,
+      "acc": 0.5145403377,
       "baseline_acc": 0.447467167,
       "rho": -0.04
     },
@@ -768,12 +1028,12 @@
       "sezon": "18/19",
       "market": "2.5 Alt/Üst",
       "n": 2132,
-      "logloss": 0.6811051397,
-      "baseline_ll": 0.6925822237,
-      "kazanç": 0.0165714389,
-      "brier": 0.4879569426,
-      "baseline_brier": 0.4994351462,
-      "acc": 0.5675422139,
+      "logloss": 0.6788818358,
+      "baseline_ll": 0.6925816698,
+      "kazanç": 0.019780821,
+      "brier": 0.4857515878,
+      "baseline_brier": 0.4994345928,
+      "acc": 0.5717636023,
       "baseline_acc": 0.5168855535,
       "rho": -0.04
     },
@@ -781,12 +1041,12 @@
       "sezon": "18/19",
       "market": "KG Var/Yok",
       "n": 2132,
-      "logloss": 0.6886725494,
-      "baseline_ll": 0.691710647,
-      "kazanç": 0.004392151,
-      "brier": 0.4955563108,
-      "baseline_brier": 0.4985638303,
-      "acc": 0.5323639775,
+      "logloss": 0.686941904,
+      "baseline_ll": 0.6920520561,
+      "kazanç": 0.0073840575,
+      "brier": 0.4938259415,
+      "baseline_brier": 0.498905019,
+      "acc": 0.549249531,
       "baseline_acc": 0.5314258912,
       "rho": -0.04
     },
@@ -794,12 +1054,12 @@
       "sezon": "19/20",
       "market": "1X2",
       "n": 2031,
-      "logloss": 0.9941580609,
-      "baseline_ll": 1.0709709045,
-      "kazanç": 0.0717226241,
-      "brier": 0.5931473252,
-      "baseline_brier": 0.6479357091,
-      "acc": 0.5145248646,
+      "logloss": 0.9938935184,
+      "baseline_ll": 1.0708926438,
+      "kazanç": 0.0719018155,
+      "brier": 0.5928051817,
+      "baseline_brier": 0.647896821,
+      "acc": 0.51009355,
       "baseline_acc": 0.4406696209,
       "rho": -0.05
     },
@@ -807,12 +1067,12 @@
       "sezon": "19/20",
       "market": "2.5 Alt/Üst",
       "n": 2031,
-      "logloss": 0.6738619287,
-      "baseline_ll": 0.6907945958,
-      "kazanç": 0.0245118696,
-      "brier": 0.4812214197,
-      "baseline_brier": 0.4976480976,
-      "acc": 0.5731166913,
+      "logloss": 0.6716039548,
+      "baseline_ll": 0.6907872425,
+      "kazanç": 0.0277701823,
+      "brier": 0.478904334,
+      "baseline_brier": 0.4976407515,
+      "acc": 0.5864106352,
       "baseline_acc": 0.545544067,
       "rho": -0.05
     },
@@ -820,12 +1080,12 @@
       "sezon": "19/20",
       "market": "KG Var/Yok",
       "n": 2031,
-      "logloss": 0.685996975,
-      "baseline_ll": 0.6903747635,
-      "kazanç": 0.0063411769,
-      "brier": 0.4928976632,
-      "baseline_brier": 0.4972286709,
-      "acc": 0.5465288035,
+      "logloss": 0.6835568202,
+      "baseline_ll": 0.690835118,
+      "kazanç": 0.0105355064,
+      "brier": 0.4904868373,
+      "baseline_brier": 0.4976885294,
+      "acc": 0.5484982767,
       "baseline_acc": 0.5470211718,
       "rho": -0.05
     },
@@ -833,12 +1093,12 @@
       "sezon": "20/21",
       "market": "1X2",
       "n": 2246,
-      "logloss": 1.0056485944,
-      "baseline_ll": 1.0897224629,
-      "kazanç": 0.0771516339,
-      "brier": 0.5998733483,
-      "baseline_brier": 0.661399043,
-      "acc": 0.5066785396,
+      "logloss": 1.0040412958,
+      "baseline_ll": 1.0896952503,
+      "kazanç": 0.0786035862,
+      "brier": 0.5989452837,
+      "baseline_brier": 0.6613943128,
+      "acc": 0.5044523598,
       "baseline_acc": 0.4011576135,
       "rho": -0.05
     },
@@ -846,12 +1106,12 @@
       "sezon": "20/21",
       "market": "2.5 Alt/Üst",
       "n": 2246,
-      "logloss": 0.6838160638,
-      "baseline_ll": 0.6923443359,
-      "kazanç": 0.0123179632,
-      "brier": 0.4907750317,
-      "baseline_brier": 0.4991973699,
-      "acc": 0.5525378451,
+      "logloss": 0.6824038142,
+      "baseline_ll": 0.6923442729,
+      "kazanç": 0.0143576817,
+      "brier": 0.4893438278,
+      "baseline_brier": 0.4991973071,
+      "acc": 0.553428317,
       "baseline_acc": 0.5200356189,
       "rho": -0.05
     },
@@ -859,247 +1119,247 @@
       "sezon": "20/21",
       "market": "KG Var/Yok",
       "n": 2246,
-      "logloss": 0.6889867796,
-      "baseline_ll": 0.6895048106,
-      "kazanç": 0.0007513087,
-      "brier": 0.4958880292,
-      "baseline_brier": 0.4963598097,
-      "acc": 0.5378450579,
+      "logloss": 0.6862747641,
+      "baseline_ll": 0.6898967842,
+      "kazanç": 0.0052500899,
+      "brier": 0.4932047399,
+      "baseline_brier": 0.4967510754,
+      "acc": 0.5396260018,
       "baseline_acc": 0.5512021371,
       "rho": -0.05
     },
     {
       "sezon": "21/22",
       "market": "1X2",
-      "n": 5357,
-      "logloss": 1.0099269007,
-      "baseline_ll": 1.0761691873,
-      "kazanç": 0.0615537848,
-      "brier": 0.6038436818,
-      "baseline_brier": 0.65145354,
-      "acc": 0.5070001867,
-      "baseline_acc": 0.4302781408,
+      "n": 8063,
+      "logloss": 1.0151693841,
+      "baseline_ll": 1.0767098655,
+      "kazanç": 0.0571560486,
+      "brier": 0.6079949057,
+      "baseline_brier": 0.651765971,
+      "acc": 0.4933647526,
+      "baseline_acc": 0.4303609079,
       "rho": -0.055
     },
     {
       "sezon": "21/22",
       "market": "2.5 Alt/Üst",
-      "n": 5357,
-      "logloss": 0.6866475678,
-      "baseline_ll": 0.6921899053,
-      "kazanç": 0.0080069609,
-      "brier": 0.4935655217,
-      "baseline_brier": 0.4990430245,
-      "acc": 0.5392943812,
-      "baseline_acc": 0.5219339182,
+      "n": 8063,
+      "logloss": 0.6858117402,
+      "baseline_ll": 0.6934611958,
+      "kazanç": 0.0110308343,
+      "brier": 0.4928420654,
+      "baseline_brier": 0.5003136885,
+      "acc": 0.5385092397,
+      "baseline_acc": 0.5053950143,
       "rho": -0.055
     },
     {
       "sezon": "21/22",
       "market": "KG Var/Yok",
-      "n": 5357,
-      "logloss": 0.6873141431,
-      "baseline_ll": 0.6900478032,
-      "kazanç": 0.0039615518,
-      "brier": 0.4941898255,
-      "baseline_brier": 0.4969029454,
-      "acc": 0.555161471,
-      "baseline_acc": 0.5420944559,
+      "n": 8063,
+      "logloss": 0.6891602452,
+      "baseline_ll": 0.6915146068,
+      "kazanç": 0.0034046448,
+      "brier": 0.496026388,
+      "baseline_brier": 0.4983681636,
+      "acc": 0.53627682,
+      "baseline_acc": 0.529579561,
       "rho": -0.055
     },
     {
       "sezon": "22/23",
       "market": "1X2",
-      "n": 5321,
-      "logloss": 0.9850363361,
-      "baseline_ll": 1.067003893,
-      "kazanç": 0.0768202978,
-      "brier": 0.5865869568,
-      "baseline_brier": 0.6452218732,
-      "acc": 0.5262168765,
-      "baseline_acc": 0.4463446721,
+      "n": 7931,
+      "logloss": 1.0032688238,
+      "baseline_ll": 1.0711382585,
+      "kazanç": 0.0633619742,
+      "brier": 0.59955291,
+      "baseline_brier": 0.6478711455,
+      "acc": 0.5035934939,
+      "baseline_acc": 0.441180179,
       "rho": -0.05
     },
     {
       "sezon": "22/23",
       "market": "2.5 Alt/Üst",
-      "n": 5321,
-      "logloss": 0.6817860155,
-      "baseline_ll": 0.6914262063,
-      "kazanç": 0.0139424723,
-      "brier": 0.4888454045,
-      "baseline_brier": 0.4982797665,
-      "acc": 0.5587295621,
-      "baseline_acc": 0.5311031761,
+      "n": 7931,
+      "logloss": 0.6803755571,
+      "baseline_ll": 0.6933867095,
+      "kazanç": 0.0187646407,
+      "brier": 0.487433824,
+      "baseline_brier": 0.5002393998,
+      "acc": 0.5634850586,
+      "baseline_acc": 0.5032152314,
       "rho": -0.05
     },
     {
       "sezon": "22/23",
       "market": "KG Var/Yok",
-      "n": 5321,
-      "logloss": 0.6915555974,
-      "baseline_ll": 0.6921706779,
-      "kazanç": 0.0008886255,
-      "brier": 0.4983811341,
-      "baseline_brier": 0.4990235089,
-      "acc": 0.5329825221,
-      "baseline_acc": 0.5233978575,
+      "n": 7931,
+      "logloss": 0.6905413759,
+      "baseline_ll": 0.6933411014,
+      "kazanç": 0.0040380204,
+      "brier": 0.4973856998,
+      "baseline_brier": 0.5001931792,
+      "acc": 0.5276762073,
+      "baseline_acc": 0.5109065692,
       "rho": -0.05
     },
     {
       "sezon": "23/24",
       "market": "1X2",
-      "n": 5313,
-      "logloss": 0.9751931895,
-      "baseline_ll": 1.0727992159,
-      "kazanç": 0.0909825669,
-      "brier": 0.5799362546,
-      "baseline_brier": 0.6489482575,
-      "acc": 0.5315264446,
-      "baseline_acc": 0.4389233954,
-      "rho": -0.045
+      "n": 7724,
+      "logloss": 0.9999028343,
+      "baseline_ll": 1.0748130639,
+      "kazanç": 0.0696960543,
+      "brier": 0.5971651602,
+      "baseline_brier": 0.650294783,
+      "acc": 0.5045313309,
+      "baseline_acc": 0.4355256344,
+      "rho": -0.04
     },
     {
       "sezon": "23/24",
       "market": "2.5 Alt/Üst",
-      "n": 5313,
-      "logloss": 0.6764883657,
-      "baseline_ll": 0.6898755925,
-      "kazanç": 0.0194052767,
-      "brier": 0.4836483839,
-      "baseline_brier": 0.4967303333,
-      "acc": 0.5631469979,
-      "baseline_acc": 0.5471485037,
-      "rho": -0.045
+      "n": 7724,
+      "logloss": 0.6771242448,
+      "baseline_ll": 0.6922510002,
+      "kazanç": 0.0218515471,
+      "brier": 0.4842831678,
+      "baseline_brier": 0.4991039606,
+      "acc": 0.5700414293,
+      "baseline_acc": 0.5248575867,
+      "rho": -0.04
     },
     {
       "sezon": "23/24",
       "market": "KG Var/Yok",
-      "n": 5313,
-      "logloss": 0.6872342989,
-      "baseline_ll": 0.6894100438,
-      "kazanç": 0.0031559518,
-      "brier": 0.494133727,
-      "baseline_brier": 0.4962661913,
-      "acc": 0.542066629,
-      "baseline_acc": 0.5463956334,
-      "rho": -0.045
+      "n": 7724,
+      "logloss": 0.6865089091,
+      "baseline_ll": 0.6912502561,
+      "kazanç": 0.006859089,
+      "brier": 0.4933984623,
+      "baseline_brier": 0.4981039787,
+      "acc": 0.5479026411,
+      "baseline_acc": 0.5326255826,
+      "rho": -0.04
     },
     {
       "sezon": "24/25",
       "market": "1X2",
-      "n": 5395,
-      "logloss": 0.9830295239,
-      "baseline_ll": 1.0670590975,
-      "kazanç": 0.0787487532,
-      "brier": 0.5855850129,
-      "baseline_brier": 0.6451784875,
-      "acc": 0.5267840593,
-      "baseline_acc": 0.4474513438,
+      "n": 7974,
+      "logloss": 0.999870687,
+      "baseline_ll": 1.0689843884,
+      "kazanç": 0.0646536116,
+      "brier": 0.5972375693,
+      "baseline_brier": 0.6462599452,
+      "acc": 0.5096563832,
+      "baseline_acc": 0.4474542262,
       "rho": -0.045
     },
     {
       "sezon": "24/25",
       "market": "2.5 Alt/Üst",
-      "n": 5395,
-      "logloss": 0.6799469845,
-      "baseline_ll": 0.6904063679,
-      "kazanç": 0.0151496045,
-      "brier": 0.487048325,
-      "baseline_brier": 0.4972611498,
-      "acc": 0.5597775718,
-      "baseline_acc": 0.5388322521,
+      "n": 7974,
+      "logloss": 0.6808206992,
+      "baseline_ll": 0.692280385,
+      "kazanç": 0.0165535324,
+      "brier": 0.4878823169,
+      "baseline_brier": 0.4991333806,
+      "acc": 0.5615751191,
+      "baseline_acc": 0.5224479559,
       "rho": -0.045
     },
     {
       "sezon": "24/25",
       "market": "KG Var/Yok",
-      "n": 5395,
-      "logloss": 0.688399594,
-      "baseline_ll": 0.6895619883,
-      "kazanç": 0.0016856995,
-      "brier": 0.4952857611,
-      "baseline_brier": 0.496418359,
-      "acc": 0.5354958295,
-      "baseline_acc": 0.543836886,
+      "n": 7974,
+      "logloss": 0.6872742296,
+      "baseline_ll": 0.6911133062,
+      "kazanç": 0.0055549164,
+      "brier": 0.4941565444,
+      "baseline_brier": 0.4979672373,
+      "acc": 0.5474040632,
+      "baseline_acc": 0.5332330073,
       "rho": -0.045
     },
     {
       "sezon": "25/26",
       "market": "1X2",
-      "n": 5359,
-      "logloss": 1.0023522335,
-      "baseline_ll": 1.0721926268,
-      "kazanç": 0.065137916,
-      "brier": 0.5988088883,
-      "baseline_brier": 0.6486781627,
-      "acc": 0.5099832058,
-      "baseline_acc": 0.4379548423,
-      "rho": -0.045
+      "n": 7973,
+      "logloss": 1.0057296859,
+      "baseline_ll": 1.0728861541,
+      "kazanç": 0.0625942164,
+      "brier": 0.6016547479,
+      "baseline_brier": 0.6490911666,
+      "acc": 0.4999372883,
+      "baseline_acc": 0.4374764831,
+      "rho": -0.04
     },
     {
       "sezon": "25/26",
       "market": "2.5 Alt/Üst",
-      "n": 5359,
-      "logloss": 0.6816559583,
-      "baseline_ll": 0.6903213779,
-      "kazanç": 0.0125527325,
-      "brier": 0.4887507769,
-      "baseline_brier": 0.4971764075,
-      "acc": 0.5540212726,
-      "baseline_acc": 0.5389065124,
-      "rho": -0.045
+      "n": 7973,
+      "logloss": 0.6814372105,
+      "baseline_ll": 0.6917236551,
+      "kazanç": 0.0148707428,
+      "brier": 0.4885881051,
+      "baseline_brier": 0.4985768145,
+      "acc": 0.5536184623,
+      "baseline_acc": 0.5317948075,
+      "rho": -0.04
     },
     {
       "sezon": "25/26",
       "market": "KG Var/Yok",
-      "n": 5359,
-      "logloss": 0.6864237902,
-      "baseline_ll": 0.6897043726,
-      "kazanç": 0.0047565051,
-      "brier": 0.493318909,
-      "baseline_brier": 0.4965607293,
-      "acc": 0.5471169994,
-      "baseline_acc": 0.542265348,
-      "rho": -0.045
+      "n": 7973,
+      "logloss": 0.6865998452,
+      "baseline_ll": 0.6903905589,
+      "kazanç": 0.0054906801,
+      "brier": 0.4934930536,
+      "baseline_brier": 0.4972450722,
+      "acc": 0.5430829048,
+      "baseline_acc": 0.5405744387,
+      "rho": -0.04
     },
     {
       "sezon": "26/27",
       "market": "1X2",
-      "n": 368,
-      "logloss": 0.9677097452,
-      "baseline_ll": 1.0524355739,
-      "kazanç": 0.0805045276,
-      "brier": 0.5755486333,
-      "baseline_brier": 0.635147758,
-      "acc": 0.5298913043,
-      "baseline_acc": 0.4755434783,
+      "n": 3554,
+      "logloss": 0.9907422112,
+      "baseline_ll": 1.0684086493,
+      "kazanç": 0.0726935693,
+      "brier": 0.590985686,
+      "baseline_brier": 0.6463471311,
+      "acc": 0.5177265053,
+      "baseline_acc": 0.4411930219,
       "rho": -0.045
     },
     {
       "sezon": "26/27",
       "market": "2.5 Alt/Üst",
-      "n": 368,
-      "logloss": 0.6668869909,
-      "baseline_ll": 0.683495214,
-      "kazanç": 0.0242989603,
-      "brier": 0.4741615473,
-      "baseline_brier": 0.4903586137,
-      "acc": 0.6168478261,
-      "baseline_acc": 0.5951086957,
+      "n": 3554,
+      "logloss": 0.6715503921,
+      "baseline_ll": 0.6884741946,
+      "kazanç": 0.0245816076,
+      "brier": 0.4788695597,
+      "baseline_brier": 0.4953288515,
+      "acc": 0.5793472144,
+      "baseline_acc": 0.5745638717,
       "rho": -0.045
     },
     {
       "sezon": "26/27",
       "market": "KG Var/Yok",
-      "n": 368,
-      "logloss": 0.6839883999,
-      "baseline_ll": 0.6879706485,
-      "kazanç": 0.0057883989,
-      "brier": 0.4909087347,
-      "baseline_brier": 0.494829966,
-      "acc": 0.5652173913,
-      "baseline_acc": 0.5543478261,
+      "n": 3554,
+      "logloss": 0.6820954889,
+      "baseline_ll": 0.6877076138,
+      "kazanç": 0.0081606264,
+      "brier": 0.4890338458,
+      "baseline_brier": 0.4945651879,
+      "acc": 0.5590883512,
+      "baseline_acc": 0.5630275746,
       "rho": -0.045
     }
   ]

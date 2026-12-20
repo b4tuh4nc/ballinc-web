@@ -21,7 +21,7 @@ from sklearn.metrics import log_loss
 
 from pipeline import features
 from pipeline.config import MODELS_DIR, PROCESSED_DIR, SEASONS
-from pipeline.model import GoalModel
+from pipeline.model import GoalModel, TIME_DECAY
 
 MARKETS = {
     "1X2":        ("result", 3, ["1", "X", "2"]),
@@ -77,8 +77,15 @@ def run(df: pd.DataFrame, test_seasons: list[str]) -> tuple[
             print(f"  · {season}: yeterli veri yok (eğitim {len(train)}, test {len(test)})")
             continue
 
+        days_ago = (train["datetime"].max() - train["datetime"]).dt.total_seconds() / 86400.0
+        sample_weights = np.exp(-TIME_DECAY * days_ago).to_numpy()
         model = GoalModel().fit(
-            train[cols], train["home_goals"].to_numpy(), train["away_goals"].to_numpy()
+            train[cols],
+            train["home_goals"].to_numpy(),
+            train["away_goals"].to_numpy(),
+            sample_weight=sample_weights,
+            home_xg=train["home_xg"].to_numpy() if "home_xg" in train else None,
+            away_xg=train["away_xg"].to_numpy() if "away_xg" in train else None,
         )
         probs, _ = model.predict_markets(test[cols])
         verdict_probs.append(probs["result"])

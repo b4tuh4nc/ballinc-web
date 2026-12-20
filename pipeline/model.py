@@ -24,21 +24,28 @@ import numpy as np
 import pandas as pd
 import xgboost as xgb
 from scipy.stats import poisson
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import PoissonRegressor
+from sklearn.preprocessing import StandardScaler
 
 from pipeline.config import MAX_GOALS
 
 DEFAULT_PARAMS = dict(
-    n_estimators=350,
-    learning_rate=0.025,
-    max_depth=3,          # 3: aşırı öğrenmeyi (overfitting) engelleyen optimal ağaç derinliği
+    n_estimators=450,
+    learning_rate=0.02,
+    max_depth=4,
     subsample=0.8,
     colsample_bytree=0.7,
-    min_child_weight=25,  # Yaprak başına min ağırlık: uç skorları ezberlemeyi önler
+    min_child_weight=40,  # Yaprak başına min ağırlık: uç skorları ezberlemeyi önler
     reg_alpha=0.5,        # L1 regularizasyon (gürültülü öznitelikleri sıfırlar)
-    reg_lambda=4.5,       # L2 regularizasyon (yaprak ağırlıklarını dengeler)
+    reg_lambda=6.0,       # L2 regularizasyon (yaprak ağırlıklarını dengeler)
     objective="count:poisson",
     random_state=42,
 )
+
+GLM_WEIGHT = 0.25         # %75 XGBoost Poisson + %25 L2 Poisson GLM karması
+XG_TARGET_BLEND = 0.35    # xG bulunan maçlarda hedef gürültüsünü azaltma oranı
+TIME_DECAY = 0.0003       # Güncel maçlara yumuşak zaman ağırlığı
 
 LAMBDA_CLIP = (0.15, 5.0)
 RHO_GRID = np.round(np.arange(-0.20, 0.081, 0.005), 4)
@@ -177,33 +184,103 @@ def fit_rho(lam_home: np.ndarray, lam_away: np.ndarray,
     return best_rho
 
 
+def _fit_poisson_glm(X: pd.DataFrame, y: np.ndarray,
+                     sample_weight: np.ndarray | None = None) -> dict:
+    """L2 regularizasyonlu Poisson GLM eğitir ve JSON'a yazılabilir sözlük döner."""
+    imp = SimpleImputer(strategy="median")
+    X_imp = imp.fit_transform(X.to_numpy(dtype=float))
+    scaler = StandardScaler()
+    X_std = scaler.fit_transform(X_imp)
+    reg = PoissonRegressor(alpha=1.0, max_iter=300)
+    reg.fit(X_std, y, sample_weight=sample_weight)
+    return {
+        "medians": [float(v) for v in imp.statistics_],
+        "means": [float(v) for v in scaler.mean_],
+        "scales": [float(v) for v in scaler.scale_],
+        "coef": [float(v) for v in reg.coef_],
+        "intercept": float(reg.intercept_),
+    }
+
+
+def _predict_poisson_glm(state: dict, X: pd.DataFrame) -> np.ndarray:
+    arr = X.to_numpy(dtype=float, copy=True)
+    medians = np.asarray(state["medians"], dtype=float)
+    means = np.asarray(state["means"], dtype=float)
+    scales = np.asarray(state["scales"], dtype=float)
+    coef = np.asarray(state["coef"], dtype=float)
+    intercept = float(state["intercept"])
+
+    nan_mask = np.isnan(arr)
+    if nan_mask.any():
+        arr[nan_mask] = np.take(medians, np.where(nan_mask)[1])
+    safe_scales = np.where(scales == 0.0, 1.0, scales)
+    X_std = (arr - means) / safe_scales
+    eta = np.clip(X_std @ coef + intercept, -4.0, 4.0)
+    return np.clip(np.exp(eta), *LAMBDA_CLIP)
+
+
 # ─── Model ───────────────────────────────────────────────────────────────────
 
 class GoalModel:
-    """İki Poisson regresörü (ev golü, deplasman golü) + Dixon-Coles rho."""
+    """XGBoost + L2 Poisson GLM karma gol beklentisi modeli + Dixon-Coles rho."""
 
-    def __init__(self, params: dict | None = None):
+    def __init__(self, params: dict | None = None, glm_weight: float = GLM_WEIGHT):
         self.params = {**DEFAULT_PARAMS, **(params or {})}
+        self.glm_weight = float(glm_weight)
         self.home = xgb.XGBRegressor(**self.params)
         self.away = xgb.XGBRegressor(**self.params)
+        self.glm_home: dict | None = None
+        self.glm_away: dict | None = None
         self.rho = 0.0
         self.features: list[str] = []
 
-    def fit(self, X: pd.DataFrame, home_goals, away_goals, sample_weight: np.ndarray | None = None) -> "GoalModel":
+    def fit(
+        self,
+        X: pd.DataFrame,
+        home_goals,
+        away_goals,
+        sample_weight: np.ndarray | None = None,
+        home_xg=None,
+        away_xg=None,
+        xg_blend: float = XG_TARGET_BLEND,
+    ) -> "GoalModel":
         self.features = list(X.columns)
-        self.home.fit(X, home_goals, sample_weight=sample_weight)
-        self.away.fit(X, away_goals, sample_weight=sample_weight)
+        yh = np.asarray(home_goals, dtype=float)
+        ya = np.asarray(away_goals, dtype=float)
+        if xg_blend > 0.0 and home_xg is not None and away_xg is not None:
+            xh = np.asarray(home_xg, dtype=float)
+            xa = np.asarray(away_xg, dtype=float)
+            has_xg = np.isfinite(xh) & np.isfinite(xa)
+            yh_fit = np.where(has_xg, (1.0 - xg_blend) * yh + xg_blend * np.nan_to_num(xh), yh)
+            ya_fit = np.where(has_xg, (1.0 - xg_blend) * ya + xg_blend * np.nan_to_num(xa), ya)
+        else:
+            yh_fit, ya_fit = yh, ya
+
+        self.home.fit(X, yh_fit, sample_weight=sample_weight)
+        self.away.fit(X, ya_fit, sample_weight=sample_weight)
+        if self.glm_weight > 0.0:
+            self.glm_home = _fit_poisson_glm(X, yh_fit, sample_weight=sample_weight)
+            self.glm_away = _fit_poisson_glm(X, ya_fit, sample_weight=sample_weight)
+        else:
+            self.glm_home = None
+            self.glm_away = None
         lam_home, lam_away = self.lambdas(X)
-        self.rho = fit_rho(lam_home, lam_away,
-                           np.asarray(home_goals), np.asarray(away_goals))
+        self.rho = fit_rho(lam_home, lam_away, yh, ya)
         return self
 
     def lambdas(self, X: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
         X = X[self.features]
-        return (
-            np.clip(self.home.predict(X), *LAMBDA_CLIP),
-            np.clip(self.away.predict(X), *LAMBDA_CLIP),
-        )
+        xh = np.clip(self.home.predict(X), *LAMBDA_CLIP)
+        xa = np.clip(self.away.predict(X), *LAMBDA_CLIP)
+        if self.glm_weight > 0.0 and self.glm_home is not None and self.glm_away is not None:
+            w = self.glm_weight
+            gh = _predict_poisson_glm(self.glm_home, X)
+            ga = _predict_poisson_glm(self.glm_away, X)
+            return (
+                np.clip((1.0 - w) * xh + w * gh, *LAMBDA_CLIP),
+                np.clip((1.0 - w) * xa + w * ga, *LAMBDA_CLIP),
+            )
+        return xh, xa
 
     def predict_markets(self, X: pd.DataFrame, market_probs: np.ndarray | None = None,
                         market_weight: float = 0.35) -> tuple[dict[str, np.ndarray], np.ndarray]:
@@ -217,25 +294,33 @@ class GoalModel:
         return m, matrix
 
     # ─── Kalıcılık ───────────────────────────────────────────────────────
-    # Pickle değil JSON: pickle xgboost sürümü değişince sessizce bozulur,
-    # eski projede modeller bu yüzden sürüme kilitliydi.
+    # Pickle değil JSON: pickle xgboost/sklearn sürümü değişince sessizce
+    # bozulur; GLM katsayıları da düz JSON listeleri olarak saklanıyor.
 
     def save(self, directory: Path) -> None:
         directory.mkdir(parents=True, exist_ok=True)
         self.home.save_model(directory / "goals_home.json")
         self.away.save_model(directory / "goals_away.json")
         (directory / "model_meta.json").write_text(
-            json.dumps({"rho": self.rho, "features": self.features,
-                        "params": self.params}, indent=2),
+            json.dumps({
+                "rho": self.rho,
+                "features": self.features,
+                "params": self.params,
+                "glm_weight": self.glm_weight,
+                "glm_home": self.glm_home,
+                "glm_away": self.glm_away,
+            }, indent=2),
             encoding="utf-8",
         )
 
     @classmethod
     def load(cls, directory: Path) -> "GoalModel":
         meta = json.loads((directory / "model_meta.json").read_text(encoding="utf-8"))
-        obj = cls(meta["params"])
+        obj = cls(meta["params"], glm_weight=meta.get("glm_weight", 0.0))
         obj.home.load_model(directory / "goals_home.json")
         obj.away.load_model(directory / "goals_away.json")
+        obj.glm_home = meta.get("glm_home")
+        obj.glm_away = meta.get("glm_away")
         obj.rho = meta["rho"]
         obj.features = meta["features"]
         return obj

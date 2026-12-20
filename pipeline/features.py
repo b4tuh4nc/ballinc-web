@@ -25,9 +25,15 @@ MIN_PERIODS = {5: 3, 10: 5}
 # ama hücum ve savunma ayrı beceriler: 3-3 biten maçla 0-0 biten maç aynı
 # Elo'yu üretebiliyor. Gol yerine xG kullanılıyor çünkü gol çok gürültülü.
 # Ölçümde walk-forward kazancı %8.1'den %8.5'e çıkardı.
-RATING_ALPHA = 0.06       # güncelleme hızı
+RATING_ALPHA = 0.06       # xG güncelleme hızı
+RATING_GOAL_ALPHA = 0.04  # xG olmayan liglerde gol tabanlı güncelleme hızı
+RATING_SEASON_CARRY = 0.75
 RATING_FLOOR = 0.3        # bölme yaparken aşırı küçük değerlere karşı
-LEAGUE_MU_ALPHA = 0.01    # lig ortalaması yavaş hareket etsin
+LEAGUE_MU_ALPHA = 0.015   # lig gol ortalaması yavaş hareket etsin
+
+PI_LAMBDA = 0.035
+PI_GAMMA = 0.70
+PI_SEASON_CARRY = 0.80
 
 ELO_START = 1500.0
 ELO_K = 20.0
@@ -202,7 +208,7 @@ def _elo(df: pd.DataFrame) -> pd.DataFrame:
         df["round"] = pd.to_numeric(df["round"], errors="coerce").astype("float64")
     rating: dict[str, float] = {}
     season_of: dict[str, str] = {}
-    home_out, away_out = [], []
+    home_out, away_out, diff_out = [], [], []
 
     for row in df.itertuples(index=False):
         # Milli takım mı yoksa kulüp mü?
@@ -221,6 +227,7 @@ def _elo(df: pd.DataFrame) -> pd.DataFrame:
         rh, ra = rating[row.home_id], rating[row.away_id]
         home_out.append(rh)
         away_out.append(ra)
+        diff_out.append(rh - ra + home_adv)
 
         if not row.is_result or pd.isna(row.home_goals):
             continue
@@ -242,43 +249,69 @@ def _elo(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df["home_elo"] = home_out
     df["away_elo"] = away_out
-    df["elo_diff"] = df["home_elo"] - df["away_elo"] + ELO_HOME_ADV
+    df["elo_diff"] = diff_out
     return df
 
 
 def _xg_ratings(df: pd.DataFrame) -> pd.DataFrame:
-    """Takım başına hücum ve savunma gücü, lig ortalamasına göre.
+    """Takım başına hücum ve savunma gücü + kronolojik lig gol ortamı.
 
     Elo gibi kronolojik ve maç öncesi: her maça o maçtan önceki durum
-    yazılıyor, sonuç kendi feature'ına sızmıyor. Güncelleme çarpımsal —
-    zayıf savunmaya atılan gol, güçlü savunmaya atılandan az değer taşıyor.
+    yazılıyor, sonuç kendi feature'ına sızmıyor. xG varsa xG, yoksa
+    kırpılmış gol (max 4) kullanılır — böylece Süper Lig ve alt ligler
+    dahil bütün yarışmalarda hücum/savunma reytingi canlı güncellenir.
     """
     attack: dict[str, float] = {}
     defence: dict[str, float] = {}
-    league_mu: dict[str, float] = {}
-    rows = {"home_att": [], "home_def": [], "away_att": [], "away_def": []}
+    season_of: dict[str, str] = {}
+    lg_h_mu: dict[str, float] = {}
+    lg_a_mu: dict[str, float] = {}
+    rows = {
+        "home_att": [], "home_def": [],
+        "away_att": [], "away_def": [],
+        "lg_home_mu": [], "lg_away_mu": [],
+    }
 
     for r in df.itertuples(index=False):
-        mu = league_mu.setdefault(r.league, 1.35)
+        h_mu = lg_h_mu.setdefault(r.league, 1.48)
+        a_mu = lg_a_mu.setdefault(r.league, 1.15)
         for team in (r.home_id, r.away_id):
-            attack.setdefault(team, 1.0)
-            defence.setdefault(team, 1.0)
+            if team not in attack:
+                attack[team] = 1.0
+                defence[team] = 1.0
+                season_of[team] = r.season
+            elif season_of[team] != r.season:
+                attack[team] = 1.0 + RATING_SEASON_CARRY * (attack[team] - 1.0)
+                defence[team] = 1.0 + RATING_SEASON_CARRY * (defence[team] - 1.0)
+                season_of[team] = r.season
 
         rows["home_att"].append(attack[r.home_id])
         rows["home_def"].append(defence[r.home_id])
         rows["away_att"].append(attack[r.away_id])
         rows["away_def"].append(defence[r.away_id])
+        rows["lg_home_mu"].append(h_mu)
+        rows["lg_away_mu"].append(a_mu)
 
-        if pd.isna(r.home_xg) or pd.isna(r.away_xg):
-            continue   # xG yoksa (Süper Lig) reyting güncellenmiyor
+        if pd.isna(r.home_goals) or pd.isna(r.away_goals):
+            continue
+
+        has_xg = not pd.isna(r.home_xg) and not pd.isna(r.away_xg)
+        if has_xg:
+            hv, av = float(r.home_xg), float(r.away_xg)
+            alpha = RATING_ALPHA
+        else:
+            hv = min(float(r.home_goals), 4.0)
+            av = min(float(r.away_goals), 4.0)
+            alpha = RATING_GOAL_ALPHA
 
         ha, aa = attack[r.home_id], attack[r.away_id]
         hd, ad = defence[r.home_id], defence[r.away_id]
-        attack[r.home_id] += RATING_ALPHA * ((r.home_xg / mu) / max(ad, RATING_FLOOR) - ha)
-        defence[r.home_id] += RATING_ALPHA * ((r.away_xg / mu) / max(aa, RATING_FLOOR) - hd)
-        attack[r.away_id] += RATING_ALPHA * ((r.away_xg / mu) / max(hd, RATING_FLOOR) - aa)
-        defence[r.away_id] += RATING_ALPHA * ((r.home_xg / mu) / max(ha, RATING_FLOOR) - ad)
-        league_mu[r.league] = mu + LEAGUE_MU_ALPHA * ((r.home_xg + r.away_xg) / 2 - mu)
+        attack[r.home_id] = ha + alpha * ((hv / max(h_mu, 0.5)) / max(ad, RATING_FLOOR) - ha)
+        defence[r.home_id] = hd + alpha * ((av / max(a_mu, 0.5)) / max(aa, RATING_FLOOR) - hd)
+        attack[r.away_id] = aa + alpha * ((av / max(a_mu, 0.5)) / max(hd, RATING_FLOOR) - aa)
+        defence[r.away_id] = ad + alpha * ((hv / max(h_mu, 0.5)) / max(ha, RATING_FLOOR) - ad)
+        lg_h_mu[r.league] = h_mu + LEAGUE_MU_ALPHA * (float(r.home_goals) - h_mu)
+        lg_a_mu[r.league] = a_mu + LEAGUE_MU_ALPHA * (float(r.away_goals) - a_mu)
 
     df = df.copy()
     for name, values in rows.items():
@@ -286,6 +319,65 @@ def _xg_ratings(df: pd.DataFrame) -> pd.DataFrame:
     # Ev sahibinin hücumu × rakibin savunma zayıflığı, ve tersi.
     df["att_edge"] = df["home_att"] * df["away_def"]
     df["def_edge"] = df["away_att"] * df["home_def"]
+    df["exp_home"] = df["att_edge"] * df["lg_home_mu"]
+    df["exp_away"] = df["def_edge"] * df["lg_away_mu"]
+    df["exp_total"] = df["exp_home"] + df["exp_away"]
+    df["exp_diff"] = df["exp_home"] - df["exp_away"]
+    return df
+
+
+def _pi_ratings(df: pd.DataFrame) -> pd.DataFrame:
+    """Constantinou & Fenton (2013) Pi-ratings: ev ve deplasman gücü ayrı izlenir."""
+    r_home: dict[str, float] = {}
+    r_away: dict[str, float] = {}
+    season_of: dict[str, str] = {}
+    out_hh, out_ha, out_ah, out_aa = [], [], [], []
+    c = 3.0
+
+    def exp_gd(rating: float) -> float:
+        return (10.0 ** (abs(rating) / c) - 1.0) * (1.0 if rating >= 0 else -1.0)
+
+    for r in df.itertuples(index=False):
+        for team in (r.home_id, r.away_id):
+            if team not in r_home:
+                r_home[team] = 0.0
+                r_away[team] = 0.0
+                season_of[team] = r.season
+            elif season_of[team] != r.season:
+                r_home[team] *= PI_SEASON_CARRY
+                r_away[team] *= PI_SEASON_CARRY
+                season_of[team] = r.season
+
+        rh_h, rh_a = r_home[r.home_id], r_away[r.home_id]
+        ra_h, ra_a = r_home[r.away_id], r_away[r.away_id]
+        out_hh.append(rh_h)
+        out_ha.append(rh_a)
+        out_ah.append(ra_h)
+        out_aa.append(ra_a)
+
+        if pd.isna(r.home_goals) or pd.isna(r.away_goals):
+            continue
+
+        obs_gd = float(r.home_goals) - float(r.away_goals)
+        pred_gd = exp_gd(rh_h) - exp_gd(ra_a)
+        err = abs(obs_gd - pred_gd)
+        psi = c * np.log10(1.0 + err)
+        sign = 1.0 if obs_gd >= pred_gd else -1.0
+
+        delta_h = PI_LAMBDA * psi * sign
+        r_home[r.home_id] = rh_h + delta_h
+        r_away[r.home_id] = rh_a + PI_GAMMA * delta_h
+
+        delta_a = -PI_LAMBDA * psi * sign
+        r_away[r.away_id] = ra_a + delta_a
+        r_home[r.away_id] = ra_h + PI_GAMMA * delta_a
+
+    df = df.copy()
+    df["pi_home_h"] = out_hh
+    df["pi_home_a"] = out_ha
+    df["pi_away_h"] = out_ah
+    df["pi_away_a"] = out_aa
+    df["pi_diff"] = df["pi_home_h"] - df["pi_away_a"]
     return df
 
 
@@ -299,6 +391,7 @@ def build(df: pd.DataFrame | None = None) -> pd.DataFrame:
 
     df = _elo(df)
     df = _xg_ratings(df)
+    df = _pi_ratings(df)
     long = _long_form(df)
 
     for venue, sides in ((None, ("home", "away")), ("home", ("home",)), ("away", ("away",))):
@@ -320,6 +413,7 @@ def build(df: pd.DataFrame | None = None) -> pd.DataFrame:
         ).dt.total_seconds() / 86400.0
         df = df.drop(columns=[f"{side}_last_played"])
         df[f"{side}_season_played"] = df[f"{side}_season_played"].fillna(0)
+    df["rest_diff"] = df["home_rest_days"] - df["away_rest_days"]
 
     # Hedefler (sadece oynanmış maçlarda dolu)
     played_mask = df["home_goals"].notna() & df["away_goals"].notna()

@@ -15,7 +15,7 @@ import pandas as pd
 
 from pipeline import features
 from pipeline.config import MODELS_DIR, PROCESSED_DIR
-from pipeline.model import GoalModel
+from pipeline.model import GoalModel, TIME_DECAY
 
 
 def main() -> int:
@@ -32,11 +32,15 @@ def main() -> int:
     # Zamansal ağırlıklandırma (Time-decay): Güncel maçlara daha yüksek ağırlık vererek adaptasyonu artır
     import numpy as np
     days_ago = (played["datetime"].max() - played["datetime"]).dt.total_seconds() / 86400.0
-    sample_weights = np.exp(-0.0005 * days_ago).to_numpy()
+    sample_weights = np.exp(-TIME_DECAY * days_ago).to_numpy()
 
     model = GoalModel().fit(
-        played[cols], played["home_goals"].to_numpy(), played["away_goals"].to_numpy(),
+        played[cols],
+        played["home_goals"].to_numpy(),
+        played["away_goals"].to_numpy(),
         sample_weight=sample_weights,
+        home_xg=played["home_xg"].to_numpy() if "home_xg" in played else None,
+        away_xg=played["away_xg"].to_numpy() if "away_xg" in played else None,
     )
     model.save(MODELS_DIR)
 
