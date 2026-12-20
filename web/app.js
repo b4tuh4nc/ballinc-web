@@ -3992,7 +3992,12 @@ async function route() {
     finishBootLoader("Maç verileri hazır");
     return;
   }
-  if (liveTimer) paintGoals();
+  if (liveTimer) {
+    paintGoals();
+    if (liveScopeSignature() !== lastLiveScope) {
+      refreshLive();
+    }
+  }
   setBootProgress(78, "Canlı maçlar bekleniyor…");
   startBootProgress("Canlı maçlar bekleniyor…");
   startLive().then((success) => {
@@ -4434,6 +4439,13 @@ let liveFetchFailed = false;
 /* Puan durumu ve sonuçlar sekmelerinde ekranda canlı maç satırı yok; o
    yüzden hangi liglerin çekilmesi gerektiğini görünüm ayrıca bildiriyor. */
 let extraLiveLeagues = new Map();
+let lastLiveScope = "";
+
+function liveScopeSignature() {
+  return liveDays()
+    .map((d) => `${d}:${[...(extraLiveLeagues.get(d) ?? [])].sort().join(",")}`)
+    .join("|");
+}
 
 function noteLiveDays(matches) {
   extraLiveLeagues = new Map();
@@ -4810,6 +4822,7 @@ async function fetchLive() {
   if (payloads.every((p) => !p)) {
     throw new Error(`canlı veri alınamadı: ${[...new Set(failures)].join("; ")}`);
   }
+  lastLiveScope = liveScopeSignature();
 
   const map = new Map();
   for (const payload of payloads.filter(Boolean)) {
