@@ -111,6 +111,23 @@ LEAGUES = {
         "has_xg": False,  # FotMob lig fikstür ucunda xG yok
     },
 
+    # ─── Ana liglerin bir alt ligleri ────────────────────────────────────
+    # Yükselen/düşen takımların Elo ve form geçmişi crosswalk üzerinden
+    # üst liglerle sürekli bağlanır. Play-off maçları fikstürde yer
+    # alabildiği için format="split" kullanılıyor.
+    "Championship": {"name": "Championship", "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "fotmob": 48,
+                     "has_xg": False, "format": "split", "tier": 4},
+    "La_Liga_2":    {"name": "La Liga 2", "flag": "🇪🇸", "fotmob": 140,
+                     "has_xg": False, "format": "split", "tier": 4},
+    "Serie_B":      {"name": "Serie B", "flag": "🇮🇹", "fotmob": 86,
+                     "has_xg": False, "format": "split", "tier": 4},
+    "Bundesliga_2": {"name": "2. Bundesliga", "flag": "🇩🇪", "fotmob": 146,
+                     "has_xg": False, "format": "split", "tier": 4},
+    "Ligue_2":      {"name": "Ligue 2", "flag": "🇫🇷", "fotmob": 110,
+                     "has_xg": False, "format": "split", "tier": 4},
+    "TFF_1":        {"name": "1. Lig", "flag": "🇹🇷", "fotmob": 165,
+                     "has_xg": False, "format": "split", "tier": 4},
+
     # ─── Avrupa kupalarına takım gönderen ligler ─────────────────────────
     # 2026/27 Avrupa kupalarındaki 108 takımın 42'si yukarıdaki altı ligden,
     # 32'si aşağıdakilerden geliyor. Eklenmeleri kupa maçlarındaki tahmin
