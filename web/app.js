@@ -2073,7 +2073,7 @@ async function fillMatchDetail() {
     }
     const match = JSON.parse(still.dataset.match);
     if (still.id === "match-verdict-sync") {
-      hydrateResultCornerVerdict(payload.cornerStats);
+      hydrateResultVerdicts(payload);
       return;
     }
     if (still.id === "match-h2h") {
@@ -2118,6 +2118,93 @@ async function fillMatchDetail() {
   })();
   detailPromise = run;
   return run;
+}
+
+function extractHTScoreFromPayload(payload) {
+  if (!payload) return null;
+  const tl = Array.isArray(payload.timeline) ? payload.timeline : [];
+  const halfEvent = tl.find((e) =>
+    e?.t === "devre" && Array.isArray(e.score) && e.score.length >= 2
+    && (/^(ht|iy|devre)$/i.test(String(e.label ?? "").trim()) || Number(e.m) === 45)
+  ) || tl.find((e) =>
+    e?.t === "devre" && Array.isArray(e.score) && e.score.length >= 2
+    && !/^(ft|ms|aet|pen)$/i.test(String(e.label ?? "").trim())
+  );
+  if (halfEvent) {
+    const h = Number(halfEvent.score[0]), a = Number(halfEvent.score[1]);
+    if (Number.isFinite(h) && Number.isFinite(a)) return [h, a];
+  }
+  if (Array.isArray(payload.goals)) {
+    let h = 0, a = 0;
+    for (const g of payload.goals) {
+      const m = parseInt(String(g?.minute ?? ""), 10);
+      if (Number.isFinite(m) && m <= 45) {
+        if (g.home) h += 1;
+        else a += 1;
+      }
+    }
+    return [h, a];
+  }
+  return null;
+}
+
+function setVerdictBoxState(box, hit, actualHtml) {
+  if (!box) return;
+  const badgeEl = box.querySelector(".verdict-badge");
+  const actualEl = box.querySelector(".verdict-actual");
+  if (actualEl) actualEl.innerHTML = `Gerçek: <b>${actualHtml}</b>`;
+  if (hit !== null && badgeEl) {
+    box.classList.remove("hit", "miss");
+    box.classList.add(hit ? "hit" : "miss");
+    badgeEl.removeAttribute("style");
+    badgeEl.textContent = hit ? "✓ Tuttu" : "✗ Tutmadı";
+  }
+}
+
+function hydrateResultVerdicts(payload) {
+  const htScore = extractHTScoreFromPayload(payload);
+  const htNames = ["İY 1 (Ev)", "İY X (Beraberlik)", "İY 2 (Deplasman)"];
+  const HTFT_NAMES = ["1/1","1/X","1/2","X/1","X/X","X/2","2/1","2/X","2/2"];
+
+  const htBox = document.getElementById("verdict-ht-box");
+  if (htBox) {
+    if (htScore) {
+      const [hth, hta] = htScore;
+      const htActual = hth > hta ? 0 : hth === hta ? 1 : 2;
+      const pick = Number(htBox.dataset.pick);
+      setVerdictBoxState(htBox, pick === htActual, `${htNames[htActual]} (${hth}-${hta})`);
+    } else {
+      setVerdictBoxState(htBox, null, "Veri bulunamadı");
+    }
+  }
+
+  const ht15Box = document.getElementById("verdict-ht15-box");
+  if (ht15Box) {
+    if (htScore) {
+      const htTotal = htScore[0] + htScore[1];
+      const htOver = htTotal > 1.5;
+      const pickOver = ht15Box.dataset.pickOver === "1";
+      setVerdictBoxState(ht15Box, pickOver === htOver, `İY 1.5 ${htOver ? "ÜST" : "ALT"} (${htTotal} gol)`);
+    } else {
+      setVerdictBoxState(ht15Box, null, "Veri bulunamadı");
+    }
+  }
+
+  const htftBox = document.getElementById("verdict-htft-box");
+  if (htftBox) {
+    if (htScore) {
+      const [hth, hta] = htScore;
+      const htActual = hth > hta ? 0 : hth === hta ? 1 : 2;
+      const ftActual = Number(htftBox.dataset.ft);
+      const actualIdx = htActual * 3 + ftActual;
+      const pick = Number(htftBox.dataset.pick);
+      setVerdictBoxState(htftBox, pick === actualIdx, `İY/MS ${HTFT_NAMES[actualIdx]}`);
+    } else {
+      setVerdictBoxState(htftBox, null, "Veri bulunamadı");
+    }
+  }
+
+  hydrateResultCornerVerdict(payload?.cornerStats);
 }
 
 function hydrateResultCornerVerdict(cornerStats) {
@@ -2213,13 +2300,18 @@ function viewResult(result, data, meta, tab) {
 
     const ht = computeHTMarkets(effectiveLambdas);
 
+    const q = detailQuery(res);
+    const cachedPayload = q ? detailCache.get(q)?.payload : null;
+    const htScore = result.ht_score || extractHTScoreFromPayload(cachedPayload);
+    const ftActual = hg > ag ? 0 : hg === ag ? 1 : 2;
+
     // Her market için bir kutu oluştur
-    function verdictBox(title, predictedLabel, hit, prob, actualLabel) {
+    function verdictBox(title, predictedLabel, hit, prob, actualLabel, attrs = "") {
       const cls = hit === null ? "" : (hit ? "hit" : "miss");
       const badge = hit === null
-        ? '<span class="verdict-badge" style="background:var(--surface-3);color:var(--text-muted)">Detayda</span>'
+        ? '<span class="verdict-badge" style="background:var(--surface-3);color:var(--text-muted)">Bekleniyor</span>'
         : `<span class="verdict-badge">${hit ? "✓ Tuttu" : "✗ Tutmadı"}</span>`;
-      return `<div class="verdict-box ${cls}">
+      return `<div class="verdict-box ${cls}"${attrs}>
         <div class="verdict-box-head">
           <span class="verdict-box-title">${title}</span>
           ${badge}
@@ -2279,9 +2371,9 @@ function viewResult(result, data, meta, tab) {
       const bestIdx = p1 >= pX && p1 >= p2 ? 0 : pX >= p2 ? 1 : 2;
       const htNames = ["İY 1 (Ev)", "İY X (Beraberlik)", "İY 2 (Deplasman)"];
       let hit = null;
-      let actualLabel = "Maç akışından bakınız";
-      if (result.ht_score) {
-        const [hth, hta] = result.ht_score;
+      let actualLabel = q ? "Yükleniyor…" : "Veri yok";
+      if (htScore) {
+        const [hth, hta] = htScore;
         const htActual = hth > hta ? 0 : hth === hta ? 1 : 2;
         hit = (bestIdx === htActual);
         actualLabel = `${htNames[htActual]} (${hth}-${hta})`;
@@ -2291,7 +2383,8 @@ function viewResult(result, data, meta, tab) {
         htNames[bestIdx],
         hit,
         ht.ht1x2[bestIdx],
-        actualLabel
+        actualLabel,
+        ` id="verdict-ht-box" data-pick="${bestIdx}"`
       ));
     }
 
@@ -2300,9 +2393,9 @@ function viewResult(result, data, meta, tab) {
       const over = ht.ht_over_1_5[1] >= ht.ht_over_1_5[0];
       const mainProb = over ? ht.ht_over_1_5[1] : ht.ht_over_1_5[0];
       let hit = null;
-      let actualLabel = "Maç akışından bakınız";
-      if (result.ht_score) {
-        const [hth, hta] = result.ht_score;
+      let actualLabel = q ? "Yükleniyor…" : "Veri yok";
+      if (htScore) {
+        const [hth, hta] = htScore;
         const htTotal = hth + hta;
         const htOver = htTotal > 1.5;
         hit = (over === htOver);
@@ -2313,7 +2406,8 @@ function viewResult(result, data, meta, tab) {
         `İY 1.5 ${over ? "ÜST" : "ALT"}`,
         hit,
         mainProb,
-        actualLabel
+        actualLabel,
+        ` id="verdict-ht15-box" data-pick-over="${over ? "1" : "0"}"`
       ));
     }
 
@@ -2322,11 +2416,10 @@ function viewResult(result, data, meta, tab) {
       const bestHtft = ht.htft.indexOf(Math.max(...ht.htft));
       const HTFT_NAMES = ["1/1","1/X","1/2","X/1","X/X","X/2","2/1","2/X","2/2"];
       let hit = null;
-      let actualLabel = "Maç akışından bakınız";
-      if (result.ht_score) {
-        const [hth, hta] = result.ht_score;
+      let actualLabel = q ? "Yükleniyor…" : "Veri yok";
+      if (htScore) {
+        const [hth, hta] = htScore;
         const htActual = hth > hta ? 0 : hth === hta ? 1 : 2;
-        const ftActual = hg > ag ? 0 : hg === ag ? 1 : 2;
         const htftActualIdx = htActual * 3 + ftActual;
         hit = (bestHtft === htftActualIdx);
         actualLabel = `İY/MS ${HTFT_NAMES[htftActualIdx]}`;
@@ -2336,7 +2429,8 @@ function viewResult(result, data, meta, tab) {
         `İY/MS ${HTFT_NAMES[bestHtft]}`,
         hit,
         ht.htft[bestHtft],
-        actualLabel
+        actualLabel,
+        ` id="verdict-htft-box" data-pick="${bestHtft}" data-ft="${ftActual}"`
       ));
     }
 
@@ -2353,8 +2447,7 @@ function viewResult(result, data, meta, tab) {
       home: { ...res.home, stats: findTeamStats(res.home) },
       away: { ...res.away, stats: findTeamStats(res.away) },
     });
-    const q = detailQuery(res);
-    const cachedCorners = q ? detailCache.get(q)?.payload?.cornerStats : null;
+    const cachedCorners = cachedPayload?.cornerStats ?? null;
     const allPair = Array.isArray(cachedCorners?.all) && cachedCorners.all.length >= 2
       && Number.isFinite(Number(cachedCorners.all[0])) && Number.isFinite(Number(cachedCorners.all[1]))
       ? [Number(cachedCorners.all[0]), Number(cachedCorners.all[1])] : null;
