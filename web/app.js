@@ -2411,9 +2411,11 @@ function viewResult(result, data, meta, tab) {
       ));
     }
 
-    // 6. İY / MS (9 Kombinasyon)
+    // 6. İY / MS (İlk Yarı ve Maç Sonucu tahminleriyle uyumlu kombinasyon)
     if (ht) {
-      const bestHtft = ht.htft.indexOf(Math.max(...ht.htft));
+      const [p1, pX, p2] = ht.ht1x2;
+      const bestHtIdx = p1 >= pX && p1 >= p2 ? 0 : pX >= p2 ? 1 : 2;
+      const consistentHtft = bestHtIdx * 3 + f.pick;
       const HTFT_NAMES = ["1/1","1/X","1/2","X/1","X/X","X/2","2/1","2/X","2/2"];
       let hit = null;
       let actualLabel = q ? "Yükleniyor…" : "Veri yok";
@@ -2421,16 +2423,16 @@ function viewResult(result, data, meta, tab) {
         const [hth, hta] = htScore;
         const htActual = hth > hta ? 0 : hth === hta ? 1 : 2;
         const htftActualIdx = htActual * 3 + ftActual;
-        hit = (bestHtft === htftActualIdx);
+        hit = (consistentHtft === htftActualIdx);
         actualLabel = `İY/MS ${HTFT_NAMES[htftActualIdx]}`;
       }
       boxes.push(verdictBox(
         "İY / MS",
-        `İY/MS ${HTFT_NAMES[bestHtft]}`,
+        `İY/MS ${HTFT_NAMES[consistentHtft]}`,
         hit,
-        ht.htft[bestHtft],
+        ht.htft[consistentHtft],
         actualLabel,
-        ` id="verdict-htft-box" data-pick="${bestHtft}" data-ft="${ftActual}"`
+        ` id="verdict-htft-box" data-pick="${consistentHtft}" data-ft="${ftActual}"`
       ));
     }
 
@@ -4767,12 +4769,24 @@ function liveDays() {
 
 async function fetchLive() {
   const failures = [];
-  const days = liveDays();
+  const rawDays = liveDays();
+  const notedDays = rawDays.filter((d) => (extraLiveLeagues.get(d)?.size ?? 0) > 0);
+  const days = notedDays.length ? notedDays : [rawDays[0]];
   const fetchDay = async (day) => {
     if (goalProxy) {
-      const leagues = [...(extraLiveLeagues.get(day) ?? [])].join(",");
-      const leagueQuery = leagues
-        ? `&leagues=${encodeURIComponent(leagues)}`
+      let leagues = [...(extraLiveLeagues.get(day) ?? [])];
+      if (!leagues.length) {
+        const meta = await getJSON("meta.json").catch(() => null);
+        if (meta?.leagues) {
+          const hidden = hiddenLeagues();
+          leagues = meta.leagues
+            .filter((l) => !l.is_national && !hidden.has(l.code))
+            .slice(0, 18)
+            .map((l) => l.code);
+        }
+      }
+      const leagueQuery = leagues.length
+        ? `&leagues=${encodeURIComponent(leagues.join(","))}`
         : "";
       try {
         const proxyResponse = await fetchProxy(`date=${day}${leagueQuery}`);
@@ -4976,7 +4990,7 @@ function showBootLoader(label = "Yükleniyor…") {
   startBootProgress(label);
   bootSafetyTimer = setTimeout(() => {
     finishBootLoader("Yükleme süresi aşıldı; sayfa açılıyor");
-  }, 10_000);
+  }, 5_500);
 }
 
 function startBootProgress(label) {

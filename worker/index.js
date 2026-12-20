@@ -345,11 +345,24 @@ async function fetchPublicLive(
   const out = [];
   let okCount = 0;
   const now = Date.now();
-  const needsBbc = liveOverlay && leagueIds.some((id) => !ESPN_SLUGS[id]);
+  // Cloudflare Workers ücretsiz planda istek başına 50 alt-istek (fetch)
+  // sınırı var. 26 lig × (FotMob + ESPN) bu sınırı aşıp 502 üretmesin diye
+  // ESPN canlı katmanını bütçe dahilinde açıyoruz (filtreli isteklerde tüm
+  // ligler her zaman sığar).
+  const espnBudget = liveOverlay ? Math.max(0, 44 - leagueIds.length - 2) : 0;
+  let espnUsed = 0;
+  const espnFor = new Map();
+  for (const id of leagueIds) {
+    if (ESPN_SLUGS[id] && espnUsed < espnBudget) {
+      espnFor.set(id, ESPN_SLUGS[id]);
+      espnUsed += 1;
+    }
+  }
+  const needsBbc = liveOverlay && leagueIds.some((id) => !espnFor.has(id));
   const bbcEventsPromise = needsBbc ? fetchBbcDate(date) : Promise.resolve(null);
   await Promise.all(leagueIds.map(async (leagueId) => {
     const url = `https://www.fotmob.com/leagues/${leagueId}/overview?season=${encodeURIComponent(season)}`;
-    const slug = liveOverlay ? ESPN_SLUGS[leagueId] : null;
+    const slug = espnFor.get(leagueId) ?? null;
     try {
       const [fmResult, espnEvents, bbcEvents] = await Promise.all([
         (async () => {
