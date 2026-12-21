@@ -3095,6 +3095,19 @@ async function viewMatch(id, tab) {
   }
 
   noteLiveDays([match]);
+  const liveState = liveData.get(liveKey(match) ?? "");
+  if (liveState?.finished && Number.isFinite(liveState.home) && Number.isFinite(liveState.away)) {
+    const probs = match.markets?.result ?? [0.33, 0.34, 0.33];
+    const pick = probs.indexOf(Math.max(...probs));
+    const actual = liveState.home > liveState.away ? 0 : liveState.home === liveState.away ? 1 : 2;
+    const syntheticResult = {
+      ...match,
+      league: match.league ?? data.league,
+      score: [liveState.home, liveState.away],
+      forecast: { probs, pick, hit: pick === actual },
+    };
+    return viewResult(syntheticResult, data, meta, tab);
+  }
   const standing = Object.fromEntries(data.standings.map((r) => [r.team_id, r]));
   const [lh, la] = match.lambdas;
   const [ph, pd, pa] = match.markets.result;
@@ -3975,18 +3988,25 @@ async function route() {
   // bundan önce başlarsa yanlışlıkla FotMob'a doğrudan gidiyor.
   applyLive();
   if (isMatchRoute) {
-    if (!liveTimer) {
+    const needsLive = !liveTimer || liveScopeSignature() !== lastLiveScope;
+    if (needsLive) {
       setBootProgress(70, "Canlı veriler bekleniyor…");
       startBootProgress("Canlı veriler bekleniyor…");
-      await startLive();
+      if (!liveTimer) await startLive();
+      else await refreshLive();
       if (version !== routeVersion) return;
+      const heroNode = view.querySelector(".match-hero[data-live]");
+      if (heroNode && liveData.get(heroNode.dataset.live)) {
+        view.innerHTML = await viewMatch(matchRouteId, parts[2]);
+        if (version !== routeVersion) return;
+      }
       applyLive();
     }
     setBootProgress(82, "Maç detayları yükleniyor…");
     startBootProgress("Maç detayları yükleniyor…");
     await Promise.race([
       fillMatchDetail(),
-      new Promise((resolve) => setTimeout(resolve, 10_000)),
+      new Promise((resolve) => setTimeout(resolve, 6_000)),
     ]);
     if (version !== routeVersion) return;
     finishBootLoader("Maç verileri hazır");
