@@ -2,6 +2,11 @@
    Sunucu yok: pipeline'ın ürettiği data/*.json dosyalarını okuyup render eder.
    Yönlendirme hash tabanlı, böylece GitHub Pages'te ek ayar gerekmiyor. */
 
+const SITE_TITLE = "Ballinc — Futbol Tahmin";
+function setPageTitle(label) {
+  document.title = label ? `${label} · Ballinc` : SITE_TITLE;
+}
+
 const TZ = "Europe/Istanbul";
 const cache = new Map();
 const DOW = ["PAZ", "PTS", "SAL", "ÇAR", "PER", "CUM", "CTS"];
@@ -789,6 +794,7 @@ const calendarHTML = (dates, selected, counts) =>
 // ─── Görünümler ────────────────────────────────────────────────────────────
 
 async function viewHome() {
+  setPageTitle();
   const meta = await getJSON("meta.json");
   const hidden = hiddenLeagues();
   // Veri yalnızca maçı olan yarışmalar için yükleniyor, ama FİLTREDE hepsi
@@ -1022,6 +1028,8 @@ async function seasonRestHTML(code, data) {
 
 async function viewLeague(code, tab) {
   const data = await getJSON(`${code}.json`);
+  const tabTitle = tab === "puan" ? " — Puan Durumu" : tab === "sonuclar" ? " — Sonuçlar" : "";
+  setPageTitle(`${data.name}${tabTitle}`);
   noteLiveDays(data.matches);
   const base = `#/lig/${encodeURIComponent(code)}`;
   lastList = { href: base, label: data.name, league: code };
@@ -2247,6 +2255,7 @@ function viewResult(result, data, meta, tab) {
     ? result
     : { ...result, league: data.league };
   const [hg, ag] = res.score;
+  setPageTitle(`${hg}-${ag} · ${res.home.name} - ${res.away.name}`);
   const f = res.forecast;
   const week = res.round ? ` · ${res.round}. Hafta` : "";
 
@@ -3108,6 +3117,7 @@ async function viewMatch(id, tab) {
     };
     return viewResult(syntheticResult, data, meta, tab);
   }
+  setPageTitle(`${match.home.name} - ${match.away.name}`);
   const standing = Object.fromEntries(data.standings.map((r) => [r.team_id, r]));
   const [lh, la] = match.lambdas;
   const [ph, pd, pa] = match.markets.result;
@@ -3266,9 +3276,11 @@ async function viewTeam(id, tab) {
   const teams = await loadTeams();
   const team = teams.find((t) => t.id === id);
   if (!team) {
+    setPageTitle("Takım bulunamadı");
     return `<a class="back" href="#/"><span class="arrow">←</span>Maçlar</a>
       <div class="empty">Takım bulunamadı.</div>`;
   }
+  setPageTitle(team.name);
 
   const data = await getJSON(`${team.league}.json`);
   noteLiveDays(data.matches);
@@ -3457,6 +3469,7 @@ function eloGapHTML(meta) {
 }
 
 async function viewModel() {
+  setPageTitle("Model İsabeti");
   const meta = await getJSON("meta.json");
   const live = await liveRecordHTML();
   const rows = Object.values(meta.metrics ?? {}).map((m) => `
@@ -4907,6 +4920,13 @@ function applyLive() {
     const cached = state.matchId ? goalCache.get(state.matchId) : null;
     if (cached && node.querySelector(".goals-h, .cards-h")) {
       paintNodeEvents(node, cached.events);
+    }
+    if (node.classList.contains("match-hero")) {
+      const names = [...node.querySelectorAll(".hero-team .team-name")].map((el) => el.textContent.trim());
+      if (names.length === 2 && state.home != null && state.away != null) {
+        const min = state.ongoing ? ` (${liveMinute(state)})` : "";
+        setPageTitle(`${state.home}-${state.away} · ${names[0]} - ${names[1]}${min}`);
+      }
     }
   }
   // Sınıflar tazelendi; sekme sayaçları ve gizleme ona göre yeniden kurulur.
