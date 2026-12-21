@@ -2,7 +2,7 @@
    Sunucu yok: pipeline'ın ürettiği data/*.json dosyalarını okuyup render eder.
    Yönlendirme hash tabanlı, böylece GitHub Pages'te ek ayar gerekmiyor. */
 
-const SITE_TITLE = "Ballinc — Futbol Tahmin";
+const SITE_TITLE = "Ballinc | Futbol Tahmin Programı";
 function setPageTitle(label) {
   document.title = label ? `${label} · Ballinc` : SITE_TITLE;
 }
