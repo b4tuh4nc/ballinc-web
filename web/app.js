@@ -2255,7 +2255,7 @@ function viewResult(result, data, meta, tab) {
     ? result
     : { ...result, league: data.league };
   const [hg, ag] = res.score;
-  setPageTitle(`${hg}-${ag} · ${res.home.name} - ${res.away.name}`);
+  setPageTitle(`${res.home.name} - ${res.away.name}`);
   const f = res.forecast;
   const week = res.round ? ` · ${res.round}. Hafta` : "";
 
@@ -4617,7 +4617,35 @@ function renderFlashOnNode(node, { kind = "gol", side = "home" } = {}) {
       <strong class="gf-title">${cfg.title}</strong>
     </div>`;
   host.appendChild(flash);
-  const remove = () => flash.remove();
+  const prevTitle = document.title;
+  if (fullScreen) {
+    const names = [...node.querySelectorAll(".hero-team .team-name")].map((n) => n.textContent.trim());
+    const liveState = node.dataset.live ? liveData.get(node.dataset.live) : null;
+    const matchLabel = names.length === 2 ? `${names[0]} - ${names[1]}` : "";
+    const scorePart = liveState?.ongoing && liveState.home != null && liveState.away != null
+      ? ` ${liveState.home}-${liveState.away}` : "";
+    const prefix = kind === "gol" ? `⚽ GOL!${scorePart}`
+      : kind === "iptal" ? "VAR İPTAL"
+      : "🟥 KIRMIZI!";
+    setPageTitle(matchLabel ? `${prefix} · ${matchLabel}` : prefix);
+  }
+  const remove = () => {
+    flash.remove();
+    if (fullScreen && document.querySelector(".match-hero")) {
+      const hero = document.querySelector(".match-hero");
+      const names = [...hero.querySelectorAll(".hero-team .team-name")].map((n) => n.textContent.trim());
+      const liveState = hero.dataset.live ? liveData.get(hero.dataset.live) : null;
+      if (names.length === 2) {
+        if (liveState?.ongoing && liveState.home != null && liveState.away != null) {
+          setPageTitle(`${liveState.home}-${liveState.away} · ${names[0]} - ${names[1]} (${liveMinute(liveState)})`);
+        } else {
+          setPageTitle(`${names[0]} - ${names[1]}`);
+        }
+      } else {
+        document.title = prevTitle;
+      }
+    }
+  };
   flash.addEventListener("animationend", (e) => { if (e.target === flash) remove(); });
   setTimeout(remove, 12500);
 }
@@ -4921,11 +4949,14 @@ function applyLive() {
     if (cached && node.querySelector(".goals-h, .cards-h")) {
       paintNodeEvents(node, cached.events);
     }
-    if (node.classList.contains("match-hero")) {
+    if (node.classList.contains("match-hero") && !document.querySelector("body > .goal-flash.is-fullscreen")) {
       const names = [...node.querySelectorAll(".hero-team .team-name")].map((el) => el.textContent.trim());
-      if (names.length === 2 && state.home != null && state.away != null) {
-        const min = state.ongoing ? ` (${liveMinute(state)})` : "";
-        setPageTitle(`${state.home}-${state.away} · ${names[0]} - ${names[1]}${min}`);
+      if (names.length === 2) {
+        if (state.ongoing && state.home != null && state.away != null) {
+          setPageTitle(`${state.home}-${state.away} · ${names[0]} - ${names[1]} (${liveMinute(state)})`);
+        } else {
+          setPageTitle(`${names[0]} - ${names[1]}`);
+        }
       }
     }
   }
