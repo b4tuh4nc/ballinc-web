@@ -5435,11 +5435,18 @@ function mountLocalFlashDock() {
     <button type="button" data-fk="kirmizi" data-fs="home">🟥 Kırmızı (Ev)</button>
     <button type="button" data-fk="kirmizi" data-fs="away">🟥 Kırmızı (Dep)</button>
     <button type="button" data-stinger="__brand__">🎬 Geçiş</button>
+    <button type="button" data-sound-test="gol">🔊 Gol Sesi</button>
+    <button type="button" data-sound-test="iptal">🔊 VAR Sesi</button>
+    <button type="button" data-sound-test="kirmizi">🔊 Kırmızı Sesi</button>
     <button type="button" class="fd-close" aria-label="Kapat">×</button>`;
   dock.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
     if (!btn) return;
     if (btn.classList.contains("fd-close")) { dock.remove(); return; }
+    if (btn.dataset.soundTest) {
+      playEventSound(btn.dataset.soundTest);
+      return;
+    }
     if (btn.dataset.stinger) {
       const lp = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
       if (lp[0] === "mac") {
