@@ -1273,6 +1273,7 @@ function dayHighlightsHTML(list, names) {
     <section class="hl-strip" aria-label="Günün öne çıkanları">
       <div class="hl-head">
         <span class="hl-title">Günün öne çıkanları</span>
+        <button class="hl-action" type="button" data-coupon-open>🎫 Otomatik kupon oluştur ›</button>
       </div>
       <div class="hl-grid">
         ${cards.map((c) => {
@@ -1402,9 +1403,6 @@ async function viewHome() {
     <div class="page-head${state.filterOpen ? " filter-open" : ""}">
       <div class="page-title">
         <h1>Yaklaşan maçlar</h1>
-        <button class="coupon-btn" type="button" data-coupon-open>
-          <span aria-hidden="true">🎫</span> Otomatik kupon
-        </button>
       </div>
       <p class="sub">Önümüzdeki ${meta.window_days} günün maçları · ${predictions} tahmin ·
         <a href="#/model">model ne kadar isabetli?</a></p>
@@ -4199,26 +4197,38 @@ function couponDayLabel(key) {
   });
 }
 
+let lastAutoCoupons = {};
+
 function renderCouponBody() {
   const host = el("filter-host");
   const body = host.querySelector(".coupon-body");
   if (!body) return;
   const selected = state.couponDay ?? todayKey();
+  const stake = state.couponStake ?? 100;
   const dayCandidates = couponCandidates.filter((candidate) =>
     dayKey(candidate.match.kickoff) === selected);
+  const stakes = [50, 100, 250, 500];
   body.innerHTML = `
-    <div class="coupon-days" aria-label="Kupon tarihi">
-      ${[0, 1, 2, 3, 4, 5, 6].map((offset) => {
-        const key = shiftKey(todayKey(), offset);
-        const count = couponCandidates.filter((candidate) =>
-          dayKey(candidate.match.kickoff) === key).length;
-        return `<button class="coupon-day${key === selected ? " on" : ""}"
-          type="button" data-coupon-day="${key}" aria-pressed="${key === selected}">
-          <span>${esc(couponDayLabel(key))}</span><b>${count} maç</b>
-        </button>`;
-      }).join("")}
+    <div class="coupon-toolbar">
+      <div class="coupon-days" aria-label="Kupon tarihi">
+        ${[0, 1, 2, 3, 4, 5, 6].map((offset) => {
+          const key = shiftKey(todayKey(), offset);
+          const count = couponCandidates.filter((candidate) =>
+            dayKey(candidate.match.kickoff) === key).length;
+          return `<button class="coupon-day${key === selected ? " on" : ""}${count === 0 ? " is-empty" : ""}"
+            type="button" data-coupon-day="${key}" aria-pressed="${key === selected}">
+            <span>${esc(couponDayLabel(key))}</span><b>${count}</b>
+          </button>`;
+        }).join("")}
+      </div>
+      <div class="coupon-stakes" aria-label="Tutar">
+        <span class="cs-lbl">Tutar</span>
+        ${stakes.map((amt) => `
+          <button type="button" class="cs-chip${amt === stake ? " on" : ""}"
+            data-coupon-stake="${amt}" aria-pressed="${amt === stake}">${amt} ₺</button>`).join("")}
+      </div>
     </div>
-    ${couponPanelHTML(dayCandidates)}`;
+    ${couponPanelHTML(dayCandidates, stake)}`;
 }
 
 async function openCouponModal() {
@@ -4230,9 +4240,12 @@ async function openCouponModal() {
   }
   host.innerHTML = `
     <div class="coupon-scrim" data-coupon-close aria-hidden="true"></div>
-    <div class="coupon-panel" role="dialog" aria-label="Otomatik kupon">
+    <div class="coupon-panel" role="dialog" aria-label="Otomatik kupon stüdyosu">
       <div class="coupon-head">
-        <div><b>Otomatik kupon</b><span id="coupon-selected-leagues">Seçili ligler hazırlanıyor…</span></div>
+        <div>
+          <h2>🎫 Otomatik Kupon Stüdyosu</h2>
+          <span id="coupon-selected-leagues">Resmi İddaa oranları taranıyor…</span>
+        </div>
         <button class="icon-btn" type="button" data-coupon-close aria-label="Kapat">✕</button>
       </div>
       <div class="coupon-body"><div class="empty">Kuponlar hazırlanıyor…</div></div>
@@ -4251,7 +4264,7 @@ async function openCouponModal() {
     const leagueLabel = host.querySelector("#coupon-selected-leagues");
     if (leagueLabel) {
       leagueLabel.textContent = names.length
-        ? `Resmi İddaa oranları · ${names.length} lig · ${names.join(", ")}`
+        ? `Resmi İddaa oranları · ${names.length} aktif lig · modelin en güçlü 1X2 seçimleri`
         : "Seçili lig yok";
     }
     const [loaded, iddaaEvents] = await Promise.all([
@@ -4337,40 +4350,70 @@ function targetRange(target) {
   return { min: 50, max: 1000 };
 }
 
-function couponPanelHTML(candidates) {
+function couponPanelHTML(candidates, stake = 100) {
+  lastAutoCoupons = {};
   if (!candidates.length) {
     return `<div class="empty">Seçili liglerde bu gün için İddaa bülteninde oranlı maç bulunmuyor.</div>
       <p class="coupon-disclaimer">Oranlar Türkiye yasal İddaa bülteninden alınır; maç başlangıcına göre değişebilir.</p>`;
   }
   const specs = [
-    { target: 8, title: "10'un altında", cls: "low" },
-    { target: 30, title: "10–50 arası", cls: "mid" },
-    { target: 70, title: "50+'lık kupon", cls: "high" },
+    { target: 8, title: "Düşük Risk", badge: "10 Altı", cls: "low" },
+    { target: 30, title: "Orta Risk", badge: "10–50 Arası", cls: "mid" },
+    { target: 70, title: "Yüksek Oran", badge: "50+ Sürpriz", cls: "high" },
   ];
   const cards = specs.map((spec) => {
     const range = targetRange(spec.target);
     const coupon = beamCoupon(candidates, spec.target, range.max);
     if (!coupon) {
       return `<section class="coupon-card ${spec.cls}">
-        <h2>${esc(spec.title)}</h2><div class="empty">Yeterli maç bulunamadı.</div>
+        <div class="coupon-card-head">
+          <div><span class="cc-badge">${esc(spec.badge)}</span><h2>${esc(spec.title)}</h2></div>
+        </div>
+        <div class="empty">Bu aralık için yeterli maç bulunamadı.</div>
       </section>`;
     }
-    const rows = coupon.picks.map((pick) => `
-      <div class="coupon-match">
-        <div>
-          <span>${esc(pick.leagueName)}</span>
-          <b>${esc(pick.match.home.name)} – ${esc(pick.match.away.name)}</b>
-          <small>${timeIn(pick.match.kickoff)} · ${esc(dayLabel(pick.match.kickoff))}</small>
+    lastAutoCoupons[spec.cls] = coupon;
+    const combProb = coupon.picks.reduce((acc, p) => acc * (p.probability || 0.25), 1);
+    const payout = Math.round(coupon.odds * stake);
+    const rows = coupon.picks.map((pick) => {
+      const m = pick.match;
+      const hn = m.home.short || m.home.name;
+      const an = m.away.short || m.away.name;
+      return `
+      <a class="coupon-match" href="#/mac/${encodeURIComponent(m.id)}" data-coupon-close>
+        <div class="cm-left">
+          <div class="cm-crests">${crest(m.home.id)}${crest(m.away.id)}</div>
+          <div class="cm-meta">
+            <b>${esc(hn)} – ${esc(an)}</b>
+            <small>${esc(pick.leagueName)} · ${timeIn(m.kickoff)}</small>
+          </div>
         </div>
-        <div class="coupon-pick"><b>${esc(pick.outcome)}</b><span>${pick.odds.toFixed(2)}</span></div>
-      </div>`).join("");
+        <div class="coupon-pick">
+          <span class="cp-chip"><i>MS ${esc(pick.outcome)}</i><b>${pick.odds.toFixed(2)}</b></span>
+          <small>Model %${pct(pick.probability)}</small>
+        </div>
+      </a>`;
+    }).join("");
     return `<section class="coupon-card ${spec.cls}" data-coupon-card="${spec.cls}">
-      <div class="coupon-card-head"><h2>${esc(spec.title)}</h2>
-        <b class="coupon-total">${coupon.odds.toFixed(2)} oran</b></div>
-      ${rows}
-      <button class="coupon-copy" type="button" data-copy-coupon="${spec.cls}">
-        Kuponu kopyala
-      </button>
+      <div class="coupon-card-head">
+        <div>
+          <span class="cc-badge">${esc(spec.badge)} · ${coupon.picks.length} maç</span>
+          <h2>${esc(spec.title)}</h2>
+        </div>
+        <div class="cc-total-box">
+          <b class="coupon-total">${coupon.odds.toFixed(2)}x</b>
+          <small>${stake} ₺ → ${payout.toLocaleString("tr-TR")} ₺</small>
+        </div>
+      </div>
+      <div class="cc-prob-bar">
+        <span>Birleşik model olasılığı</span>
+        <b>%${(combProb * 100).toFixed(1)}</b>
+      </div>
+      <div class="cc-rows">${rows}</div>
+      <div class="cc-actions">
+        <button class="cc-btn primary" type="button" data-import-coupon="${spec.cls}">+ Sepete aktar</button>
+        <button class="cc-btn ghost" type="button" data-copy-coupon="${spec.cls}">Kopyala</button>
+      </div>
     </section>`;
   });
   return `<div class="coupon-cards">${cards.join("")}</div>
@@ -4876,6 +4919,43 @@ const onContentClick = (event) => {
     return renderCouponBody();
   }
 
+  const couponStake = event.target.closest("[data-coupon-stake]");
+  if (couponStake) {
+    state.couponStake = Number(couponStake.dataset.couponStake) || 100;
+    return renderCouponBody();
+  }
+
+  const importCoupon = event.target.closest("[data-import-coupon]");
+  if (importCoupon) {
+    const coupon = lastAutoCoupons[importCoupon.dataset.importCoupon];
+    if (coupon?.picks?.length) {
+      const items = coupon.picks.map((pick) => {
+        const m = pick.match;
+        const hn = m.home.short || m.home.name;
+        const an = m.away.short || m.away.name;
+        const lbl = pick.outcome === "1" ? `MS 1 (${hn})`
+          : pick.outcome === "2" ? `MS 2 (${an})` : "MS X (Ber.)";
+        return {
+          matchId: m.id,
+          homeId: m.home.id,
+          awayId: m.away.id,
+          homeName: hn,
+          awayName: an,
+          kickoff: m.kickoff,
+          league: pick.league,
+          marketKey: pick.outcome,
+          marketLabel: lbl,
+          prob: pick.probability,
+        };
+      });
+      saveSlip(items);
+      state.couponOpen = false;
+      el("filter-host").innerHTML = "";
+      toast(`${items.length} maç kişisel kupon sepetine aktarıldı`);
+    }
+    return;
+  }
+
   if (event.target.closest("[data-coupon-close]")
       || event.target.classList.contains("coupon-scrim")) {
     state.couponOpen = false;
@@ -4932,15 +5012,15 @@ const onContentClick = (event) => {
     const title = card.querySelector("h2")?.textContent ?? "Kupon";
     const total = card.querySelector(".coupon-total")?.textContent ?? "";
     const rows = [...card.querySelectorAll(".coupon-match")].map((row) => {
-      const match = row.querySelector("b")?.textContent ?? "";
-      const out = row.querySelector(".coupon-pick b")?.textContent ?? "";
-      const odds = row.querySelector(".coupon-pick span")?.textContent ?? "";
+      const match = row.querySelector(".cm-meta b")?.textContent ?? "";
+      const out = row.querySelector(".cp-chip i")?.textContent ?? "";
+      const odds = row.querySelector(".cp-chip b")?.textContent ?? "";
       return `${match} — ${out} (${odds})`;
     });
-    const text = `${title}\n${rows.join("\n")}\n${total}`;
+    const text = `${title}\n${rows.join("\n")}\nToplam: ${total}`;
     navigator.clipboard?.writeText(text).then(() => {
-      copyCoupon.textContent = "Kopyalandı";
-      setTimeout(() => { copyCoupon.textContent = "Kuponu kopyala"; }, 1600);
+      copyCoupon.textContent = "Kopyalandı ✓";
+      setTimeout(() => { copyCoupon.textContent = "Kopyala"; }, 1600);
     }).catch(() => {});
     return;
   }
@@ -6331,6 +6411,7 @@ function setSearch(open) {
 }
 
 el("search-btn").addEventListener("click", () => setSearch(el("search").hidden));
+el("coupon-nav-btn")?.addEventListener("click", openCouponModal);
 el("notify-toggle").addEventListener("click", toggleNotify);
 syncNotifyButton();
 el("sound-toggle")?.addEventListener("click", toggleSound);
