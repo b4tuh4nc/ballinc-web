@@ -4743,7 +4743,7 @@ el("filter-host").addEventListener("click", onContentClick);
 
   view.addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch") return;
-    const target = e.target.closest(".ps-spotlight, .pitch.is-3d");
+    const target = e.target.closest(".pred-spotlight, .pitch.is-3d");
     if (activeEl && activeEl !== target) {
       activeEl.classList.remove("is-tilting");
       activeEl.style.removeProperty("--rx");
@@ -4758,7 +4758,7 @@ el("filter-host").addEventListener("click", onContentClick);
     const nx = (e.clientX - r.left) / Math.max(1, r.width);   // 0..1
     const ny = (e.clientY - r.top) / Math.max(1, r.height);   // 0..1
     target.classList.add("is-tilting");
-    if (target.classList.contains("ps-spotlight")) {
+    if (target.classList.contains("pred-spotlight")) {
       const rx = (0.5 - ny) * 9;
       const ry = (nx - 0.5) * 11;
       target.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
