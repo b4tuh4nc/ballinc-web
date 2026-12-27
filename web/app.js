@@ -6424,38 +6424,132 @@ function playEventSound(kind = "gol") {
   if (!ctx) return;
   const now = ctx.currentTime;
 
-  const tone = (freq, start, dur, { type = "triangle", gain = 0.14, freqEnd = null } = {}) => {
+  const tone = (freq, start, dur, { type = "triangle", gain = 0.14, freqEnd = null, filterHz = null } = {}) => {
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, start);
     if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, start + dur);
     g.gain.setValueAtTime(0.0001, start);
-    g.gain.linearRampToValueAtTime(gain, start + 0.015);
+    g.gain.linearRampToValueAtTime(gain, start + 0.018);
     g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    osc.connect(g);
+    if (filterHz) {
+      const f = ctx.createBiquadFilter();
+      f.type = "lowpass";
+      f.frequency.setValueAtTime(filterHz, start);
+      osc.connect(f);
+      f.connect(g);
+    } else {
+      osc.connect(g);
+    }
     g.connect(ctx.destination);
     osc.start(start);
-    osc.stop(start + dur + 0.02);
+    osc.stop(start + dur + 0.03);
+  };
+
+  const makeNoise = (dur) => {
+    const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      last = (last + 0.06 * w) / 1.06;
+      ch[i] = last * 2.8 + w * 0.25;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    return src;
+  };
+
+  // Gerçekçi hakem düdüğü: çift frekans + 34Hz bilye titremesi (trill) + nefes havası
+  const whistle = (start, dur, { pitch = 2760, gain = 0.13 } = {}) => {
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.0001, start);
+    master.gain.linearRampToValueAtTime(gain, start + 0.022);
+    master.gain.setValueAtTime(gain * 0.92, start + Math.max(0.04, dur - 0.045));
+    master.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    master.connect(ctx.destination);
+
+    const o1 = ctx.createOscillator();
+    const o2 = ctx.createOscillator();
+    o1.type = "sine";
+    o2.type = "sine";
+    o1.frequency.setValueAtTime(pitch, start);
+    o2.frequency.setValueAtTime(pitch * 1.055, start);
+
+    // Bilye titremesi (LFO)
+    const lfo = ctx.createOscillator();
+    const lfoFreqGain = ctx.createGain();
+    lfo.frequency.setValueAtTime(34, start);
+    lfoFreqGain.gain.setValueAtTime(85, start);
+    lfo.connect(lfoFreqGain);
+    lfoFreqGain.connect(o1.frequency);
+    lfoFreqGain.connect(o2.frequency);
+
+    const g1 = ctx.createGain(); g1.gain.value = 0.65;
+    const g2 = ctx.createGain(); g2.gain.value = 0.35;
+    o1.connect(g1); g1.connect(master);
+    o2.connect(g2); g2.connect(master);
+
+    // Nefes hava sesi
+    const air = makeNoise(dur + 0.05);
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(pitch * 1.1, start);
+    bp.Q.value = 3.2;
+    const airGain = ctx.createGain();
+    airGain.gain.value = 0.22;
+    air.connect(bp); bp.connect(airGain); airGain.connect(master);
+
+    o1.start(start); o2.start(start); lfo.start(start); air.start(start);
+    o1.stop(start + dur + 0.02); o2.stop(start + dur + 0.02);
+    lfo.stop(start + dur + 0.02); air.stop(start + dur + 0.02);
+  };
+
+  // Stadyum tribün uğultusu / tezahürat dalgası
+  const crowdRoar = (start, dur, { peak = 0.2, bright = 1050 } = {}) => {
+    const src = makeNoise(dur + 0.1);
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(360, start);
+    bp.frequency.exponentialRampToValueAtTime(bright, start + dur * 0.32);
+    bp.frequency.exponentialRampToValueAtTime(520, start + dur);
+    bp.Q.value = 0.9;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.linearRampToValueAtTime(peak, start + dur * 0.22);
+    g.gain.setValueAtTime(peak * 0.82, start + dur * 0.58);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+    src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+    src.start(start);
+    src.stop(start + dur + 0.05);
   };
 
   if (kind === "gol") {
-    // Stadyum gol akoru: sıcak bas vurgu + yükselen majör arpej (C5-E5-G5-C6)
-    tone(130.81, now, 0.35, { type: "sine", gain: 0.18, freqEnd: 98 });
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-      tone(f, now + i * 0.075, 0.38, { type: "triangle", gain: 0.12 });
+    // Kısa hakem gol düdüğü + stadyum tribün coşkusu + TV yayın gol fanfarı
+    whistle(now, 0.16, { pitch: 2820, gain: 0.09 });
+    crowdRoar(now + 0.06, 1.35, { peak: 0.24, bright: 1250 });
+    tone(110, now + 0.08, 0.45, { type: "sine", gain: 0.2, freqEnd: 72 });
+    [261.63, 329.63, 392.0, 523.25].forEach((f, i) => {
+      tone(f, now + 0.1 + i * 0.07, 0.62, { type: "sawtooth", gain: 0.065, filterHz: 1500 });
+      tone(f * 2, now + 0.1 + i * 0.07, 0.48, { type: "triangle", gain: 0.055 });
     });
   } else if (kind === "iptal") {
-    // VAR iptal: iki tonlu alçalan uyarı
-    tone(392.0, now, 0.22, { type: "sine", gain: 0.13, freqEnd: 349.23 });
-    tone(311.13, now + 0.19, 0.3, { type: "sine", gain: 0.13, freqEnd: 261.63 });
+    // TV VAR sinyal tonu + kısa hakem düdüğü + iptal iniş tonu
+    tone(880, now, 0.13, { type: "sine", gain: 0.1 });
+    tone(659.25, now + 0.12, 0.16, { type: "sine", gain: 0.1 });
+    whistle(now + 0.24, 0.19, { pitch: 2580, gain: 0.11 });
+    tone(329.63, now + 0.44, 0.34, { type: "triangle", gain: 0.11, freqEnd: 233.08 });
   } else if (kind === "kirmizi") {
-    // Hakem düdüğü: iki keskin kısa-uzun vuruş
-    tone(2680, now, 0.14, { type: "sine", gain: 0.09, freqEnd: 2560 });
-    tone(2740, now + 0.19, 0.26, { type: "sine", gain: 0.1, freqEnd: 2600 });
+    // Kırmızı kart: kısa uyarı düdüğü + uzun keskin hakem düdüğü + gergin tribün uğultusu
+    whistle(now, 0.16, { pitch: 2840, gain: 0.13 });
+    whistle(now + 0.22, 0.52, { pitch: 2740, gain: 0.15 });
+    crowdRoar(now + 0.18, 0.9, { peak: 0.12, bright: 680 });
   } else if (kind === "confirm") {
-    tone(587.33, now, 0.14, { type: "sine", gain: 0.08 });
-    tone(880.0, now + 0.08, 0.18, { type: "sine", gain: 0.08 });
+    whistle(now, 0.12, { pitch: 2780, gain: 0.08 });
   }
 }
 
@@ -6625,11 +6719,11 @@ async function openSlipModal() {
   const host = el("filter-host");
   host.innerHTML = `
     <div class="coupon-scrim slip-scrim" data-slip-close aria-hidden="true"></div>
-    <section class="coupon-modal slip-modal" role="dialog" aria-label="Kişisel kupon sepetim">
+    <section class="coupon-panel slip-modal" role="dialog" aria-label="Kişisel kupon sepetim">
       <div class="coupon-head">
         <div>
           <h2>🎫 Kuponum</h2>
-          <p class="muted">Seçtiğin tahminler · resmi İddaa 1X2 oranları ile birleşik hesap</p>
+          <span>Seçtiğin tahminler · resmi İddaa 1X2 oranları ile birleşik hesap</span>
         </div>
         <button class="icon-btn" type="button" data-slip-close aria-label="Kapat">✕</button>
       </div>
