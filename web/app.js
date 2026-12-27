@@ -61,10 +61,10 @@ function playLeagueStinger(code, { name = "", direction = 1 } = {}) {
   stingerTimer = setTimeout(() => {
     elStinger.remove();
     stingerTimer = null;
-  }, 760);
+  }, 1050);
 
-  // Ekran şeritle tam kapandığı anda (~215ms) yeni içeriği arkada değiştir.
-  return new Promise((resolve) => setTimeout(resolve, 215));
+  // Ekran şeritle tam kapandığı anda (~280ms) yeni içeriği arkada değiştir.
+  return new Promise((resolve) => setTimeout(resolve, 280));
 }
 
 const TZ = "Europe/Istanbul";
@@ -4786,11 +4786,18 @@ function mountLocalFlashDock() {
     <button type="button" data-fk="iptal" data-fs="away">VAR İptal (Dep)</button>
     <button type="button" data-fk="kirmizi" data-fs="home">🟥 Kırmızı (Ev)</button>
     <button type="button" data-fk="kirmizi" data-fs="away">🟥 Kırmızı (Dep)</button>
+    <button type="button" data-stinger="__brand__">🎬 Geçiş</button>
     <button type="button" class="fd-close" aria-label="Kapat">×</button>`;
   dock.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
     if (!btn) return;
     if (btn.classList.contains("fd-close")) { dock.remove(); return; }
+    if (btn.dataset.stinger) {
+      const lp = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+      const code = lp[0] === "lig" && lp[1] ? decodeURIComponent(lp[1]) : "__brand__";
+      playLeagueStinger(code, { name: code === "__brand__" ? "Ballinc" : code, direction: 1 });
+      return;
+    }
     window.previewFlash(btn.dataset.fk, btn.dataset.fs);
   });
   document.body.appendChild(dock);

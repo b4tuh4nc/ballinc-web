@@ -4443,16 +4443,16 @@ body.cal-open .datestrip { z-index: 60; }
 }
 
 .league-stinger.dir-r .ls-blade-1 {
-  animation: lsSweepR .68s cubic-bezier(.72, 0, .28, 1) both;
+  animation: lsSweepR .95s cubic-bezier(.72, 0, .28, 1) both;
 }
 .league-stinger.dir-r .ls-blade-2 {
-  animation: lsSweepR .64s cubic-bezier(.72, 0, .28, 1) .045s both;
+  animation: lsSweepR .90s cubic-bezier(.72, 0, .28, 1) .055s both;
 }
 .league-stinger.dir-l .ls-blade-1 {
-  animation: lsSweepL .68s cubic-bezier(.72, 0, .28, 1) both;
+  animation: lsSweepL .95s cubic-bezier(.72, 0, .28, 1) both;
 }
 .league-stinger.dir-l .ls-blade-2 {
-  animation: lsSweepL .64s cubic-bezier(.72, 0, .28, 1) .045s both;
+  animation: lsSweepL .90s cubic-bezier(.72, 0, .28, 1) .055s both;
 }
 
 .ls-emblem {
@@ -4465,10 +4465,10 @@ body.cal-open .datestrip { z-index: 60; }
   will-change: transform, opacity;
 }
 .league-stinger.dir-r .ls-emblem {
-  animation: lsLogoR .68s cubic-bezier(.22, .8, .28, 1) both;
+  animation: lsLogoR .95s cubic-bezier(.22, .8, .28, 1) both;
 }
 .league-stinger.dir-l .ls-emblem {
-  animation: lsLogoL .68s cubic-bezier(.22, .8, .28, 1) both;
+  animation: lsLogoL .95s cubic-bezier(.22, .8, .28, 1) both;
 }
 
 .ls-logo-ring {
