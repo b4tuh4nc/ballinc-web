@@ -5122,7 +5122,7 @@ document.addEventListener("click", (event) => {
 el("view").addEventListener("click", onContentClick);
 el("filter-host").addEventListener("click", onContentClick);
 
-// 3D Holografik Tahmin Kartı + 3D Stadyum Sahası fare paralaksı
+// 3D Holografik Tahmin Kartı fare paralaksı (kadro sahası sabit 3D açıda kalır)
 (() => {
   const view = el("view");
   if (!view || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
@@ -5130,34 +5130,25 @@ el("filter-host").addEventListener("click", onContentClick);
 
   view.addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch") return;
-    const target = e.target.closest(".pred-spotlight, .pitch.is-3d");
+    const target = e.target.closest(".pred-spotlight");
     if (activeEl && activeEl !== target) {
       activeEl.classList.remove("is-tilting");
       activeEl.style.removeProperty("--rx");
       activeEl.style.removeProperty("--ry");
-      activeEl.style.removeProperty("--px");
-      activeEl.style.removeProperty("--py");
       activeEl = null;
     }
     if (!target) return;
     activeEl = target;
     const r = target.getBoundingClientRect();
-    const nx = (e.clientX - r.left) / Math.max(1, r.width);   // 0..1
-    const ny = (e.clientY - r.top) / Math.max(1, r.height);   // 0..1
+    const nx = (e.clientX - r.left) / Math.max(1, r.width);
+    const ny = (e.clientY - r.top) / Math.max(1, r.height);
     target.classList.add("is-tilting");
-    if (target.classList.contains("pred-spotlight")) {
-      const rx = (0.5 - ny) * 9;
-      const ry = (nx - 0.5) * 11;
-      target.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
-      target.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
-      target.style.setProperty("--mx", `${(nx * 100).toFixed(1)}%`);
-      target.style.setProperty("--my", `${(ny * 100).toFixed(1)}%`);
-    } else {
-      const px = (0.5 - ny) * 6;
-      const py = (nx - 0.5) * 8;
-      target.style.setProperty("--px", `${px.toFixed(2)}deg`);
-      target.style.setProperty("--py", `${py.toFixed(2)}deg`);
-    }
+    const rx = (0.5 - ny) * 9;
+    const ry = (nx - 0.5) * 11;
+    target.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+    target.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+    target.style.setProperty("--mx", `${(nx * 100).toFixed(1)}%`);
+    target.style.setProperty("--my", `${(ny * 100).toFixed(1)}%`);
   }, { passive: true });
 
   view.addEventListener("pointerleave", () => {
@@ -5165,8 +5156,6 @@ el("filter-host").addEventListener("click", onContentClick);
     activeEl.classList.remove("is-tilting");
     activeEl.style.removeProperty("--rx");
     activeEl.style.removeProperty("--ry");
-    activeEl.style.removeProperty("--px");
-    activeEl.style.removeProperty("--py");
     activeEl = null;
   });
 })();
