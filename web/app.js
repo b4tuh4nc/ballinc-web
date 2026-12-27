@@ -4153,20 +4153,38 @@ async function fetchIddaaOdds() {
     an: normalizeIddaaTeam(ev.a),
     d: Number.isFinite(ev.d) ? ev.d * 1000 : null,
     o: ev.o,
+    ou25: ev.ou25 ?? null,
+    btts: ev.btts ?? null,
   }));
   iddaaCache = { at: Date.now(), events };
   return events;
 }
 
-function findIddaaOdds(match, iddaaEvents) {
+function findIddaaEvent(match, iddaaEvents) {
   const kickoffMs = Date.parse(match.kickoff);
-  for (const ev of iddaaEvents) {
+  for (const ev of iddaaEvents ?? []) {
     if (ev.d !== null && Number.isFinite(kickoffMs)
         && Math.abs(ev.d - kickoffMs) > 6 * 3600_000) continue;
     if (iddaaTeamMatches(match.home, ev.hn) && iddaaTeamMatches(match.away, ev.an)) {
-      return ev.o;
+      return ev;
     }
   }
+  return null;
+}
+
+function findIddaaOdds(match, iddaaEvents) {
+  return findIddaaEvent(match, iddaaEvents)?.o ?? null;
+}
+
+function iddaaOddForMarket(ev, marketKey) {
+  if (!ev) return null;
+  if (marketKey === "1") return ev.o?.[0] ?? null;
+  if (marketKey === "X") return ev.o?.[1] ?? null;
+  if (marketKey === "2") return ev.o?.[2] ?? null;
+  if (marketKey === "U25") return ev.ou25?.[0] ?? null;
+  if (marketKey === "O25") return ev.ou25?.[1] ?? null;
+  if (marketKey === "BTTS1") return ev.btts?.[0] ?? null;
+  if (marketKey === "BTTS0") return ev.btts?.[1] ?? null;
   return null;
 }
 
@@ -4592,6 +4610,7 @@ async function route() {
       <span class="muted">${esc(err.message)}</span></div>`;
   }
   await paintNav();
+  hydrateSlipQuickOdds();
   // Proxy adresi meta.json'dan paintNav içinde ayarlanıyor; ilk canlı isteği
   // bundan önce başlarsa yanlışlıkla FotMob'a doğrudan gidiyor.
   applyLive();
@@ -6751,20 +6770,71 @@ function slipQuickHTML(match, cm) {
   const current = loadSlip().find((s) => s.matchId === match.id)?.marketKey ?? null;
 
   return `
-    <div class="slip-quick" aria-label="Kupon sepetine hızlı ekle">
-      <span class="sq-label">🎫 Kupona ekle</span>
+    <div class="slip-quick" data-slip-bar
+         data-home="${esc(match.home.name)}" data-home-short="${esc(hn)}"
+         data-away="${esc(match.away.name)}" data-away-short="${esc(an)}"
+         data-kickoff="${esc(match.kickoff)}"
+         aria-label="Kupon sepetine hızlı ekle">
+      <div class="sq-head">
+        <span class="sq-label">🎫 Kupona ekle</span>
+        <small class="sq-src">İddaa oranları yükleniyor…</small>
+      </div>
       <div class="sq-pills">
         ${options.map((opt) => {
+          const fairOdd = (1 / Math.max(0.02, opt.prob)).toFixed(2);
           const payload = JSON.stringify({ ...base, marketKey: opt.key, marketLabel: opt.label, prob: opt.prob });
           const on = current === opt.key;
           return `<button type="button" class="sq-pill${on ? " on" : ""}"
             data-slip-pick="${esc(payload)}" data-slip-match="${esc(match.id)}" data-slip-key="${esc(opt.key)}"
-            aria-pressed="${on}">
-            <span>${esc(opt.short)}</span><b>%${pct(opt.prob)}</b>
+            data-fair-odd="${fairOdd}" aria-pressed="${on}">
+            <span class="sq-name">${esc(opt.short)}</span>
+            <em class="sq-odd is-fair" title="Model adil oran">${fairOdd}*</em>
+            <b>%${pct(opt.prob)}</b>
           </button>`;
         }).join("")}
       </div>
     </div>`;
+}
+
+async function hydrateSlipQuickOdds() {
+  const bar = document.querySelector("[data-slip-bar]");
+  if (!bar) return;
+  const srcEl = bar.querySelector(".sq-src");
+  const fakeMatch = {
+    home: { name: bar.dataset.home, short: bar.dataset.homeShort },
+    away: { name: bar.dataset.away, short: bar.dataset.awayShort },
+    kickoff: bar.dataset.kickoff,
+  };
+  try {
+    const events = await fetchIddaaOdds();
+    if (!bar.isConnected) return;
+    const ev = findIddaaEvent(fakeMatch, events);
+    if (!ev) {
+      if (srcEl) srcEl.textContent = "İddaa bülteninde henüz yok · *model adil oran";
+      return;
+    }
+    let matchedCount = 0;
+    bar.querySelectorAll("[data-slip-pick]").forEach((btn) => {
+      const oddEl = btn.querySelector(".sq-odd");
+      if (!oddEl) return;
+      const val = iddaaOddForMarket(ev, btn.dataset.slipKey);
+      if (Number.isFinite(val) && val >= 1.01) {
+        oddEl.textContent = val.toFixed(2);
+        oddEl.classList.remove("is-fair");
+        oddEl.classList.add("is-iddaa");
+        oddEl.title = "Resmi İddaa oranı";
+        matchedCount += 1;
+      }
+    });
+    if (srcEl) {
+      srcEl.textContent = matchedCount > 0
+        ? "Resmi İddaa oranları · *korner model adil oran"
+        : "*Model adil oran";
+      if (matchedCount > 0) srcEl.classList.add("is-live");
+    }
+  } catch {
+    if (srcEl && bar.isConnected) srcEl.textContent = "*Model adil oran";
+  }
 }
 
 let slipIddaaEvents = null;
@@ -6782,7 +6852,7 @@ async function openSlipModal() {
       <div class="coupon-head">
         <div>
           <h2>🎫 Kuponum</h2>
-          <span>Seçtiğin tahminler · resmi İddaa 1X2 oranları ile birleşik hesap</span>
+          <span>Seçtiğin tahminler · resmi İddaa oranları (1X2, 2.5 Alt/Üst, KG) ile birleşik hesap</span>
         </div>
         <button class="icon-btn" type="button" data-slip-close aria-label="Kapat">✕</button>
       </div>
@@ -6815,25 +6885,24 @@ function renderSlipModalBody(loadingOdds = false) {
   const rowsHTML = slip.map((item) => {
     combinedProb *= Math.max(0.01, Number(item.prob) || 0.01);
     let oddVal = null;
-    if (slipIddaaEvents && (item.marketKey === "1" || item.marketKey === "X" || item.marketKey === "2")) {
+    const supportsIddaa = ["1", "X", "2", "O25", "U25", "BTTS1", "BTTS0"].includes(item.marketKey);
+    if (slipIddaaEvents && supportsIddaa) {
       const fakeMatch = {
         home: { name: item.homeName, short: item.homeName },
         away: { name: item.awayName, short: item.awayName },
         kickoff: item.kickoff,
       };
-      const odds = findIddaaOdds(fakeMatch, slipIddaaEvents);
-      if (odds) {
-        const idx = item.marketKey === "1" ? 0 : item.marketKey === "X" ? 1 : 2;
-        if (Number.isFinite(odds[idx]) && odds[idx] > 1) {
-          oddVal = odds[idx];
-          iddaaTotal *= oddVal;
-          iddaaMatched += 1;
-        }
+      const ev = findIddaaEvent(fakeMatch, slipIddaaEvents);
+      const v = iddaaOddForMarket(ev, item.marketKey);
+      if (Number.isFinite(v) && v >= 1.01) {
+        oddVal = v;
+        iddaaTotal *= oddVal;
+        iddaaMatched += 1;
       }
     }
     const oddBadge = oddVal != null
-      ? `<span class="slip-odd" title="Resmi İddaa 1X2 oranı">${oddVal.toFixed(2)}</span>`
-      : loadingOdds && ["1", "X", "2"].includes(item.marketKey)
+      ? `<span class="slip-odd" title="Resmi İddaa oranı">${oddVal.toFixed(2)}</span>`
+      : loadingOdds && supportsIddaa
         ? `<span class="slip-odd muted">…</span>`
         : `<span class="slip-odd muted" title="Model adil oran">${(1 / Math.max(0.02, item.prob)).toFixed(2)}*</span>`;
 
@@ -6880,7 +6949,7 @@ function renderSlipModalBody(loadingOdds = false) {
       <button type="button" class="slip-btn ghost" data-slip-clear>Sepeti temizle</button>
       <button type="button" class="slip-btn primary" data-copy-slip>Kuponu kopyala</button>
     </div>
-    <p class="slip-note">* İddaa yalnızca 1X2 pazarında eşleşir; diğer pazarlarda modelin adil karşılığı gösterilir. Bilgi amaçlıdır.</p>`;
+    <p class="slip-note">* Resmi İddaa oranları 1X2, 2.5 Alt/Üst ve KG pazarlarında otomatik çekilir; bültende olmayan pazarlarda modelin adil karşılığı gösterilir. Bilgi amaçlıdır.</p>`;
 }
 
 /* Marka ve "Tüm maçlar" bağlantıları "en başa dön" demek, "kaldığın yere

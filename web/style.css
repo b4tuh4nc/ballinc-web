@@ -5219,24 +5219,31 @@ tr.is-live {
 /* ─── Kişisel Kupon Sepeti ───────────────────────────────────────────────── */
 
 .slip-quick {
-  display: flex; align-items: center; gap: .55rem; flex-wrap: wrap;
-  padding: .5rem .72rem;
+  display: flex; flex-direction: column; gap: .45rem;
+  padding: .6rem .78rem;
   margin-bottom: .7rem;
   border-radius: 11px;
   background: var(--surface);
   border: 1px solid var(--border);
 }
-.sq-label {
-  font-size: .74rem; font-weight: 700; color: var(--text-muted);
-  white-space: nowrap; margin-right: .15rem;
+.sq-head {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  flex-wrap: wrap;
 }
+.sq-label {
+  font-size: .75rem; font-weight: 700; color: var(--text);
+  white-space: nowrap;
+}
+.sq-src {
+  font-size: .68rem; color: var(--text-muted);
+}
+.sq-src.is-live { color: var(--accent); font-weight: 600; }
 .sq-pills {
-  display: flex; align-items: center; gap: .36rem; flex-wrap: wrap;
-  flex: 1 1 auto;
+  display: flex; align-items: center; gap: .38rem; flex-wrap: wrap;
 }
 .sq-pill {
-  display: inline-flex; align-items: center; gap: .3rem;
-  padding: .28rem .56rem;
+  display: inline-flex; align-items: center; gap: .34rem;
+  padding: .3rem .58rem;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface-2);
@@ -5244,8 +5251,24 @@ tr.is-live {
   font: inherit; font-size: .74rem; cursor: pointer;
   transition: background .15s ease, border-color .15s ease, color .15s ease, transform .12s ease;
 }
+.sq-name { font-weight: 650; }
+.sq-odd {
+  font-style: normal;
+  padding: .05rem .34rem; border-radius: 5px;
+  font-size: .72rem; font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.sq-odd.is-iddaa {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+.sq-odd.is-fair {
+  background: var(--surface-3);
+  color: var(--text-muted);
+  font-weight: 600;
+}
 .sq-pill b {
-  font-weight: 700; color: var(--text-muted);
+  font-size: .69rem; font-weight: 650; color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 .sq-pill:hover {

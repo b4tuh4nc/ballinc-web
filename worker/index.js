@@ -735,22 +735,45 @@ async function fetchMatchPage(matchId) {
 export function extractIddaaOdds(payload) {
   const out = [];
   for (const ev of payload?.data?.events ?? []) {
-    const market = (ev.m ?? []).find((m) => m.t === 1 && m.st === 1);
-    if (!market) continue;
-    const byNo = new Map();
-    for (const outcome of market.o ?? []) {
-      const odd = Number(outcome.odd);
-      if (Number.isFinite(odd) && odd >= 1.01) byNo.set(outcome.no, odd);
-    }
-    const o1 = byNo.get(1);
-    const oX = byNo.get(2);
-    const o2 = byNo.get(3);
+    const markets = ev.m ?? [];
+    const readOutcomes = (m) => {
+      const byNo = new Map();
+      for (const outcome of m?.o ?? []) {
+        const odd = Number(outcome.odd);
+        if (Number.isFinite(odd) && odd >= 1.01) byNo.set(outcome.no, odd);
+      }
+      return byNo;
+    };
+
+    const m1x2 = markets.find((m) => m.t === 1 && m.st === 1);
+    if (!m1x2) continue;
+    const b1x2 = readOutcomes(m1x2);
+    const o1 = b1x2.get(1), oX = b1x2.get(2), o2 = b1x2.get(3);
     if (!o1 || !oX || !o2) continue;
+
+    let ou25 = null;
+    const mOu25 = markets.find((m) => m.t === 2 && m.st === 101 && Number(m.sov) === 2.5);
+    if (mOu25) {
+      const b = readOutcomes(mOu25);
+      const u = b.get(1), ov = b.get(2);
+      if (u && ov) ou25 = [u, ov];
+    }
+
+    let btts = null;
+    const mBtts = markets.find((m) => m.t === 2 && m.st === 89);
+    if (mBtts) {
+      const b = readOutcomes(mBtts);
+      const yes = b.get(1), no = b.get(2);
+      if (yes && no) btts = [yes, no];
+    }
+
     out.push({
       h: ev.hn ?? "",
       a: ev.an ?? "",
       d: Number.isFinite(ev.d) ? ev.d : null,
       o: [o1, oX, o2],
+      ou25,
+      btts,
     });
   }
   return out;
@@ -773,7 +796,7 @@ export default {
 
     const params = new URL(request.url).searchParams;
     if (params.get("iddaa") === "1") {
-      const key = "iddaa:v1";
+      const key = "iddaa:v2";
       const cached = memoryGet(key);
       if (cached) {
         return new Response(cached, {
