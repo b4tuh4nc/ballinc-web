@@ -2449,10 +2449,14 @@ tr.is-live {
 /* ─── Bildirim & ses düğmeleri ve bilgi çubuğu ───────────────────────────── */
 
 #notify-toggle.on,
-#sound-toggle.on { color: var(--accent); }
+#sound-toggle.on,
+#motion-toggle.on { color: var(--accent); }
 #sound-toggle .ico-sound-on { display: none; }
 #sound-toggle.on .ico-sound-on { display: block; }
 #sound-toggle.on .ico-sound-off { display: none; }
+#motion-toggle .ico-motion-on { display: none; }
+#motion-toggle.on .ico-motion-on { display: block; }
+#motion-toggle.on .ico-motion-off { display: none; }
 
 .toast {
   position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%);
@@ -5559,26 +5563,6 @@ body:has(#local-flash-dock) .slip-fab {
 }
 
 /* ─── Site İçi Animasyon Tercihi (Windows ayarından bağımsız) ───────────── */
-
-.footer-row {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: .75rem; flex-wrap: wrap;
-}
-.footer-row p { margin: 0; }
-.motion-toggle {
-  display: inline-flex; align-items: center; gap: .35rem;
-  padding: .28rem .65rem; border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface); color: var(--text-muted);
-  font: inherit; font-size: .74rem; font-weight: 600; cursor: pointer;
-  transition: border-color .15s ease, color .15s ease, background .15s ease;
-}
-.motion-toggle.on {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-}
-.motion-toggle:hover { border-color: var(--accent); }
 
 html[data-motion="off"] *,
 html[data-motion="off"] *::before,

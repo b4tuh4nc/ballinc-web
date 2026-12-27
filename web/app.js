@@ -185,8 +185,7 @@ function syncMotionButton() {
   if (!btn) return;
   btn.classList.toggle("on", on);
   btn.setAttribute("aria-pressed", String(on));
-  const lbl = btn.querySelector(".mt-lbl");
-  if (lbl) lbl.textContent = on ? "Animasyonlar: Açık" : "Animasyonlar: Kapalı";
+  btn.title = on ? "Animasyonlar açık (kapatmak için dokun)" : "Animasyonlar kapalı (açmak için dokun)";
 }
 function toggleMotion() {
   const next = !isMotionEnabled();
