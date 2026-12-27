@@ -187,16 +187,51 @@ function playLeagueStinger(code, { name = "", direction = 1, imgSrc = "", colors
   });
 }
 
+function parseHue(css) {
+  const m = /^hsl\(\s*(\d+)/.exec(String(css ?? ""));
+  return m ? Number(m[1]) : null;
+}
+
+function resolveVsColors(hPair, aPair) {
+  const [h1, h2] = hPair;
+  let [a1, a2] = aPair;
+  const hh = parseHue(h1);
+  const ah = parseHue(a1);
+  const bothMono = hh === null && ah === null;
+  const hueDiff = hh !== null && ah !== null
+    ? Math.min(Math.abs(hh - ah), 360 - Math.abs(hh - ah))
+    : 180;
+
+  if (bothMono) {
+    // İki takım da siyah-beyaz/monokromsa: sol koyu siyah-gümüş, sağ soğuk çelik-buz beyazı
+    return [[h1, h2], ["#283347", "#93c5fd"]];
+  }
+  if (hueDiff < 38) {
+    // İki takım aynı renkteyse (örn. iki kırmızı / iki mavi):
+    // deplasman kendi ikincil rengini taşısın; o da aynıysa şık deplasman kontrastı (koyu antrasit + altın)
+    const a2h = parseHue(a2);
+    const secDiff = a2h !== null && hh !== null
+      ? Math.min(Math.abs(hh - a2h), 360 - Math.abs(hh - a2h))
+      : 0;
+    if (a2h !== null && secDiff >= 38) {
+      a1 = hslCss(a2h, 0.62, 0.24);
+      a2 = hslCss(a2h, 0.90, 0.58);
+    } else {
+      a1 = "#1b2230";
+      a2 = "#f5c542";
+    }
+  }
+  return [[h1, h2], [a1, a2]];
+}
+
 function playMatchStinger({ homeId, awayId, homeName = "", awayName = "", label = "", direction = 1 } = {}) {
   if (!homeId || !awayId || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
     return Promise.resolve();
   }
   const hSrc = `assets/teams/${encodeURIComponent(homeId)}.png`;
   const aSrc = `assets/teams/${encodeURIComponent(awayId)}.png`;
-  const hCached = logoColorCache.get(hSrc);
-  const aCached = logoColorCache.get(aSrc);
-  const [h1, h2] = hCached ?? ["#163868", "#5c9dfa"];
-  const [a1, a2] = aCached ?? ["#6b161c", "#f04438"];
+  let hRaw = logoColorCache.get(hSrc) ?? ["#163868", "#5c9dfa"];
+  let aRaw = logoColorCache.get(aSrc) ?? ["#6b161c", "#f04438"];
 
   document.getElementById("league-stinger")?.remove();
   clearTimeout(stingerTimer);
@@ -205,13 +240,37 @@ function playMatchStinger({ homeId, awayId, homeName = "", awayName = "", label 
   elStinger.id = "league-stinger";
   elStinger.className = `league-stinger is-vs ${direction < 0 ? "dir-l" : "dir-r"}`;
   elStinger.setAttribute("aria-hidden", "true");
-  elStinger.style.setProperty("--ls-h1", h1);
-  elStinger.style.setProperty("--ls-h2", h2);
-  elStinger.style.setProperty("--ls-a1", a1);
-  elStinger.style.setProperty("--ls-a2", a2);
+
+  const applyPairs = () => {
+    const [[h1, h2], [a1, a2]] = resolveVsColors(hRaw, aRaw);
+    elStinger.style.setProperty("--ls-h1", h1);
+    elStinger.style.setProperty("--ls-h2", h2);
+    elStinger.style.setProperty("--ls-a1", a1);
+    elStinger.style.setProperty("--ls-a2", a2);
+  };
+  applyPairs();
+
+  // Yıldırım (zigzag) ayraçlı iki yarım + parlak elektrik çizgisi
+  const boltSvg = `<svg class="ls-bolt-svg" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="lsGradH" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="var(--ls-h1)"/>
+        <stop offset="100%" stop-color="var(--ls-h2)" stop-opacity=".48"/>
+      </linearGradient>
+      <linearGradient id="lsGradA" x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--ls-a1)"/>
+        <stop offset="100%" stop-color="var(--ls-a2)" stop-opacity=".48"/>
+      </linearGradient>
+    </defs>
+    <polygon points="0,0 565,0 475,215 545,215 430,415 495,415 415,600 0,600" fill="url(#lsGradH)"/>
+    <polygon points="565,0 1000,0 1000,600 415,600 495,415 430,415 545,215 475,215" fill="url(#lsGradA)"/>
+    <polyline class="ls-bolt-glow" points="565,0 475,215 545,215 430,415 495,415 415,600" fill="none" stroke="rgba(255,255,255,.38)" stroke-width="14" stroke-linejoin="miter"/>
+    <polyline class="ls-bolt-core" points="565,0 475,215 545,215 430,415 495,415 415,600" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="miter"/>
+  </svg>`;
+
   elStinger.innerHTML = `
     <div class="ls-blade ls-blade-1 is-vs"></div>
-    <div class="ls-blade ls-blade-2 is-vs"></div>
+    <div class="ls-blade ls-blade-2 is-vs">${boltSvg}</div>
     <div class="ls-emblem ls-vs-emblem">
       <div class="ls-vs-row">
         <div class="ls-logo-ring is-home">
@@ -227,20 +286,14 @@ function playMatchStinger({ homeId, awayId, homeName = "", awayName = "", label 
     </div>`;
   document.body.appendChild(elStinger);
 
-  if (!hCached) {
+  if (!logoColorCache.has(hSrc)) {
     extractLogoColors(hSrc).then((pair) => {
-      if (pair && elStinger.isConnected) {
-        elStinger.style.setProperty("--ls-h1", pair[0]);
-        elStinger.style.setProperty("--ls-h2", pair[1]);
-      }
+      if (pair && elStinger.isConnected) { hRaw = pair; applyPairs(); }
     });
   }
-  if (!aCached) {
+  if (!logoColorCache.has(aSrc)) {
     extractLogoColors(aSrc).then((pair) => {
-      if (pair && elStinger.isConnected) {
-        elStinger.style.setProperty("--ls-a1", pair[0]);
-        elStinger.style.setProperty("--ls-a2", pair[1]);
-      }
+      if (pair && elStinger.isConnected) { aRaw = pair; applyPairs(); }
     });
   }
 

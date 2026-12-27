@@ -4540,7 +4540,7 @@ body.cal-open .datestrip { z-index: 60; }
   color: #fff;
 }
 
-/* Maç içi çapraz çift renkli VS geçişi (Ev sahibi vs Deplasman) */
+/* Maç içi yıldırım ayraçlı çift renkli VS geçişi (Ev sahibi vs Deplasman) */
 .ls-blade-1.is-vs {
   background: linear-gradient(112deg,
     var(--ls-h2) 0%,
@@ -4549,15 +4549,26 @@ body.cal-open .datestrip { z-index: 60; }
     var(--ls-a2) 100%);
 }
 .ls-blade-2.is-vs {
-  background: linear-gradient(112deg,
-    color-mix(in srgb, var(--ls-h1) 76%, #080b10) 0%,
-    color-mix(in srgb, var(--ls-h1) 50%, #0b0f16) 49.4%,
-    rgba(255, 255, 255, .78) 49.7%,
-    rgba(255, 255, 255, .78) 50.3%,
-    color-mix(in srgb, var(--ls-a1) 50%, #0b0f16) 50.6%,
-    color-mix(in srgb, var(--ls-a1) 76%, #080b10) 100%);
+  background: #0a0e16;
   border-left: 3px solid var(--ls-h2);
   border-right: 3px solid var(--ls-a2);
+  overflow: hidden;
+}
+.ls-bolt-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ls-bolt-core,
+.ls-bolt-glow {
+  animation: lsBoltFlash .78s ease both;
+}
+@keyframes lsBoltFlash {
+  0%, 26% { opacity: .65; }
+  36%     { opacity: 1; }
+  46%     { opacity: .72; }
+  56%     { opacity: 1; }
+  100%    { opacity: .75; }
 }
 .ls-vs-row {
   display: flex;
