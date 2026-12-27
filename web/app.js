@@ -131,6 +131,12 @@ function extractLogoColors(src) {
 let stingerTimer = null;
 let matchClashSafety = null;
 let pendingMatchOpen = null;
+const matchClashCache = new Map();
+
+function rememberMatchClash(matchId, info) {
+  if (!matchId || !info?.homeId || !info?.awayId) return;
+  matchClashCache.set(matchId, info);
+}
 
 function buildClashMarkup({ hSrc, aSrc, homeName = "", awayName = "", label = "", loading = false }) {
   const boltSvg = `<svg class="ls-clash-bolt" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -3626,6 +3632,12 @@ async function viewMatch(id, tab) {
       const found = (candidate.results ?? []).find((m) => m.id === id);
       if (found) {
         const result = found.league ? found : { ...found, league: candidate.league ?? league.code };
+        rememberMatchClash(result.id, {
+          homeId: result.home?.id,
+          awayId: result.away?.id,
+          homeName: result.home?.short || result.home?.name || "",
+          awayName: result.away?.short || result.away?.name || "",
+        });
         noteLiveDays([result]);
         return viewResult(result, candidate, meta, tab);
       }
@@ -3634,6 +3646,12 @@ async function viewMatch(id, tab) {
       <div class="empty">Bu maç bulunamadı.</div>`;
   }
 
+  rememberMatchClash(match.id, {
+    homeId: match.home?.id,
+    awayId: match.away?.id,
+    homeName: match.home?.short || match.home?.name || "",
+    awayName: match.away?.short || match.away?.name || "",
+  });
   noteLiveDays([match]);
   const liveState = liveData.get(liveKey(match) ?? "");
   if (liveState?.finished && Number.isFinite(liveState.home) && Number.isFinite(liveState.away)) {
@@ -4582,8 +4600,9 @@ async function route() {
       });
     }
   }
-  const matchOpen = pendingMatchOpen;
+  const matchOpen = pendingMatchOpen ?? (isMatchRoute ? matchClashCache.get(matchRouteId) : null);
   pendingMatchOpen = null;
+  if (isMatchRoute && matchOpen) rememberMatchClash(matchRouteId, matchOpen);
   let usedClashLoader = false;
   if (showMatchLoader && view.dataset.painted) {
     if (matchOpen && openMatchClashLoader(matchOpen)) {
