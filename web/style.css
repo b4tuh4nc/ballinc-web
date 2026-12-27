@@ -141,13 +141,46 @@ img { max-width: 100%; }
   position: absolute;
   top: 47px;
   left: 50%;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  box-shadow: 0 3px 8px color-mix(in srgb, var(--accent) 22%, transparent);
+  background: radial-gradient(circle at 32% 28%,
+    rgba(255, 255, 255, .95) 0%,
+    color-mix(in srgb, var(--surface) 92%, #cfd8e3) 48%,
+    color-mix(in srgb, var(--accent) 28%, #0b1219) 100%);
+  box-shadow:
+    inset -4px -5px 8px rgba(0, 0, 0, .42),
+    inset 3px 3px 6px rgba(255, 255, 255, .65),
+    0 12px 18px color-mix(in srgb, var(--accent) 28%, rgba(0, 0, 0, .45));
   transform: translateX(-50%);
+  overflow: hidden;
 }
-.loading-ball svg { display: block; width: 100%; height: 100%; }
+.loading-ball::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, .62) 0%, transparent 44%);
+  pointer-events: none;
+}
+.loading-ball svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: .92;
+}
+.loading-cradle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  width: 150px;
+  height: 12px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--accent) 32%, rgba(0, 0, 0, .5)) 0%, transparent 72%);
+  pointer-events: none;
+}
 .swing-left { animation: cradle-left 1.2s linear infinite; }
 .swing-right { animation: cradle-right 1.2s linear infinite; }
 .loading-label { font-size: .82rem; font-weight: 600; }
@@ -2792,13 +2825,84 @@ body.cal-open .datestrip { z-index: 60; }
    türetilmiyor. Geniş ekranda yatay saha (ev solda), dar ekranda dikey --
    dar bir ekranda yatay saha okunmuyor. */
 
+/* 3D Stadyum Sahası + 2D/3D Geçiş Düğmesi */
+.pitch-stage {
+  position: relative;
+  margin: .2rem 0 1.2rem;
+}
+.pitch-stage.mode-3d {
+  perspective: 1150px;
+  padding: .4rem 0 1.35rem;
+}
+.pitch-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: .45rem;
+}
+.pitch-3d-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .28rem .68rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font: 650 .72rem/1 inherit;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.pitch-3d-btn.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
 .pitch {
   position: relative; width: 100%;
-  margin: .2rem 0 1rem;
+  margin: 0;
   border-radius: 10px; overflow: hidden;
   background:
     repeating-linear-gradient(90deg,
       #1f6b42 0 8%, #1c6440 8% 16%);
+  transition: transform .45s cubic-bezier(.22, 1, .36, 1), box-shadow .35s ease;
+}
+.pitch.is-3d {
+  overflow: visible;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(24deg + var(--px, 0deg))) rotateY(var(--py, 0deg));
+  box-shadow:
+    0 12px 0 #103923,
+    0 13px 0 rgba(255, 255, 255, .1),
+    0 28px 46px rgba(0, 0, 0, .48);
+}
+.pitch.is-3d.is-tilting {
+  transition: transform .08s linear;
+}
+.pitch.is-3d::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(255, 255, 255, .16) 0%, transparent 58%),
+    radial-gradient(ellipse at 50% 100%, rgba(0, 0, 0, .28) 0%, transparent 55%);
+  pointer-events: none;
+}
+.pitch.is-3d .pp {
+  transform: translate(-50%, -62%) translateZ(14px) rotateX(-24deg);
+  transform-style: preserve-3d;
+}
+.pitch.is-3d .pp-no {
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, .45),
+    inset 0 -3px 5px rgba(0, 0, 0, .38),
+    0 8px 12px rgba(0, 0, 0, .55);
+}
+.pitch.is-3d .pp-name {
+  background: rgba(8, 14, 18, .62);
+  padding: .08rem .32rem;
+  border-radius: 999px;
 }
 .pitch.hz { aspect-ratio: 105 / 68; }
 .pitch.v { aspect-ratio: 68 / 105; }
@@ -4442,6 +4546,51 @@ body.cal-open .datestrip { z-index: 60; }
   width: 19px;
   height: 19px;
   object-fit: contain;
+}
+
+/* 3D Holografik Tahmin Kartı + 3D Olasılık Barları */
+.ps-spotlight {
+  transform-style: preserve-3d;
+  transform: perspective(950px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .42s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease;
+  will-change: transform;
+}
+.ps-spotlight.is-tilting {
+  transition: transform .08s linear;
+  box-shadow: 0 18px 38px rgba(0, 0, 0, .32);
+}
+.ps-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle 240px at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, .16) 0%,
+    rgba(255, 255, 255, .04) 42%,
+    transparent 72%);
+  transition: opacity .25s ease;
+  z-index: 3;
+}
+.ps-spotlight.is-tilting::after { opacity: 1; }
+.ps-spotlight .ps-watermark { transform: translateZ(10px); }
+.ps-spotlight .ps-main { transform: translateZ(20px); }
+.ps-spotlight .ps-metrics { transform: translateZ(24px); }
+
+.sm-item {
+  transition: transform .18s cubic-bezier(.22, 1, .36, 1), box-shadow .18s ease, border-color .15s ease;
+}
+.sm-item:hover,
+.sm-item.on {
+  transform: translateY(-2px) scale(1.015);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .28);
+}
+.sm-bar i {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .42),
+    inset 0 -2px 3px rgba(0, 0, 0, .32),
+    0 2px 8px rgba(0, 0, 0, .25);
 }
 
 /* ─── TV Yayın Tekrarı Tarzı Lig Geçiş Animasyonu (Broadcast Stinger) ─────── */

@@ -2186,8 +2186,17 @@ function pitchHTML(lineup, timeline) {
     ...(lineup.away?.starters ?? []).map((p) => dot(p, "a")),
   ].join("");
 
-  return `<div class="pitch ${vertical ? "v" : "hz"}">
-    <div class="pitch-lines" aria-hidden="true"></div>${dots}</div>`;
+  const is3d = state.pitch3d !== false;
+  return `<div class="pitch-stage${is3d ? " mode-3d" : ""}">
+    <div class="pitch-toolbar">
+      <button type="button" class="pitch-3d-btn${is3d ? " on" : ""}" data-pitch-3d aria-pressed="${is3d}">
+        <span aria-hidden="true">${is3d ? "◈" : "▢"}</span> ${is3d ? "3D Stadyum" : "2D Saha"}
+      </button>
+    </div>
+    <div class="pitch ${vertical ? "v" : "hz"}${is3d ? " is-3d" : ""}">
+      <div class="pitch-lines" aria-hidden="true"></div>${dots}
+    </div>
+  </div>`;
 }
 
 /** "Alexis Mac Allister" -> "A. Mac Allister". Saha dar; tam ad taşıyor. */
@@ -4449,6 +4458,23 @@ const onContentClick = (event) => {
   }
 
   // Tahmin sekmesi kategori filtresi (Tümü / Gol & Skor / Korner / Piyasa & Analiz)
+  const pitchBtn = event.target.closest("[data-pitch-3d]");
+  if (pitchBtn) {
+    state.pitch3d = state.pitch3d === false;
+    const stage = pitchBtn.closest(".pitch-stage");
+    const pitch = stage?.querySelector(".pitch");
+    stage?.classList.toggle("mode-3d", state.pitch3d);
+    pitch?.classList.toggle("is-3d", state.pitch3d);
+    pitchBtn.classList.toggle("on", state.pitch3d);
+    pitchBtn.setAttribute("aria-pressed", String(state.pitch3d));
+    pitchBtn.innerHTML = `<span aria-hidden="true">${state.pitch3d ? "◈" : "▢"}</span> ${state.pitch3d ? "3D Stadyum" : "2D Saha"}`;
+    if (pitch && !state.pitch3d) {
+      pitch.style.removeProperty("--px");
+      pitch.style.removeProperty("--py");
+    }
+    return;
+  }
+
   const predCat = event.target.closest("[data-pred-cat]");
   if (predCat) {
     const cat = predCat.dataset.predCat;
@@ -4708,6 +4734,55 @@ const onContentClick = (event) => {
 
 el("view").addEventListener("click", onContentClick);
 el("filter-host").addEventListener("click", onContentClick);
+
+// 3D Holografik Tahmin Kartı + 3D Stadyum Sahası fare paralaksı
+(() => {
+  const view = el("view");
+  if (!view || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  let activeEl = null;
+
+  view.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return;
+    const target = e.target.closest(".ps-spotlight, .pitch.is-3d");
+    if (activeEl && activeEl !== target) {
+      activeEl.classList.remove("is-tilting");
+      activeEl.style.removeProperty("--rx");
+      activeEl.style.removeProperty("--ry");
+      activeEl.style.removeProperty("--px");
+      activeEl.style.removeProperty("--py");
+      activeEl = null;
+    }
+    if (!target) return;
+    activeEl = target;
+    const r = target.getBoundingClientRect();
+    const nx = (e.clientX - r.left) / Math.max(1, r.width);   // 0..1
+    const ny = (e.clientY - r.top) / Math.max(1, r.height);   // 0..1
+    target.classList.add("is-tilting");
+    if (target.classList.contains("ps-spotlight")) {
+      const rx = (0.5 - ny) * 9;
+      const ry = (nx - 0.5) * 11;
+      target.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+      target.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+      target.style.setProperty("--mx", `${(nx * 100).toFixed(1)}%`);
+      target.style.setProperty("--my", `${(ny * 100).toFixed(1)}%`);
+    } else {
+      const px = (0.5 - ny) * 6;
+      const py = (nx - 0.5) * 8;
+      target.style.setProperty("--px", `${px.toFixed(2)}deg`);
+      target.style.setProperty("--py", `${py.toFixed(2)}deg`);
+    }
+  }, { passive: true });
+
+  view.addEventListener("pointerleave", () => {
+    if (!activeEl) return;
+    activeEl.classList.remove("is-tilting");
+    activeEl.style.removeProperty("--rx");
+    activeEl.style.removeProperty("--ry");
+    activeEl.style.removeProperty("--px");
+    activeEl.style.removeProperty("--py");
+    activeEl = null;
+  });
+})();
 
 // Takvim dışına tıklayınca kapansın; Esc de kapatsın.
 document.addEventListener("click", (event) => {
