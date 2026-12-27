@@ -26,13 +26,119 @@ const LEAGUE_STINGER_COLORS = {
   TFF_1:        ["#9e1124", "#f0be3c"],
 };
 
+const logoColorCache = new Map();
+
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return [0, 0, l];
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+  else if (max === g) h = ((b - r) / d + 2) * 60;
+  else h = ((r - g) / d + 4) * 60;
+  return [h, s, l];
+}
+
+function hslCss(h, s, l) {
+  return `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
+}
+
+function extractLogoColors(src) {
+  if (!src) return Promise.resolve(null);
+  if (logoColorCache.has(src)) return Promise.resolve(logoColorCache.get(src));
+  return new Promise((resolve) => {
+    const img = new Image();
+    const timer = setTimeout(() => resolve(null), 160);
+    img.onload = () => {
+      clearTimeout(timer);
+      try {
+        const size = 28;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, size, size);
+        const data = ctx.getImageData(0, 0, size, size).data;
+
+        const bins = Array.from({ length: 12 }, () => ({ w: 0, hSin: 0, hCos: 0, s: 0, l: 0 }));
+        let opaque = 0;
+        let neutral = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          const a = data[i + 3];
+          if (a < 130) continue;
+          opaque += 1;
+          const [h, s, l] = rgbToHsl(data[i], data[i + 1], data[i + 2]);
+          if (s < 0.22 || l < 0.1 || l > 0.92) {
+            neutral += 1;
+            continue;
+          }
+          const bIdx = Math.floor(((h + 15) % 360) / 30);
+          const rad = (h * Math.PI) / 180;
+          const wt = 0.5 + s;
+          bins[bIdx].w += wt;
+          bins[bIdx].hSin += Math.sin(rad) * wt;
+          bins[bIdx].hCos += Math.cos(rad) * wt;
+          bins[bIdx].s += s * wt;
+          bins[bIdx].l += l * wt;
+        }
+
+        // Siyah-beyaz / ağırlıklı monokrom armalar (Beşiktaş, Juventus vb.)
+        if (!opaque || neutral / opaque >= 0.72) {
+          const mono = ["#14171e", "#e6ebf2"];
+          logoColorCache.set(src, mono);
+          resolve(mono);
+          return;
+        }
+
+        const ranked = bins
+          .filter((b) => b.w > 0)
+          .map((b) => {
+            const h = ((Math.atan2(b.hSin, b.hCos) * 180) / Math.PI + 360) % 360;
+            return { w: b.w, h, s: b.s / b.w, l: b.l / b.w };
+          })
+          .sort((a, b) => b.w - a.w);
+
+        const primary = ranked[0];
+        if (!primary) {
+          const mono = ["#14171e", "#e6ebf2"];
+          logoColorCache.set(src, mono);
+          resolve(mono);
+          return;
+        }
+
+        const hueDist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+        const secondary = ranked.find((b) => b !== primary && b.w >= primary.w * 0.24 && hueDist(b.h, primary.h) >= 35);
+
+        const c1 = hslCss(primary.h, Math.min(0.85, Math.max(0.42, primary.s)), 0.26);
+        const c2 = secondary
+          ? hslCss(secondary.h, Math.min(0.95, Math.max(0.58, secondary.s)), 0.58)
+          : hslCss(primary.h, Math.min(0.95, Math.max(0.55, primary.s)), 0.58);
+        const pair = [c1, c2];
+        logoColorCache.set(src, pair);
+        resolve(pair);
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => { clearTimeout(timer); resolve(null); };
+    img.src = src;
+  });
+}
+
 let stingerTimer = null;
-function playLeagueStinger(code, { name = "", direction = 1, imgSrc = "", colors = null } = {}) {
+async function playLeagueStinger(code, { name = "", direction = 1, imgSrc = "", colors = null } = {}) {
   if ((!code && !imgSrc) || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-    return Promise.resolve();
+    return;
   }
   const isBrand = code === "__brand__";
-  const [c1, c2] = colors
+  let resolvedColors = colors;
+  if (!resolvedColors && imgSrc) {
+    resolvedColors = await extractLogoColors(imgSrc);
+  }
+  const [c1, c2] = resolvedColors
     ?? (isBrand ? ["#084a31", "#35c98a"] : (LEAGUE_STINGER_COLORS[code] ?? ["#0b5d3f", "#35c98a"]));
   document.getElementById("league-stinger")?.remove();
   clearTimeout(stingerTimer);
@@ -4019,14 +4125,11 @@ async function route() {
         getJSON("meta.json").catch(() => null),
       ]);
       const t = teamsNow.find((x) => x.id === teamRouteId);
-      const isNt = teamRouteId.startsWith("nt")
-        || !!metaNow?.leagues?.find((l) => l.code === t?.league)?.is_national;
       const tabSuffix = parts[2] === "fikstur" ? " · Fikstür"
         : parts[2] === "puan" ? " · Puan Durumu" : "";
       stingerWait = playLeagueStinger(t?.league || "", {
         name: t ? `${t.name}${tabSuffix}` : "",
         imgSrc: `assets/teams/${encodeURIComponent(teamRouteId)}.png`,
-        colors: isNt ? ["#102347", "#f0be3c"] : null,
         direction: 1,
       });
     } else if ((!parts.length || parts[0] === "model") && location.hash !== lastHash) {
