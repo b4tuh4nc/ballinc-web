@@ -4514,14 +4514,15 @@ body.cal-open .datestrip { z-index: 60; }
 
 .ls-logo-ring {
   position: relative;
-  width: 104px;
-  height: 104px;
-  border-radius: 24px;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, .08);
-  border: 1.5px solid color-mix(in srgb, var(--ls-c2) 60%, rgba(255, 255, 255, .25));
-  padding: 16px;
+  background: radial-gradient(circle,
+    color-mix(in srgb, var(--ls-c2) 26%, rgba(255, 255, 255, .1)) 0%,
+    transparent 70%);
+  padding: 14px;
 }
 .ls-logo-ring img {
   width: 100%;
@@ -4533,25 +4534,27 @@ body.cal-open .datestrip { z-index: 60; }
 .ls-logo-ring .logo-dark { display: block; }
 
 .ls-name {
-  font-size: .88rem;
+  font-size: .84rem;
   font-weight: 800;
-  letter-spacing: .22em;
+  letter-spacing: .26em;
   text-transform: uppercase;
-  color: #fff;
+  color: rgba(255, 255, 255, .94);
+  padding-top: .25rem;
+  border-top: 1px solid rgba(255, 255, 255, .18);
 }
 
 /* Maç içi yıldırım ayraçlı çift renkli VS geçişi (Ev sahibi vs Deplasman) */
 .ls-blade-1.is-vs {
-  background: linear-gradient(112deg,
+  background: linear-gradient(108deg,
     var(--ls-h2) 0%,
     var(--ls-h2) 49.5%,
     var(--ls-a2) 50.5%,
     var(--ls-a2) 100%);
 }
 .ls-blade-2.is-vs {
-  background: #0a0e16;
-  border-left: 3px solid var(--ls-h2);
-  border-right: 3px solid var(--ls-a2);
+  background: #070a10;
+  border-left: 2.5px solid var(--ls-h2);
+  border-right: 2.5px solid var(--ls-a2);
   overflow: hidden;
 }
 .ls-bolt-svg {
@@ -4564,41 +4567,48 @@ body.cal-open .datestrip { z-index: 60; }
   animation: lsBoltFlash .78s ease both;
 }
 @keyframes lsBoltFlash {
-  0%, 26% { opacity: .65; }
+  0%, 26% { opacity: .6; }
   36%     { opacity: 1; }
-  46%     { opacity: .72; }
-  56%     { opacity: 1; }
-  100%    { opacity: .75; }
+  46%     { opacity: .75; }
+  58%     { opacity: 1; }
+  100%    { opacity: .7; }
 }
 .ls-vs-row {
   display: flex;
   align-items: center;
-  gap: 1.15rem;
+  gap: 1.8rem;
 }
 .ls-logo-ring.is-home {
-  border-color: color-mix(in srgb, var(--ls-h2) 72%, rgba(255, 255, 255, .3));
-  background: color-mix(in srgb, var(--ls-h1) 35%, rgba(255, 255, 255, .08));
+  width: 116px;
+  height: 116px;
+  background: radial-gradient(circle,
+    color-mix(in srgb, var(--ls-h2) 32%, rgba(255, 255, 255, .12)) 0%,
+    transparent 68%);
 }
 .ls-logo-ring.is-away {
-  border-color: color-mix(in srgb, var(--ls-a2) 72%, rgba(255, 255, 255, .3));
-  background: color-mix(in srgb, var(--ls-a1) 35%, rgba(255, 255, 255, .08));
+  width: 116px;
+  height: 116px;
+  background: radial-gradient(circle,
+    color-mix(in srgb, var(--ls-a2) 32%, rgba(255, 255, 255, .12)) 0%,
+    transparent 68%);
 }
 .ls-vs-badge {
-  font-size: 1.15rem;
+  font-size: 1rem;
   font-weight: 900;
   font-style: italic;
-  letter-spacing: .12em;
+  letter-spacing: .16em;
   color: #fff;
-  padding: .3rem .65rem;
-  border-radius: 999px;
-  background: rgba(8, 12, 18, .68);
-  border: 1px solid rgba(255, 255, 255, .28);
+  padding: .36rem .82rem;
+  border-radius: 6px;
+  transform: skewX(-12deg);
+  background: rgba(7, 10, 16, .82);
+  border: 1px solid rgba(255, 255, 255, .36);
 }
 .ls-vs-teams {
-  font-size: .74rem;
+  font-size: .72rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, .76);
-  letter-spacing: .04em;
+  color: rgba(255, 255, 255, .72);
+  letter-spacing: .06em;
 }
 .ls-vs-teams i {
   font-style: normal;

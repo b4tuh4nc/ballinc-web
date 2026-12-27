@@ -250,22 +250,34 @@ function playMatchStinger({ homeId, awayId, homeName = "", awayName = "", label 
   };
   applyPairs();
 
-  // Yıldırım (zigzag) ayraçlı iki yarım + parlak elektrik çizgisi
-  const boltSvg = `<svg class="ls-bolt-svg" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+  // İnce, keskin ve şık yıldırım ayracı + hafif hız çizgileri (TV yayın estetiği)
+  const boltSvg = `<svg class="ls-bolt-svg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
       <linearGradient id="lsGradH" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="var(--ls-h1)"/>
-        <stop offset="100%" stop-color="var(--ls-h2)" stop-opacity=".48"/>
+        <stop offset="0%" stop-color="#070a10"/>
+        <stop offset="55%" stop-color="var(--ls-h1)"/>
+        <stop offset="100%" stop-color="var(--ls-h2)" stop-opacity=".42"/>
       </linearGradient>
       <linearGradient id="lsGradA" x1="1" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="var(--ls-a1)"/>
-        <stop offset="100%" stop-color="var(--ls-a2)" stop-opacity=".48"/>
+        <stop offset="0%" stop-color="#070a10"/>
+        <stop offset="55%" stop-color="var(--ls-a1)"/>
+        <stop offset="100%" stop-color="var(--ls-a2)" stop-opacity=".42"/>
+      </linearGradient>
+      <linearGradient id="lsBoltLine" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--ls-h2)" stop-opacity=".5"/>
+        <stop offset="35%" stop-color="#ffffff" stop-opacity=".95"/>
+        <stop offset="65%" stop-color="#ffffff" stop-opacity=".95"/>
+        <stop offset="100%" stop-color="var(--ls-a2)" stop-opacity=".5"/>
       </linearGradient>
     </defs>
-    <polygon points="0,0 565,0 475,215 545,215 430,415 495,415 415,600 0,600" fill="url(#lsGradH)"/>
-    <polygon points="565,0 1000,0 1000,600 415,600 495,415 430,415 545,215 475,215" fill="url(#lsGradA)"/>
-    <polyline class="ls-bolt-glow" points="565,0 475,215 545,215 430,415 495,415 415,600" fill="none" stroke="rgba(255,255,255,.38)" stroke-width="14" stroke-linejoin="miter"/>
-    <polyline class="ls-bolt-core" points="565,0 475,215 545,215 430,415 495,415 415,600" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="miter"/>
+    <polygon points="0,0 648,0 582,238 626,238 558,378 598,378 548,600 0,600" fill="url(#lsGradH)"/>
+    <polygon points="648,0 1200,0 1200,600 548,600 598,378 558,378 626,238 582,238" fill="url(#lsGradA)"/>
+    <!-- Hafif diyagonal hız şeritleri -->
+    <polygon points="180,0 245,0 125,600 60,600" fill="rgba(255,255,255,.035)"/>
+    <polygon points="1030,0 1095,0 975,600 910,600" fill="rgba(255,255,255,.035)"/>
+    <!-- Sivriltilmiş zarif yıldırım çekirdeği -->
+    <polyline class="ls-bolt-glow" points="648,0 582,238 626,238 558,378 598,378 548,600" fill="none" stroke="url(#lsBoltLine)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".32"/>
+    <polyline class="ls-bolt-core" points="648,0 582,238 626,238 558,378 598,378 548,600" fill="none" stroke="url(#lsBoltLine)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>`;
 
   elStinger.innerHTML = `
