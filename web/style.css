@@ -4602,44 +4602,72 @@ body.cal-open .datestrip { z-index: 60; }
   pointer-events: none;
   display: grid;
   place-items: center;
-  perspective: 1150px;
+  perspective: 950px;
+  perspective-origin: 50% 50%;
   contain: strict;
   transform: translateZ(0);
 }
 
-.ls-blade {
+/* 3D Menteşeli Stadyum Cam Kapıları (sol & sağ kanat 3D açılıp kapanır) */
+.ls-door {
   position: absolute;
-  top: -10%;
-  bottom: -10%;
-  left: -16%;
-  right: -16%;
-  will-change: transform;
+  top: 0;
+  bottom: 0;
+  width: 52%;
+  will-change: transform, opacity;
   backface-visibility: hidden;
 }
+.ls-door-l {
+  left: 0;
+  transform-origin: left center;
+  background: linear-gradient(110deg,
+    #06090f 0%,
+    color-mix(in srgb, var(--ls-c1) 62%, #0a0f18) 65%,
+    color-mix(in srgb, var(--ls-c2) 30%, #0d1420) 100%);
+  border-right: 2.5px solid var(--ls-c2);
+  animation: lsDoorL .84s cubic-bezier(.62, 0, .28, 1) both;
+}
+.ls-door-r {
+  right: 0;
+  transform-origin: right center;
+  background: linear-gradient(250deg,
+    #06090f 0%,
+    color-mix(in srgb, var(--ls-c1) 62%, #0a0f18) 65%,
+    color-mix(in srgb, var(--ls-c2) 30%, #0d1420) 100%);
+  border-left: 2.5px solid var(--ls-c2);
+  animation: lsDoorR .84s cubic-bezier(.62, 0, .28, 1) both;
+}
+.ls-door-l.is-vs {
+  background: linear-gradient(110deg,
+    #06090f 0%,
+    color-mix(in srgb, var(--ls-h1) 74%, #090d16) 68%,
+    color-mix(in srgb, var(--ls-h2) 34%, #0d1320) 100%);
+  border-right: 2.5px solid var(--ls-h2);
+}
+.ls-door-r.is-vs {
+  background: linear-gradient(250deg,
+    #06090f 0%,
+    color-mix(in srgb, var(--ls-a1) 74%, #090d16) 68%,
+    color-mix(in srgb, var(--ls-a2) 34%, #0d1320) 100%);
+  border-left: 2.5px solid var(--ls-a2);
+}
 
-.ls-blade-1 {
-  background: linear-gradient(105deg, var(--ls-c1) 0%, var(--ls-c2) 100%);
+.ls-bolt-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  animation: lsBoltWrap .84s ease both;
 }
-.ls-blade-2 {
-  background: linear-gradient(105deg,
-    #0b0f16 0%,
-    color-mix(in srgb, var(--ls-c1) 42%, #0c1118) 52%,
-    #0b0f16 100%);
-  border-left: 3px solid var(--ls-c2);
-  border-right: 3px solid var(--ls-c2);
+.ls-bolt-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-
-.league-stinger.dir-r .ls-blade-1 {
-  animation: lsSweepR .78s cubic-bezier(.65, 0, .35, 1) both;
-}
-.league-stinger.dir-r .ls-blade-2 {
-  animation: lsSweepR .74s cubic-bezier(.65, 0, .35, 1) .04s both;
-}
-.league-stinger.dir-l .ls-blade-1 {
-  animation: lsSweepL .78s cubic-bezier(.65, 0, .35, 1) both;
-}
-.league-stinger.dir-l .ls-blade-2 {
-  animation: lsSweepL .74s cubic-bezier(.65, 0, .35, 1) .04s both;
+.ls-bolt-svg polygon { display: none; }
+.ls-bolt-core,
+.ls-bolt-glow {
+  animation: lsBoltFlash .84s ease both;
 }
 
 .ls-emblem {
@@ -4654,115 +4682,84 @@ body.cal-open .datestrip { z-index: 60; }
   backface-visibility: hidden;
 }
 .league-stinger.dir-r .ls-emblem {
-  animation: lsLogoR .78s cubic-bezier(.25, .8, .25, 1) both;
+  animation: lsLogo3DR .84s cubic-bezier(.22, .85, .28, 1) both;
 }
 .league-stinger.dir-l .ls-emblem {
-  animation: lsLogoL .78s cubic-bezier(.25, .8, .25, 1) both;
+  animation: lsLogo3DL .84s cubic-bezier(.22, .85, .28, 1) both;
 }
 
 .ls-logo-ring {
   position: relative;
-  width: 116px;
-  height: 116px;
+  width: 118px;
+  height: 118px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: radial-gradient(circle,
-    color-mix(in srgb, var(--ls-c2) 28%, rgba(255, 255, 255, .12)) 0%,
+    color-mix(in srgb, var(--ls-c2) 32%, rgba(255, 255, 255, .14)) 0%,
     transparent 70%);
   padding: 14px;
-  transform: translateZ(42px);
+  transform: translateZ(48px);
 }
 .ls-logo-ring img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-/* Koyu yayın camında daima dark-mode (açık renkli) lig logosu görünsün */
 .ls-logo-ring .logo-light { display: none; }
 .ls-logo-ring .logo-dark { display: block; }
 
 .ls-name {
-  font-size: .84rem;
+  font-size: .86rem;
   font-weight: 800;
-  letter-spacing: .26em;
+  letter-spacing: .28em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, .94);
-  padding-top: .25rem;
-  border-top: 1px solid rgba(255, 255, 255, .18);
-  transform: translateZ(30px);
+  color: rgba(255, 255, 255, .96);
+  padding-top: .28rem;
+  border-top: 1px solid rgba(255, 255, 255, .22);
+  transform: translateZ(34px);
 }
 
-/* Maç içi yıldırım ayraçlı 3D çift renkli VS geçişi (Ev sahibi vs Deplasman) */
-.ls-blade-1.is-vs {
-  background: linear-gradient(108deg,
-    var(--ls-h2) 0%,
-    var(--ls-h2) 49.5%,
-    var(--ls-a2) 50.5%,
-    var(--ls-a2) 100%);
-}
-.ls-blade-2.is-vs {
-  background: #070a10;
-  border-left: 2.5px solid var(--ls-h2);
-  border-right: 2.5px solid var(--ls-a2);
-  overflow: hidden;
-}
-.ls-bolt-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.ls-bolt-core,
-.ls-bolt-glow {
-  animation: lsBoltFlash .78s ease both;
-}
-@keyframes lsBoltFlash {
-  0%, 26% { opacity: .6; }
-  36%     { opacity: 1; }
-  46%     { opacity: .75; }
-  58%     { opacity: 1; }
-  100%    { opacity: .7; }
-}
 .ls-vs-row {
   display: flex;
   align-items: center;
-  gap: 1.85rem;
+  gap: 2rem;
   transform-style: preserve-3d;
 }
 .ls-logo-ring.is-home {
-  width: 118px;
-  height: 118px;
-  transform: translateZ(36px) rotateY(18deg);
+  width: 120px;
+  height: 120px;
+  transform: translateZ(44px) rotateY(22deg);
   background: radial-gradient(circle,
-    color-mix(in srgb, var(--ls-h2) 34%, rgba(255, 255, 255, .12)) 0%,
+    color-mix(in srgb, var(--ls-h2) 36%, rgba(255, 255, 255, .14)) 0%,
     transparent 68%);
 }
 .ls-logo-ring.is-away {
-  width: 118px;
-  height: 118px;
-  transform: translateZ(36px) rotateY(-18deg);
+  width: 120px;
+  height: 120px;
+  transform: translateZ(44px) rotateY(-22deg);
   background: radial-gradient(circle,
-    color-mix(in srgb, var(--ls-a2) 34%, rgba(255, 255, 255, .12)) 0%,
+    color-mix(in srgb, var(--ls-a2) 36%, rgba(255, 255, 255, .14)) 0%,
     transparent 68%);
 }
 .ls-vs-badge {
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 900;
   font-style: italic;
   letter-spacing: .16em;
   color: #fff;
-  padding: .36rem .82rem;
+  padding: .38rem .88rem;
   border-radius: 6px;
-  transform: translateZ(58px) skewX(-12deg);
-  background: linear-gradient(135deg, rgba(22, 28, 40, .92), rgba(7, 10, 16, .88));
-  border: 1px solid rgba(255, 255, 255, .42);
+  transform: translateZ(72px) skewX(-12deg);
+  background: linear-gradient(135deg, rgba(22, 28, 40, .94), rgba(7, 10, 16, .9));
+  border: 1px solid rgba(255, 255, 255, .48);
 }
 .ls-vs-teams {
-  font-size: .72rem;
+  font-size: .74rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, .72);
+  color: rgba(255, 255, 255, .78);
   letter-spacing: .06em;
-  transform: translateZ(24px);
+  transform: translateZ(28px);
 }
 .ls-vs-teams i {
   font-style: normal;
@@ -4770,29 +4767,42 @@ body.cal-open .datestrip { z-index: 60; }
   margin: 0 .35rem;
 }
 
-@keyframes lsSweepR {
-  0%   { transform: translate3d(-115%, 0, -40px) rotateY(14deg)  skewX(-12deg); }
-  32%  { transform: translate3d(0%, 0, 0)        rotateY(0deg)   skewX(-12deg); }
-  62%  { transform: translate3d(0%, 0, 0)        rotateY(0deg)   skewX(-12deg); }
-  100% { transform: translate3d(115%, 0, -40px)  rotateY(-14deg) skewX(-12deg); }
+@keyframes lsDoorL {
+  0%   { transform: rotateY(86deg);  opacity: .35; }
+  32%  { transform: rotateY(0deg);   opacity: 1; }
+  62%  { transform: rotateY(0deg);   opacity: 1; }
+  100% { transform: rotateY(-86deg); opacity: 0; }
 }
-@keyframes lsSweepL {
-  0%   { transform: translate3d(115%, 0, -40px)  rotateY(-14deg) skewX(12deg); }
-  32%  { transform: translate3d(0%, 0, 0)        rotateY(0deg)   skewX(12deg); }
-  62%  { transform: translate3d(0%, 0, 0)        rotateY(0deg)   skewX(12deg); }
-  100% { transform: translate3d(-115%, 0, -40px) rotateY(14deg)  skewX(12deg); }
+@keyframes lsDoorR {
+  0%   { transform: rotateY(-86deg); opacity: .35; }
+  32%  { transform: rotateY(0deg);   opacity: 1; }
+  62%  { transform: rotateY(0deg);   opacity: 1; }
+  100% { transform: rotateY(86deg);  opacity: 0; }
 }
-@keyframes lsLogoR {
-  0%   { transform: translate3d(-76px, 0, -60px) rotateY(-26deg) scale(.84); opacity: 0; }
-  30%  { transform: translate3d(0, 0, 0)         rotateY(0deg)   scale(1.02); opacity: 1; }
-  64%  { transform: translate3d(0, 0, 0)         rotateY(0deg)   scale(1);    opacity: 1; }
-  100% { transform: translate3d(76px, 0, -60px)  rotateY(26deg)  scale(.88);  opacity: 0; }
+@keyframes lsBoltWrap {
+  0%, 24% { opacity: 0; transform: scaleY(.3); }
+  34%     { opacity: 1; transform: scaleY(1); }
+  64%     { opacity: 1; transform: scaleY(1); }
+  76%, 100% { opacity: 0; transform: scaleY(.8); }
 }
-@keyframes lsLogoL {
-  0%   { transform: translate3d(76px, 0, -60px)  rotateY(26deg)  scale(.84); opacity: 0; }
-  30%  { transform: translate3d(0, 0, 0)         rotateY(0deg)   scale(1.02); opacity: 1; }
-  64%  { transform: translate3d(0, 0, 0)         rotateY(0deg)   scale(1);    opacity: 1; }
-  100% { transform: translate3d(-76px, 0, -60px) rotateY(-26deg) scale(.88);  opacity: 0; }
+@keyframes lsBoltFlash {
+  0%, 28% { opacity: .5; }
+  38%     { opacity: 1; }
+  48%     { opacity: .72; }
+  58%     { opacity: 1; }
+  100%    { opacity: .6; }
+}
+@keyframes lsLogo3DR {
+  0%   { transform: translate3d(-40px, 0, -220px) rotateX(22deg) rotateY(-42deg) scale(.75); opacity: 0; }
+  32%  { transform: translate3d(0, 0, 30px)       rotateX(0deg)  rotateY(0deg)   scale(1.04); opacity: 1; }
+  62%  { transform: translate3d(0, 0, 36px)       rotateX(0deg)  rotateY(0deg)   scale(1.02); opacity: 1; }
+  100% { transform: translate3d(40px, 0, 190px)   rotateX(-12deg) rotateY(36deg) scale(1.12); opacity: 0; }
+}
+@keyframes lsLogo3DL {
+  0%   { transform: translate3d(40px, 0, -220px)  rotateX(22deg) rotateY(42deg)  scale(.75); opacity: 0; }
+  32%  { transform: translate3d(0, 0, 30px)       rotateX(0deg)  rotateY(0deg)   scale(1.04); opacity: 1; }
+  62%  { transform: translate3d(0, 0, 36px)       rotateX(0deg)  rotateY(0deg)   scale(1.02); opacity: 1; }
+  100% { transform: translate3d(-40px, 0, 190px)  rotateX(-12deg) rotateY(-36deg) scale(1.12); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
