@@ -129,6 +129,113 @@ function extractLogoColors(src) {
 }
 
 let stingerTimer = null;
+let matchClashSafety = null;
+let pendingMatchOpen = null;
+
+function buildClashMarkup({ hSrc, aSrc, homeName = "", awayName = "", label = "", loading = false }) {
+  const boltSvg = `<svg class="ls-clash-bolt" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="lsBoltLine" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--ls-h2)"/>
+        <stop offset="35%" stop-color="#ffffff"/>
+        <stop offset="65%" stop-color="#ffffff"/>
+        <stop offset="100%" stop-color="var(--ls-a2)"/>
+      </linearGradient>
+    </defs>
+    <polyline class="ls-bolt-glow" points="54,0 48.5,40 52.2,40 46.5,63 49.8,63 45.6,100"
+      fill="none" stroke="url(#lsBoltLine)" stroke-width="10" vector-effect="non-scaling-stroke"
+      stroke-linecap="round" stroke-linejoin="round" opacity=".38"/>
+    <polyline class="ls-bolt-core" points="54,0 48.5,40 52.2,40 46.5,63 49.8,63 45.6,100"
+      fill="none" stroke="url(#lsBoltLine)" stroke-width="2.8" vector-effect="non-scaling-stroke"
+      stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+  return `
+    <div class="ls-clash ls-clash-l"></div>
+    <div class="ls-clash ls-clash-r"></div>
+    ${boltSvg}
+    <div class="ls-emblem ls-vs-emblem">
+      <div class="ls-vs-row">
+        <div class="ls-logo-ring is-home">
+          <img src="${esc(hSrc)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+        </div>
+        <span class="ls-vs-badge">VS</span>
+        <div class="ls-logo-ring is-away">
+          <img src="${esc(aSrc)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+        </div>
+      </div>
+      ${label ? `<span class="ls-name${loading ? " is-loading" : ""}">${esc(label)}</span>` : ""}
+      ${homeName && awayName ? `<span class="ls-vs-teams">${esc(homeName)} <i>—</i> ${esc(awayName)}</span>` : ""}
+    </div>`;
+}
+
+function openMatchClashLoader({ homeId, awayId, homeName = "", awayName = "" } = {}) {
+  if (!homeId || !awayId || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    return false;
+  }
+  const hSrc = `assets/teams/${encodeURIComponent(homeId)}.png`;
+  const aSrc = `assets/teams/${encodeURIComponent(awayId)}.png`;
+  let hRaw = logoColorCache.get(hSrc) ?? ["#163868", "#5c9dfa"];
+  let aRaw = logoColorCache.get(aSrc) ?? ["#6b161c", "#f04438"];
+
+  document.getElementById("league-stinger")?.remove();
+  clearTimeout(stingerTimer);
+  clearTimeout(matchClashSafety);
+
+  const elStinger = document.createElement("div");
+  elStinger.id = "league-stinger";
+  elStinger.className = "league-stinger is-vs is-loader phase-in";
+  elStinger.setAttribute("role", "status");
+  elStinger.setAttribute("aria-live", "polite");
+  elStinger.dataset.openedAt = String(performance.now());
+
+  const applyPairs = () => {
+    const [[h1, h2], [a1, a2]] = resolveVsColors(hRaw, aRaw);
+    elStinger.style.setProperty("--ls-h1", h1);
+    elStinger.style.setProperty("--ls-h2", h2);
+    elStinger.style.setProperty("--ls-a1", a1);
+    elStinger.style.setProperty("--ls-a2", a2);
+  };
+  applyPairs();
+  elStinger.innerHTML = buildClashMarkup({
+    hSrc, aSrc, homeName, awayName, label: "Yükleniyor…", loading: true,
+  });
+  document.body.appendChild(elStinger);
+
+  if (!logoColorCache.has(hSrc)) {
+    extractLogoColors(hSrc).then((pair) => {
+      if (pair && elStinger.isConnected) { hRaw = pair; applyPairs(); }
+    });
+  }
+  if (!logoColorCache.has(aSrc)) {
+    extractLogoColors(aSrc).then((pair) => {
+      if (pair && elStinger.isConnected) { aRaw = pair; applyPairs(); }
+    });
+  }
+
+  matchClashSafety = setTimeout(() => closeMatchClashLoader(), 6500);
+  return true;
+}
+
+function closeMatchClashLoader() {
+  clearTimeout(matchClashSafety);
+  matchClashSafety = null;
+  const elStinger = document.getElementById("league-stinger");
+  if (!elStinger || !elStinger.classList.contains("is-loader") || elStinger.classList.contains("phase-out")) {
+    return;
+  }
+  const openedAt = Number(elStinger.dataset.openedAt) || 0;
+  // Çarpışma animasyonu en az 380ms görünsün ki çok hızlı yüklenen maçlarda göz kırpmasın
+  const wait = Math.max(0, 380 - (performance.now() - openedAt));
+  setTimeout(() => {
+    if (!elStinger.isConnected) return;
+    elStinger.classList.remove("phase-in");
+    elStinger.classList.add("phase-out");
+    stingerTimer = setTimeout(() => {
+      elStinger.remove();
+      stingerTimer = null;
+    }, 360);
+  }, wait);
+}
 function playLeagueStinger(code, { name = "", direction = 1, imgSrc = "", colors = null } = {}) {
   if ((!code && !imgSrc) || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
     return Promise.resolve();
@@ -249,42 +356,7 @@ function playMatchStinger({ homeId, awayId, homeName = "", awayName = "", label 
     elStinger.style.setProperty("--ls-a2", a2);
   };
   applyPairs();
-
-  // İki taraf çaprazdan gelip tam yıldırım hattında çarpışıyor (vector-effect ile her ekranda ince ve keskin)
-  const boltSvg = `<svg class="ls-clash-bolt" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="lsBoltLine" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="var(--ls-h2)"/>
-        <stop offset="35%" stop-color="#ffffff"/>
-        <stop offset="65%" stop-color="#ffffff"/>
-        <stop offset="100%" stop-color="var(--ls-a2)"/>
-      </linearGradient>
-    </defs>
-    <polyline class="ls-bolt-glow" points="54,0 48.5,40 52.2,40 46.5,63 49.8,63 45.6,100"
-      fill="none" stroke="url(#lsBoltLine)" stroke-width="10" vector-effect="non-scaling-stroke"
-      stroke-linecap="round" stroke-linejoin="round" opacity=".38"/>
-    <polyline class="ls-bolt-core" points="54,0 48.5,40 52.2,40 46.5,63 49.8,63 45.6,100"
-      fill="none" stroke="url(#lsBoltLine)" stroke-width="2.8" vector-effect="non-scaling-stroke"
-      stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>`;
-
-  elStinger.innerHTML = `
-    <div class="ls-clash ls-clash-l"></div>
-    <div class="ls-clash ls-clash-r"></div>
-    ${boltSvg}
-    <div class="ls-emblem ls-vs-emblem">
-      <div class="ls-vs-row">
-        <div class="ls-logo-ring is-home">
-          <img src="${esc(hSrc)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
-        </div>
-        <span class="ls-vs-badge">VS</span>
-        <div class="ls-logo-ring is-away">
-          <img src="${esc(aSrc)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
-        </div>
-      </div>
-      ${label ? `<span class="ls-name">${esc(label)}</span>` : ""}
-      ${homeName && awayName ? `<span class="ls-vs-teams">${esc(homeName)} <i>—</i> ${esc(awayName)}</span>` : ""}
-    </div>`;
+  elStinger.innerHTML = buildClashMarkup({ hSrc, aSrc, homeName, awayName, label });
   document.body.appendChild(elStinger);
 
   if (!logoColorCache.has(hSrc)) {
@@ -4298,8 +4370,15 @@ async function route() {
       });
     }
   }
+  const matchOpen = pendingMatchOpen;
+  pendingMatchOpen = null;
+  let usedClashLoader = false;
   if (showMatchLoader && view.dataset.painted) {
-    showBootLoader("Maç verileri yükleniyor…");
+    if (matchOpen && openMatchClashLoader(matchOpen)) {
+      usedClashLoader = true;
+    } else {
+      showBootLoader("Maç verileri yükleniyor…");
+    }
   } else {
     setBootProgress(12, isMatchRoute ? "Maç verileri hazırlanıyor…" : "Sayfa verileri hazırlanıyor…");
   }
@@ -4389,6 +4468,7 @@ async function route() {
       new Promise((resolve) => setTimeout(resolve, 6_000)),
     ]);
     if (version !== routeVersion) return;
+    if (usedClashLoader) closeMatchClashLoader();
     finishBootLoader("Maç verileri hazır");
     return;
   }
@@ -4720,6 +4800,22 @@ const onContentClick = (event) => {
     return route();
   }
 };
+
+// Maç satırına tıklandığında iki takımın kimliğini yakala: loading ekranı yerine
+// çapraz yıldırım çarpışması hemen başlasın.
+document.addEventListener("click", (event) => {
+  const link = event.target.closest('a.match[href^="#/mac/"]');
+  if (!link) return;
+  const tNodes = [...link.querySelectorAll(".team-name[data-team]")];
+  if (tNodes.length >= 2) {
+    pendingMatchOpen = {
+      homeId: tNodes[0].dataset.team,
+      awayId: tNodes[1].dataset.team,
+      homeName: tNodes[0].textContent.trim(),
+      awayName: tNodes[1].textContent.trim(),
+    };
+  }
+}, true);
 
 el("view").addEventListener("click", onContentClick);
 el("filter-host").addEventListener("click", onContentClick);

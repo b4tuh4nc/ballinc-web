@@ -4843,6 +4843,87 @@ body.cal-open .datestrip { z-index: 60; }
   64%     { transform: skewX(-12deg) scale(1);    opacity: 1; }
   84%, 100% { transform: skewX(-12deg) scale(.6); opacity: 0; }
 }
+
+/* Maç açılırken loading ekranı yerine çalışan beklemeli çarpışma modu */
+.league-stinger.is-loader.phase-in .ls-clash-l {
+  animation: lsClashHoldInL .3s cubic-bezier(.22, .85, .28, 1) forwards;
+}
+.league-stinger.is-loader.phase-in .ls-clash-r {
+  animation: lsClashHoldInR .3s cubic-bezier(.22, .85, .28, 1) forwards;
+}
+.league-stinger.is-loader.phase-in .ls-clash-bolt {
+  animation: lsClashBoltPulse 1.1s ease-in-out .22s infinite alternate;
+}
+.league-stinger.is-loader.phase-in .ls-vs-emblem {
+  animation: none;
+  opacity: 1;
+}
+.league-stinger.is-loader.phase-in .ls-logo-ring.is-home {
+  animation: lsCrestInL .32s cubic-bezier(.22, .85, .28, 1) forwards;
+}
+.league-stinger.is-loader.phase-in .ls-logo-ring.is-away {
+  animation: lsCrestInR .32s cubic-bezier(.22, .85, .28, 1) forwards;
+}
+.league-stinger.is-loader.phase-in .ls-vs-badge {
+  animation: lsVsIn .34s cubic-bezier(.22, .85, .28, 1) forwards;
+}
+.league-stinger.is-loader .ls-name.is-loading {
+  font-size: .72rem;
+  opacity: .85;
+  animation: lsLoadPulse 1.2s ease-in-out infinite;
+}
+
+.league-stinger.is-loader.phase-out .ls-clash-l {
+  animation: lsClashHoldOutL .34s cubic-bezier(.62, 0, .28, 1) forwards;
+}
+.league-stinger.is-loader.phase-out .ls-clash-r {
+  animation: lsClashHoldOutR .34s cubic-bezier(.62, 0, .28, 1) forwards;
+}
+.league-stinger.is-loader.phase-out .ls-clash-bolt,
+.league-stinger.is-loader.phase-out .ls-vs-emblem {
+  animation: lsLoaderFadeOut .22s ease forwards;
+}
+
+@keyframes lsClashHoldInL {
+  from { transform: translate3d(-105%, -14%, 0); }
+  to   { transform: translate3d(0%, 0%, 0); }
+}
+@keyframes lsClashHoldInR {
+  from { transform: translate3d(105%, 14%, 0); }
+  to   { transform: translate3d(0%, 0%, 0); }
+}
+@keyframes lsClashHoldOutL {
+  from { transform: translate3d(0%, 0%, 0); }
+  to   { transform: translate3d(-105%, -14%, 0); }
+}
+@keyframes lsClashHoldOutR {
+  from { transform: translate3d(0%, 0%, 0); }
+  to   { transform: translate3d(105%, 14%, 0); }
+}
+@keyframes lsCrestInL {
+  from { transform: translate3d(-110px, -18px, 0) scale(.82); opacity: 0; }
+  to   { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+}
+@keyframes lsCrestInR {
+  from { transform: translate3d(110px, 18px, 0) scale(.82); opacity: 0; }
+  to   { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+}
+@keyframes lsVsIn {
+  from { transform: skewX(-12deg) scale(.45); opacity: 0; }
+  to   { transform: skewX(-12deg) scale(1); opacity: 1; }
+}
+@keyframes lsClashBoltPulse {
+  from { opacity: .62; }
+  to   { opacity: 1; }
+}
+@keyframes lsLoadPulse {
+  0%, 100% { opacity: .55; }
+  50%      { opacity: 1; }
+}
+@keyframes lsLoaderFadeOut {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(1.06); }
+}
 .ls-vs-row {
   display: flex;
   align-items: center;
