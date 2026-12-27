@@ -161,16 +161,23 @@ function buildClashMarkup({ hSrc, aSrc, homeName = "", awayName = "", label = ""
     ${boltSvg}
     <div class="ls-emblem ls-vs-emblem">
       <div class="ls-vs-row">
-        <div class="ls-logo-ring is-home">
-          <img src="${esc(hSrc)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+        <div class="ls-side is-home">
+          <div class="ls-logo-ring is-home">
+            <img src="${esc(hSrc)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+          </div>
+          ${homeName ? `<span class="ls-side-name">${esc(homeName)}</span>` : ""}
         </div>
-        <span class="ls-vs-badge">VS</span>
-        <div class="ls-logo-ring is-away">
-          <img src="${esc(aSrc)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+        <div class="ls-vs-center">
+          <span class="ls-vs-badge">VS</span>
+          ${label ? `<span class="ls-name ls-vs-label${loading ? " is-loading" : ""}">${esc(label)}</span>` : ""}
+        </div>
+        <div class="ls-side is-away">
+          <div class="ls-logo-ring is-away">
+            <img src="${esc(aSrc)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+          </div>
+          ${awayName ? `<span class="ls-side-name">${esc(awayName)}</span>` : ""}
         </div>
       </div>
-      ${label ? `<span class="ls-name${loading ? " is-loading" : ""}">${esc(label)}</span>` : ""}
-      ${homeName && awayName ? `<span class="ls-vs-teams">${esc(homeName)} <i>—</i> ${esc(awayName)}</span>` : ""}
     </div>`;
 }
 

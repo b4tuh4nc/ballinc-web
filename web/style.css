@@ -4958,13 +4958,13 @@ tr.is-live {
 .league-stinger.is-vs .ls-vs-emblem {
   animation: lsVsHold .82s ease both;
 }
-.league-stinger.is-vs .ls-logo-ring.is-home {
+.league-stinger.is-vs .ls-side.is-home {
   animation: lsCrestMeetL .82s cubic-bezier(.22, .85, .28, 1) both;
 }
-.league-stinger.is-vs .ls-logo-ring.is-away {
+.league-stinger.is-vs .ls-side.is-away {
   animation: lsCrestMeetR .82s cubic-bezier(.22, .85, .28, 1) both;
 }
-.league-stinger.is-vs .ls-vs-badge {
+.league-stinger.is-vs .ls-vs-center {
   animation: lsVsPop .82s cubic-bezier(.22, .85, .28, 1) both;
 }
 
@@ -5028,18 +5028,18 @@ tr.is-live {
   animation: none;
   opacity: 1;
 }
-.league-stinger.is-loader.phase-in .ls-logo-ring.is-home {
+.league-stinger.is-loader.phase-in .ls-side.is-home {
   animation: lsCrestInL .32s cubic-bezier(.22, .85, .28, 1) forwards;
 }
-.league-stinger.is-loader.phase-in .ls-logo-ring.is-away {
+.league-stinger.is-loader.phase-in .ls-side.is-away {
   animation: lsCrestInR .32s cubic-bezier(.22, .85, .28, 1) forwards;
 }
-.league-stinger.is-loader.phase-in .ls-vs-badge {
+.league-stinger.is-loader.phase-in .ls-vs-center {
   animation: lsVsIn .34s cubic-bezier(.22, .85, .28, 1) forwards;
 }
 .league-stinger.is-loader .ls-name.is-loading {
-  font-size: .72rem;
-  opacity: .85;
+  font-size: .68rem;
+  opacity: .92;
   animation: lsLoadPulse 1.2s ease-in-out infinite;
 }
 
@@ -5095,20 +5095,46 @@ tr.is-live {
   to   { opacity: 0; transform: scale(1.06); }
 }
 .ls-vs-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 11rem) auto minmax(7.5rem, 11rem);
   align-items: center;
-  gap: 1.8rem;
+  gap: 1.4rem;
+}
+.ls-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .55rem;
+  min-width: 0;
+}
+.ls-side-name {
+  font-size: .86rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  color: #fff;
+  text-align: center;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .75);
+}
+.ls-vs-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
 }
 .ls-logo-ring.is-home {
-  width: 116px;
-  height: 116px;
+  width: 112px;
+  height: 112px;
   background: radial-gradient(circle,
     color-mix(in srgb, var(--ls-h2) 32%, rgba(255, 255, 255, .12)) 0%,
     transparent 68%);
 }
 .ls-logo-ring.is-away {
-  width: 116px;
-  height: 116px;
+  width: 112px;
+  height: 112px;
   background: radial-gradient(circle,
     color-mix(in srgb, var(--ls-a2) 32%, rgba(255, 255, 255, .12)) 0%,
     transparent 68%);
@@ -5121,20 +5147,31 @@ tr.is-live {
   color: #fff;
   padding: .36rem .82rem;
   border-radius: 6px;
-  transform: skewX(-12deg);
-  background: rgba(7, 10, 16, .82);
-  border: 1px solid rgba(255, 255, 255, .36);
+  background: rgba(7, 10, 16, .88);
+  border: 1px solid rgba(255, 255, 255, .38);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
 }
-.ls-vs-teams {
-  font-size: .72rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, .72);
-  letter-spacing: .06em;
+.ls-vs-label {
+  font-size: .7rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: #fff;
+  padding: .24rem .68rem;
+  border-radius: 6px;
+  background: rgba(7, 10, 16, .86);
+  border: 1px solid rgba(255, 255, 255, .26);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .4);
+  white-space: nowrap;
 }
-.ls-vs-teams i {
-  font-style: normal;
-  opacity: .5;
-  margin: 0 .35rem;
+@media (max-width: 560px) {
+  .ls-vs-row {
+    grid-template-columns: minmax(5.2rem, 1fr) auto minmax(5.2rem, 1fr);
+    gap: .75rem;
+  }
+  .ls-logo-ring.is-home,
+  .ls-logo-ring.is-away { width: 84px; height: 84px; }
+  .ls-side-name { font-size: .76rem; }
 }
 
 @keyframes lsSweepR {
