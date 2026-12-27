@@ -250,11 +250,7 @@ img { max-width: 100%; }
   75% { transform: rotate(0); }
   100% { transform: rotate(0); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .swing-left { animation: cradle-left-reduced 1.4s linear infinite; }
-  .swing-right { animation: cradle-right-reduced 1.4s linear infinite; }
-  .boot-loader, .boot-progress > span { transition: none; }
-}
+
 @keyframes cradle-left-reduced {
   0% { transform: rotate(20deg); }
   6.25% { transform: rotate(18.5deg); }
@@ -666,9 +662,7 @@ a.match:hover .mc-card {
 }
 .week-dots i.on { width: 18px; background: var(--accent); }
 
-@media (prefers-reduced-motion: reduce) {
-  .week-chip, .week-dots i { transition: none; }
-}
+
 @media (max-width: 520px) {
   .week-chip { min-width: 5.4rem; padding: .5rem .7rem; }
   .week-chip .wc-title { font-size: .76rem; }
@@ -1132,9 +1126,7 @@ td.pts { font-weight: 700; }
 .lh-bars i.live { background: #e0a01a; }   /* oynanıyor */
 .lh-bars i.done { background: #c9403a; }   /* bitti */
 
-@media (prefers-reduced-motion: no-preference) {
   .lh-bars i.live { animation: livePulse 1.4s ease-in-out infinite; }
-}
 
 /* Görsel bilgi ekran okuyucuya da metin olarak veriliyor. */
 .lh-sr {
@@ -1178,8 +1170,6 @@ td.pts { font-weight: 700; }
    kullanıcılar için bu bir erişilebilirlik gereği, tercih değil.
    GSAP yerine CSS: bu efektler tarayıcının kendi imkânlarıyla ek bir
    bağımlılık ve indirme maliyeti olmadan yapılabiliyor. */
-
-@media (prefers-reduced-motion: no-preference) {
 
   @keyframes rise {
     from { opacity: 0; transform: translateY(9px); }
@@ -1235,18 +1225,15 @@ td.pts { font-weight: 700; }
   .crest, .brand-mark { transition: transform .2s ease; }
   a.match:hover .crest { transform: scale(1.08); }
   .brand:hover .brand-mark { transform: rotate(-12deg); }
-}
 
 /* Ay değişiminde yalnızca gün ızgarası, gidilen yönden kayarak geliyor.
    Kutunun tamamını yeniden çizmek açılış animasyonunu tekrarlatıyordu. */
-@media (prefers-reduced-motion: no-preference) {
   @keyframes calSlide {
     from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 16px)); }
     to   { opacity: 1; transform: none; }
   }
   .cal-slide { animation: calSlide .2s cubic-bezier(.22, .68, .36, 1) both; }
   .cal-head strong { transition: none; }
-}
 
 /* ─── Mobil ───────────────────────────────────────────────────────────── */
 /* Masaüstü düzenine dokunulmuyor: hamburger ve çekmece yalnızca dar
@@ -1345,7 +1332,6 @@ td.pts { font-weight: 700; }
   .day-btn { min-width: 3.9rem; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
   @keyframes drawerIn {
     from { transform: translateX(-100%); }
     to   { transform: none; }
@@ -1353,7 +1339,6 @@ td.pts { font-weight: 700; }
   .drawer { animation: drawerIn .22s cubic-bezier(.2, .8, .3, 1) both; }
   .scrim { animation: fade .22s ease both; }
   .drawer-item { transition: background .15s ease, color .15s ease; }
-}
 
 @media (max-width: 620px) {
   /* 5 sütunlu piyasa tablosu 390 px'e sığmıyordu, EV sütunu kesiliyordu. */
@@ -1678,11 +1663,9 @@ td.pts { font-weight: 700; }
   .filter-panel { width: min(17rem, calc(100vw - 2.5rem)); }
 }
 
-@media (prefers-reduced-motion: no-preference) {
   .filter-panel { animation: pop .18s cubic-bezier(.2, .8, .3, 1) both; transform-origin: top left; }
   .filter-row, .filter-btn { transition: background .15s ease, color .15s ease; }
   .cal-scrim { animation: fade .2s ease both; }
-}
 
 /* ─── Canlı maç ───────────────────────────────────────────────────────── */
 
@@ -1698,13 +1681,11 @@ td.pts { font-weight: 700; }
   background: var(--accent); vertical-align: middle;
 }
 
-@media (prefers-reduced-motion: no-preference) {
   @keyframes livePulse {
     0%, 100% { opacity: 1; transform: scale(1); }
     50%      { opacity: .35; transform: scale(.8); }
   }
   .live-dot { animation: livePulse 1.6s ease-in-out infinite; }
-}
 
 /* ─── Maç sayfasında canlı skor ───────────────────────────────────────── */
 
@@ -2195,14 +2176,7 @@ td.pts { font-weight: 700; }
 }
 
 /* Hareket hassasiyeti: kutlama yerine sade bir vurgu. */
-@media (prefers-reduced-motion: reduce) {
-  .goal-flash, .goal-flash.from-home, .goal-flash.from-away,
-  .goal-flash::after, .gf-inner, .gf-badge,
-  .gf-runner, .gf-runner-ball .gf-ball-svg, .gf-runner-cancel .gf-ball-svg, .gf-runner-card {
-    animation: none; opacity: 1;
-  }
-  .gf-track { display: none; }
-}
+
 
 /* Sadece localhost'ta görünen yayın grafiği test çubuğu */
 .flash-dock {
@@ -2283,9 +2257,7 @@ td.pts { font-weight: 700; }
 
 body.filter-open { overflow: hidden; }
 
-@media (prefers-reduced-motion: no-preference) {
   .filter-scrim { animation: fade .2s ease both; }
-}
 
 /* Önceki günden devam eden maçlar bölümü */
 .carry[hidden] { display: none; }
@@ -2495,9 +2467,7 @@ tr.is-live {
   from { opacity: 0; transform: translate(-50%, .5rem); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .toast { animation: none; }
-}
+
 
 
 /* ─── Takım sayfasında sonuçlar ───────────────────────────────────────────
@@ -2738,9 +2708,7 @@ tr.is-live {
   background: var(--accent-soft);
   color: var(--accent);
 }
-@media (prefers-reduced-motion: reduce) {
-  .filter-cell { transition: none; }
-}
+
 
 /* Izgara için panel genişletildi: 15.5rem'de tek sütun kalıyordu.
    Dar ekranda ekrana sığacak kadar daralıyor. */
@@ -2872,10 +2840,8 @@ tr.is-live {
   line-height: 1.5; font-size: .73rem;
 }
 
-@media (prefers-reduced-motion: no-preference) {
   .more-panel { animation: moreDrop .18s ease both; }
   .more-scrim { animation: fade .18s ease both; }
-}
 @keyframes moreDrop {
   from { opacity: 0; transform: translateY(-.5rem); }
   to { opacity: 1; transform: translateY(0); }
@@ -3266,9 +3232,7 @@ tr.is-live {
   background: color-mix(in srgb, var(--text-muted) 50%, transparent);
 }
 .daytabs.has-live .dt-dot { background: var(--live, #e5484d); }
-@media (prefers-reduced-motion: no-preference) {
   .daytabs.has-live .dt-dot { animation: livePulse 1.6s ease-in-out infinite; }
-}
 @keyframes livePulse { 50% { opacity: .35; } }
 
 .daytab-empty {
@@ -5194,9 +5158,7 @@ tr.is-live {
   100% { transform: translate3d(-72px, 0, 0) scale(.9);  opacity: 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .league-stinger { display: none; }
-}
+
 
 /* ─── Sade 3'lü Özet & Gol Kartları ──────────────────────────────────────── */
 
@@ -5594,4 +5556,39 @@ body:has(#local-flash-dock) .slip-fab {
 .slip-btn.primary:hover { filter: brightness(1.08); }
 .slip-note {
   margin: 0; font-size: .7rem; color: var(--text-muted); line-height: 1.4;
+}
+
+/* ─── Site İçi Animasyon Tercihi (Windows ayarından bağımsız) ───────────── */
+
+.footer-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .75rem; flex-wrap: wrap;
+}
+.footer-row p { margin: 0; }
+.motion-toggle {
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .28rem .65rem; border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-muted);
+  font: inherit; font-size: .74rem; font-weight: 600; cursor: pointer;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+.motion-toggle.on {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+.motion-toggle:hover { border-color: var(--accent); }
+
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion="off"] .league-stinger,
+html[data-motion="off"] .gf-track {
+  display: none !important;
 }

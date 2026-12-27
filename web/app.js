@@ -174,8 +174,29 @@ function buildClashMarkup({ hSrc, aSrc, homeName = "", awayName = "", label = ""
     </div>`;
 }
 
+const MOTION_KEY = "ballinc_motion";
+function isMotionEnabled() {
+  return localStorage.getItem(MOTION_KEY) !== "0";
+}
+function syncMotionButton() {
+  const on = isMotionEnabled();
+  document.documentElement.dataset.motion = on ? "on" : "off";
+  const btn = document.getElementById("motion-toggle");
+  if (!btn) return;
+  btn.classList.toggle("on", on);
+  btn.setAttribute("aria-pressed", String(on));
+  const lbl = btn.querySelector(".mt-lbl");
+  if (lbl) lbl.textContent = on ? "Animasyonlar: Açık" : "Animasyonlar: Kapalı";
+}
+function toggleMotion() {
+  const next = !isMotionEnabled();
+  localStorage.setItem(MOTION_KEY, next ? "1" : "0");
+  syncMotionButton();
+  toast(next ? "Site animasyonları açıldı" : "Site animasyonları kapatıldı");
+}
+
 function openMatchClashLoader({ homeId, awayId, homeName = "", awayName = "" } = {}) {
-  if (!homeId || !awayId || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+  if (!homeId || !awayId || !isMotionEnabled()) {
     return false;
   }
   const hSrc = `assets/teams/${encodeURIComponent(homeId)}.png`;
@@ -243,7 +264,7 @@ function closeMatchClashLoader() {
   }, wait);
 }
 function playLeagueStinger(code, { name = "", direction = 1, imgSrc = "", colors = null } = {}) {
-  if ((!code && !imgSrc) || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+  if ((!code && !imgSrc) || !isMotionEnabled()) {
     return Promise.resolve();
   }
   const isBrand = code === "__brand__";
@@ -338,7 +359,7 @@ function resolveVsColors(hPair, aPair) {
 }
 
 function playMatchStinger({ homeId, awayId, homeName = "", awayName = "", label = "", direction = 1 } = {}) {
-  if (!homeId || !awayId || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+  if (!homeId || !awayId || !isMotionEnabled()) {
     return Promise.resolve();
   }
   const hSrc = `assets/teams/${encodeURIComponent(homeId)}.png`;
@@ -5144,11 +5165,11 @@ el("filter-host").addEventListener("click", onContentClick);
 // 3D Holografik Tahmin Kartı fare paralaksı (kadro sahası sabit 3D açıda kalır)
 (() => {
   const view = el("view");
-  if (!view || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  if (!view) return;
   let activeEl = null;
 
   view.addEventListener("pointermove", (e) => {
-    if (e.pointerType === "touch") return;
+    if (e.pointerType === "touch" || !isMotionEnabled()) return;
     const target = e.target.closest(".pred-spotlight");
     if (activeEl && activeEl !== target) {
       activeEl.classList.remove("is-tilting");
@@ -6436,6 +6457,7 @@ el("coupon-nav-btn")?.addEventListener("click", openCouponModal);
 el("notify-toggle").addEventListener("click", toggleNotify);
 syncNotifyButton();
 el("sound-toggle")?.addEventListener("click", toggleSound);
+el("motion-toggle")?.addEventListener("click", toggleMotion);
 el("slip-fab")?.addEventListener("click", openSlipModal);
 el("search-close").addEventListener("click", () => setSearch(false));
 el("search-scrim").addEventListener("click", () => setSearch(false));
@@ -7097,6 +7119,7 @@ setTimeout(() => {
   finishBootLoader("Yükleme süresi aşıldı; sayfa açılıyor");
 }, 15_000);
 
+syncMotionButton();
 syncSoundButton();
 syncSlipUI();
 route();
