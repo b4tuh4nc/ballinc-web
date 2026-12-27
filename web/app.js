@@ -31,7 +31,10 @@ function playLeagueStinger(code, { name = "", direction = 1 } = {}) {
   if (!code || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
     return Promise.resolve();
   }
-  const [c1, c2] = LEAGUE_STINGER_COLORS[code] ?? ["#0b5d3f", "#35c98a"];
+  const isBrand = code === "__brand__";
+  const [c1, c2] = isBrand
+    ? ["#084a31", "#35c98a"]
+    : (LEAGUE_STINGER_COLORS[code] ?? ["#0b5d3f", "#35c98a"]);
   document.getElementById("league-stinger")?.remove();
   clearTimeout(stingerTimer);
 
@@ -42,7 +45,9 @@ function playLeagueStinger(code, { name = "", direction = 1 } = {}) {
   elStinger.style.setProperty("--ls-c1", c1);
   elStinger.style.setProperty("--ls-c2", c2);
   const enc = encodeURIComponent(code);
-  const logoHtml = `<img src="assets/leagues/${enc}-dark.png" alt=""
+  const logoHtml = isBrand
+    ? `<img src="assets/logo-512.png" alt="" onerror="this.onerror=null;this.src='assets/logo.png'">`
+    : `<img src="assets/leagues/${enc}-dark.png" alt=""
     onerror="this.onerror=null;this.src='assets/leagues/${enc}.png'">`;
   elStinger.innerHTML = `
     <div class="ls-blade ls-blade-1"></div>
@@ -4002,6 +4007,11 @@ async function route() {
       const metaNow = await getJSON("meta.json").catch(() => null);
       const lgName = metaNow?.leagues?.find((l) => l.code === leagueRouteCode)?.name ?? "";
       stingerWait = playLeagueStinger(leagueRouteCode, { name: lgName, direction: 1 });
+    } else if ((!parts.length || parts[0] === "model") && location.hash !== lastHash) {
+      stingerWait = playLeagueStinger("__brand__", {
+        name: parts[0] === "model" ? "Model İsabeti" : "Ballinc",
+        direction: 1,
+      });
     }
   }
   if (showMatchLoader && view.dataset.painted) {
@@ -4252,7 +4262,16 @@ const onContentClick = (event) => {
 
   const day = event.target.closest("[data-day]");
   if (day) {
-    state.day = day.dataset.day;
+    const prevDay = state.day ?? todayKey();
+    const nextDay = day.dataset.day;
+    if (nextDay !== prevDay) {
+      pendingStinger = {
+        code: "__brand__",
+        name: dayLabel(`${nextDay}T12:00:00Z`),
+        direction: nextDay < prevDay ? -1 : 1,
+      };
+    }
+    state.day = nextDay;
     // Şeritten seçildiyse şerit yerinde kalsın (tıklanan gün zaten görünür);
     // takvimden seçildiyse şerit o günün etrafına yeniden konumlansın.
     if (!day.classList.contains("day-btn")) state.stripStart = null;
