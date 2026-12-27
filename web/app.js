@@ -6541,7 +6541,7 @@ const SOUND_KEY = "ballinc_sound";
 let audioCtx = null;
 
 function isSoundEnabled() {
-  return localStorage.getItem(SOUND_KEY) === "1";
+  return localStorage.getItem(SOUND_KEY) !== "0";
 }
 
 function syncSoundButton() {
