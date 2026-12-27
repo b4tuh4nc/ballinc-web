@@ -4402,6 +4402,48 @@ body.cal-open .datestrip { z-index: 60; }
   color: var(--text-muted);
 }
 
+/* Arama kategori filtreleri */
+.search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  padding: .5rem .85rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.sf-pill {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font: 600 .74rem/1 inherit;
+  padding: .34rem .68rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .12s, color .12s, border-color .12s;
+}
+.sf-pill:hover {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+.sf-pill.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.search-lg-ico {
+  width: 21px;
+  height: 21px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.search-lg-ico img {
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+}
+
 /* ─── TV Yayın Tekrarı Tarzı Lig Geçiş Animasyonu (Broadcast Stinger) ─────── */
 
 .league-stinger {

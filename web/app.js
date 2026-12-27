@@ -27,14 +27,13 @@ const LEAGUE_STINGER_COLORS = {
 };
 
 let stingerTimer = null;
-function playLeagueStinger(code, { name = "", direction = 1 } = {}) {
-  if (!code || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+function playLeagueStinger(code, { name = "", direction = 1, imgSrc = "", colors = null } = {}) {
+  if ((!code && !imgSrc) || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
     return Promise.resolve();
   }
   const isBrand = code === "__brand__";
-  const [c1, c2] = isBrand
-    ? ["#084a31", "#35c98a"]
-    : (LEAGUE_STINGER_COLORS[code] ?? ["#0b5d3f", "#35c98a"]);
+  const [c1, c2] = colors
+    ?? (isBrand ? ["#084a31", "#35c98a"] : (LEAGUE_STINGER_COLORS[code] ?? ["#0b5d3f", "#35c98a"]));
   document.getElementById("league-stinger")?.remove();
   clearTimeout(stingerTimer);
 
@@ -44,11 +43,16 @@ function playLeagueStinger(code, { name = "", direction = 1 } = {}) {
   elStinger.setAttribute("aria-hidden", "true");
   elStinger.style.setProperty("--ls-c1", c1);
   elStinger.style.setProperty("--ls-c2", c2);
-  const enc = encodeURIComponent(code);
-  const logoHtml = isBrand
-    ? `<img src="assets/logo-512.png" alt="" onerror="this.onerror=null;this.src='assets/logo.png'">`
-    : `<img src="assets/leagues/${enc}-dark.png" alt=""
-    onerror="this.onerror=null;this.src='assets/leagues/${enc}.png'">`;
+  let logoHtml;
+  if (imgSrc) {
+    logoHtml = `<img src="${esc(imgSrc)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">`;
+  } else if (isBrand) {
+    logoHtml = `<img src="assets/logo-512.png" alt="" onerror="this.onerror=null;this.src='assets/logo.png'">`;
+  } else {
+    const enc = encodeURIComponent(code);
+    logoHtml = `<img src="assets/leagues/${enc}-dark.png" alt=""
+      onerror="this.onerror=null;this.src='assets/leagues/${enc}.png'">`;
+  }
   elStinger.innerHTML = `
     <div class="ls-blade ls-blade-1"></div>
     <div class="ls-blade ls-blade-2"></div>
@@ -3992,21 +3996,39 @@ async function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   const isMatchRoute = parts[0] === "mac" && Boolean(parts[1]);
   const isLeagueRoute = parts[0] === "lig" && Boolean(parts[1]);
+  const isTeamRoute = parts[0] === "takim" && Boolean(parts[1]);
   const leagueRouteCode = isLeagueRoute ? decodeURIComponent(parts[1]) : "";
+  const teamRouteId = isTeamRoute ? decodeURIComponent(parts[1]) : "";
   const matchRouteId = isMatchRoute ? decodeURIComponent(parts[1]) : "";
   const showMatchLoader = isMatchRoute && matchRouteId !== lastMatchRouteId;
 
-  // Lig seçimi veya lig içindeki sekme/hafta etkileşimlerinde TV yayın geçişi
+  // Lig, takım/ülke veya ana sayfa etkileşimlerinde TV yayın geçişi
   let stingerWait = null;
   const stingerReq = pendingStinger;
   pendingStinger = null;
   if (view.dataset.painted) {
-    if (stingerReq?.code) {
-      stingerWait = playLeagueStinger(stingerReq.code, stingerReq);
+    if (stingerReq?.code || stingerReq?.imgSrc) {
+      stingerWait = playLeagueStinger(stingerReq.code || "", stingerReq);
     } else if (isLeagueRoute && location.hash !== lastHash) {
       const metaNow = await getJSON("meta.json").catch(() => null);
       const lgName = metaNow?.leagues?.find((l) => l.code === leagueRouteCode)?.name ?? "";
       stingerWait = playLeagueStinger(leagueRouteCode, { name: lgName, direction: 1 });
+    } else if (isTeamRoute && location.hash !== lastHash) {
+      const [teamsNow, metaNow] = await Promise.all([
+        loadTeams().catch(() => []),
+        getJSON("meta.json").catch(() => null),
+      ]);
+      const t = teamsNow.find((x) => x.id === teamRouteId);
+      const isNt = teamRouteId.startsWith("nt")
+        || !!metaNow?.leagues?.find((l) => l.code === t?.league)?.is_national;
+      const tabSuffix = parts[2] === "fikstur" ? " · Fikstür"
+        : parts[2] === "puan" ? " · Puan Durumu" : "";
+      stingerWait = playLeagueStinger(t?.league || "", {
+        name: t ? `${t.name}${tabSuffix}` : "",
+        imgSrc: `assets/teams/${encodeURIComponent(teamRouteId)}.png`,
+        colors: isNt ? ["#102347", "#f0be3c"] : null,
+        direction: 1,
+      });
     } else if ((!parts.length || parts[0] === "model") && location.hash !== lastHash) {
       stingerWait = playLeagueStinger("__brand__", {
         name: parts[0] === "model" ? "Model İsabeti" : "Ballinc",
@@ -5526,39 +5548,109 @@ async function loadTeams() {
   return teamIndex;
 }
 
+let searchFilter = "all"; // "all" | "clubs" | "national" | "leagues"
+
+function syncSearchFilterUI() {
+  const bar = el("search-filters");
+  if (!bar) return;
+  for (const btn of bar.querySelectorAll("[data-sf]")) {
+    const on = btn.dataset.sf === searchFilter;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", String(on));
+  }
+}
+
 async function renderSearch(query = "") {
   const teams = await loadTeams();
   const meta = await getJSON("meta.json");
-  const names = Object.fromEntries(meta.leagues.map((l) => [l.code, l.name]));
+  const leagueByCode = Object.fromEntries(meta.leagues.map((l) => [l.code, l]));
   const favs = favourites();
   const needle = foldTr(query.trim());
+  syncSearchFilterUI();
 
-  // Sorgu yokken favoriler gösteriliyor: arama kutusu aynı zamanda favori
-  // yönetim ekranı oluyor, ayrı bir sayfaya gerek kalmıyor.
-  const list = needle
-    ? teams.filter((t) =>
-        foldTr(t.name).includes(needle)
-        || foldTr([].concat(t.alt ?? []).join(" ")).includes(needle))
-    : teams.filter((t) => favs.has(t.id));
+  const isNationalTeam = (t) =>
+    t.id.startsWith("nt") || Boolean(leagueByCode[t.league]?.is_national);
+
+  const rankText = (primary, alts = "") => {
+    const p = foldTr(primary);
+    if (p === needle) return 0;
+    if (p.startsWith(needle)) return 1;
+    if (p.split(/\s+/).some((w) => w.startsWith(needle))) return 2;
+    if (p.includes(needle)) return 3;
+    const a = foldTr(alts);
+    if (a && a.startsWith(needle)) return 4;
+    if (a && a.includes(needle)) return 5;
+    return -1;
+  };
+
+  const rows = [];
+
+  // Lig araması ("all" veya "leagues" sekmesinde)
+  if (searchFilter === "leagues" || (searchFilter === "all" && needle)) {
+    const matchedLeagues = needle
+      ? meta.leagues
+          .map((l) => ({ l, r: rankText(l.name, l.code) }))
+          .filter((x) => x.r >= 0)
+          .sort((a, b) => a.r - b.r || (a.l.tier ?? 0) - (b.l.tier ?? 0))
+          .map((x) => x.l)
+      : meta.leagues;
+    const limit = searchFilter === "leagues" ? 40 : 4;
+    for (const l of matchedLeagues.slice(0, limit)) {
+      rows.push(`
+        <div class="search-row">
+          <a class="search-team" href="#/lig/${encodeURIComponent(l.code)}">
+            <span class="search-lg-ico">${leagueLogo(l.code)}</span>
+            <span>${esc(l.name)}</span>
+            <span class="search-league">${l.is_national ? "Milli Turnuva" : "Lig"}</span>
+          </a>
+        </div>`);
+    }
+  }
+
+  // Kulüp / Milli Takım araması
+  if (searchFilter !== "leagues") {
+    let pool = teams;
+    if (searchFilter === "clubs") pool = teams.filter((t) => !isNationalTeam(t));
+    else if (searchFilter === "national") pool = teams.filter(isNationalTeam);
+
+    let list;
+    if (needle) {
+      list = pool
+        .map((t) => ({
+          t,
+          r: rankText(t.name, [].concat(t.alt ?? []).join(" ")),
+        }))
+        .filter((x) => x.r >= 0)
+        .sort((a, b) => a.r - b.r || a.t.name.localeCompare(b.t.name, "tr"))
+        .map((x) => x.t);
+    } else {
+      list = pool.filter((t) => favs.has(t.id));
+    }
+
+    for (const t of list.slice(0, 40)) {
+      const lgName = leagueByCode[t.league]?.name ?? t.league;
+      rows.push(`
+        <div class="search-row">
+          <a class="search-team" href="#/takim/${encodeURIComponent(t.id)}">
+            ${crest(t.id)}<span>${esc(t.name)}</span>
+            <span class="search-league">${esc(lgName)}</span>
+          </a>
+          <button class="star" type="button" data-fav="${esc(t.id)}"
+                  aria-pressed="${favs.has(t.id)}"
+                  aria-label="${favs.has(t.id) ? "Favorilerden çıkar" : "Favorilere ekle"}">★</button>
+        </div>`);
+    }
+  }
 
   const box = el("search-results");
-  if (!list.length) {
+  if (!rows.length) {
     box.innerHTML = `<p class="search-empty">${needle
-      ? "Takım bulunamadı."
-      : "Henüz favori takımın yok. Aramaya başla ve yıldıza dokun."}</p>`;
+      ? "Sonuç bulunamadı."
+      : "Henüz favori takımın yok. Aramaya başla veya yukarıdan kategori seç."}</p>`;
     return;
   }
 
-  box.innerHTML = list.slice(0, 40).map((t) => `
-    <div class="search-row">
-      <a class="search-team" href="#/takim/${encodeURIComponent(t.id)}">
-        ${crest(t.id)}<span>${esc(t.name)}</span>
-        <span class="search-league">${esc(names[t.league] ?? t.league)}</span>
-      </a>
-      <button class="star" type="button" data-fav="${esc(t.id)}"
-              aria-pressed="${favs.has(t.id)}"
-              aria-label="${favs.has(t.id) ? "Favorilerden çıkar" : "Favorilere ekle"}">★</button>
-    </div>`).join("");
+  box.innerHTML = rows.join("");
 }
 
 function setSearch(open) {
@@ -5579,6 +5671,13 @@ el("search-close").addEventListener("click", () => setSearch(false));
 el("search-scrim").addEventListener("click", () => setSearch(false));
 el("search-input").addEventListener("input", (e) => renderSearch(e.target.value));
 el("search").addEventListener("click", (event) => {
+  const sf = event.target.closest("[data-sf]");
+  if (sf) {
+    searchFilter = sf.dataset.sf;
+    renderSearch(el("search-input").value);
+    el("search-input").focus();
+    return;
+  }
   const star = event.target.closest("[data-fav]");
   if (star) {
     toggleFavourite(star.dataset.fav);
