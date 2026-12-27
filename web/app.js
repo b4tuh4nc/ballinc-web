@@ -157,8 +157,8 @@ function playLeagueStinger(code, { name = "", direction = 1, imgSrc = "", colors
       onerror="this.onerror=null;this.src='assets/leagues/${enc}.png'">`;
   }
   elStinger.innerHTML = `
-    <div class="ls-door ls-door-l"></div>
-    <div class="ls-door ls-door-r"></div>
+    <div class="ls-blade ls-blade-1"></div>
+    <div class="ls-blade ls-blade-2"></div>
     <div class="ls-emblem">
       <div class="ls-logo-ring">${logoHtml}</div>
       ${name ? `<span class="ls-name">${esc(name)}</span>` : ""}
@@ -281,9 +281,8 @@ function playMatchStinger({ homeId, awayId, homeName = "", awayName = "", label 
   </svg>`;
 
   elStinger.innerHTML = `
-    <div class="ls-door ls-door-l is-vs"></div>
-    <div class="ls-door ls-door-r is-vs"></div>
-    <div class="ls-bolt-wrap" aria-hidden="true">${boltSvg}</div>
+    <div class="ls-blade ls-blade-1 is-vs"></div>
+    <div class="ls-blade ls-blade-2 is-vs">${boltSvg}</div>
     <div class="ls-emblem ls-vs-emblem">
       <div class="ls-vs-row">
         <div class="ls-logo-ring is-home">
