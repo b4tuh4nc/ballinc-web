@@ -6419,7 +6419,41 @@ function getAudioContext() {
   return audioCtx;
 }
 
+const customSoundUrls = {
+  gol: "assets/sounds/gol.mp3",
+  iptal: "assets/sounds/iptal.mp3",
+  kirmizi: "assets/sounds/kirmizi.mp3",
+};
+const customSoundAvailable = new Map();
+
+function playCustomSoundFile(kind) {
+  const url = customSoundUrls[kind];
+  if (!url || customSoundAvailable.get(kind) === false) return false;
+  try {
+    const audio = new Audio(url);
+    audio.volume = 0.85;
+    const p = audio.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        customSoundAvailable.set(kind, false);
+        playSynthSound(kind);
+      });
+    }
+    return true;
+  } catch {
+    customSoundAvailable.set(kind, false);
+    return false;
+  }
+}
+
 function playEventSound(kind = "gol") {
+  if (customSoundUrls[kind] && customSoundAvailable.get(kind) !== false) {
+    if (playCustomSoundFile(kind)) return;
+  }
+  playSynthSound(kind);
+}
+
+function playSynthSound(kind = "gol") {
   const ctx = getAudioContext();
   if (!ctx) return;
   const now = ctx.currentTime;
@@ -6529,14 +6563,39 @@ function playEventSound(kind = "gol") {
   };
 
   if (kind === "gol") {
-    // Kısa hakem gol düdüğü + stadyum tribün coşkusu + TV yayın gol fanfarı
-    whistle(now, 0.16, { pitch: 2820, gain: 0.09 });
-    crowdRoar(now + 0.06, 1.35, { peak: 0.24, bright: 1250 });
-    tone(110, now + 0.08, 0.45, { type: "sine", gain: 0.2, freqEnd: 72 });
-    [261.63, 329.63, 392.0, 523.25].forEach((f, i) => {
-      tone(f, now + 0.1 + i * 0.07, 0.62, { type: "sawtooth", gain: 0.065, filterHz: 1500 });
-      tone(f * 2, now + 0.1 + i * 0.07, 0.48, { type: "triangle", gain: 0.055 });
-    });
+    // İnönü / Vodafone Park tarzı gerçekçi stadyum gol patlaması:
+    // 1) Topun ağlara çarpma darbesi (net swish + punch)
+    tone(145, now, 0.14, { type: "sine", gain: 0.24, freqEnd: 48 });
+    const net = makeNoise(0.22);
+    const netHp = ctx.createBiquadFilter();
+    netHp.type = "bandpass";
+    netHp.frequency.setValueAtTime(2400, now);
+    netHp.Q.value = 1.4;
+    const netG = ctx.createGain();
+    netG.gain.setValueAtTime(0.0001, now);
+    netG.gain.linearRampToValueAtTime(0.16, now + 0.02);
+    netG.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+    net.connect(netHp); netHp.connect(netG); netG.connect(ctx.destination);
+    net.start(now); net.stop(now + 0.22);
+
+    // 2) 40.000 kişilik tribün yer sarsıntısı (sub-bass stadyum uğultusu)
+    const sub = makeNoise(2.6);
+    const subLp = ctx.createBiquadFilter();
+    subLp.type = "lowpass";
+    subLp.frequency.setValueAtTime(160, now + 0.04);
+    subLp.frequency.linearRampToValueAtTime(240, now + 0.35);
+    subLp.frequency.exponentialRampToValueAtTime(110, now + 2.5);
+    const subG = ctx.createGain();
+    subG.gain.setValueAtTime(0.0001, now + 0.03);
+    subG.gain.linearRampToValueAtTime(0.32, now + 0.22);
+    subG.gain.setValueAtTime(0.26, now + 1.15);
+    subG.gain.exponentialRampToValueAtTime(0.0001, now + 2.55);
+    sub.connect(subLp); subLp.connect(subG); subG.connect(ctx.destination);
+    sub.start(now + 0.03); sub.stop(now + 2.62);
+
+    // 3) Ana tribün "GOOOOL!" patlaması (iki katmanlı geniş formant dalgası)
+    crowdRoar(now + 0.04, 2.5, { peak: 0.34, bright: 1180 });
+    crowdRoar(now + 0.14, 2.2, { peak: 0.22, bright: 2150 });
   } else if (kind === "iptal") {
     // TV VAR sinyal tonu + kısa hakem düdüğü + iptal iniş tonu
     tone(880, now, 0.13, { type: "sine", gain: 0.1 });
