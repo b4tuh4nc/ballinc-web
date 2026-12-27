@@ -187,6 +187,73 @@ function playLeagueStinger(code, { name = "", direction = 1, imgSrc = "", colors
   });
 }
 
+function playMatchStinger({ homeId, awayId, homeName = "", awayName = "", label = "", direction = 1 } = {}) {
+  if (!homeId || !awayId || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    return Promise.resolve();
+  }
+  const hSrc = `assets/teams/${encodeURIComponent(homeId)}.png`;
+  const aSrc = `assets/teams/${encodeURIComponent(awayId)}.png`;
+  const hCached = logoColorCache.get(hSrc);
+  const aCached = logoColorCache.get(aSrc);
+  const [h1, h2] = hCached ?? ["#163868", "#5c9dfa"];
+  const [a1, a2] = aCached ?? ["#6b161c", "#f04438"];
+
+  document.getElementById("league-stinger")?.remove();
+  clearTimeout(stingerTimer);
+
+  const elStinger = document.createElement("div");
+  elStinger.id = "league-stinger";
+  elStinger.className = `league-stinger is-vs ${direction < 0 ? "dir-l" : "dir-r"}`;
+  elStinger.setAttribute("aria-hidden", "true");
+  elStinger.style.setProperty("--ls-h1", h1);
+  elStinger.style.setProperty("--ls-h2", h2);
+  elStinger.style.setProperty("--ls-a1", a1);
+  elStinger.style.setProperty("--ls-a2", a2);
+  elStinger.innerHTML = `
+    <div class="ls-blade ls-blade-1 is-vs"></div>
+    <div class="ls-blade ls-blade-2 is-vs"></div>
+    <div class="ls-emblem ls-vs-emblem">
+      <div class="ls-vs-row">
+        <div class="ls-logo-ring is-home">
+          <img src="${esc(hSrc)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+        </div>
+        <span class="ls-vs-badge">VS</span>
+        <div class="ls-logo-ring is-away">
+          <img src="${esc(aSrc)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">
+        </div>
+      </div>
+      ${label ? `<span class="ls-name">${esc(label)}</span>` : ""}
+      ${homeName && awayName ? `<span class="ls-vs-teams">${esc(homeName)} <i>—</i> ${esc(awayName)}</span>` : ""}
+    </div>`;
+  document.body.appendChild(elStinger);
+
+  if (!hCached) {
+    extractLogoColors(hSrc).then((pair) => {
+      if (pair && elStinger.isConnected) {
+        elStinger.style.setProperty("--ls-h1", pair[0]);
+        elStinger.style.setProperty("--ls-h2", pair[1]);
+      }
+    });
+  }
+  if (!aCached) {
+    extractLogoColors(aSrc).then((pair) => {
+      if (pair && elStinger.isConnected) {
+        elStinger.style.setProperty("--ls-a1", pair[0]);
+        elStinger.style.setProperty("--ls-a2", pair[1]);
+      }
+    });
+  }
+
+  stingerTimer = setTimeout(() => {
+    elStinger.remove();
+    stingerTimer = null;
+  }, 840);
+
+  return new Promise((resolve) => {
+    setTimeout(() => requestAnimationFrame(() => resolve()), 290);
+  });
+}
+
 const TZ = "Europe/Istanbul";
 const cache = new Map();
 const DOW = ["PAZ", "PTS", "SAL", "ÇAR", "PER", "CUM", "CTS"];
@@ -4142,6 +4209,25 @@ async function route() {
         imgSrc: `assets/teams/${encodeURIComponent(teamRouteId)}.png`,
         direction: 1,
       });
+    } else if (isMatchRoute && matchRouteId === lastMatchRouteId && location.hash !== lastHash) {
+      const hero = view.querySelector(".match-hero");
+      const tNodes = hero ? [...hero.querySelectorAll(".hero-team .team-name[data-team]")] : [];
+      if (tNodes.length === 2) {
+        const prevTab = (lastHash || "").split("/")[3] ?? "";
+        const nextTab = parts[2] ?? "";
+        const tabOrder = { "": 0, kadro: 1, tahmin: 2 };
+        const dir = (tabOrder[nextTab] ?? 0) < (tabOrder[prevTab] ?? 0) ? -1 : 1;
+        const tabLabel = nextTab === "kadro" ? "Kadro"
+          : nextTab === "tahmin" ? "Tahmin" : "Maç";
+        stingerWait = playMatchStinger({
+          homeId: tNodes[0].dataset.team,
+          awayId: tNodes[1].dataset.team,
+          homeName: tNodes[0].textContent.trim(),
+          awayName: tNodes[1].textContent.trim(),
+          label: tabLabel,
+          direction: dir,
+        });
+      }
     } else if ((!parts.length || parts[0] === "model") && location.hash !== lastHash) {
       stingerWait = playLeagueStinger("__brand__", {
         name: parts[0] === "model" ? "Model İsabeti" : "Ballinc",
@@ -4929,6 +5015,20 @@ function mountLocalFlashDock() {
     if (btn.classList.contains("fd-close")) { dock.remove(); return; }
     if (btn.dataset.stinger) {
       const lp = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+      if (lp[0] === "mac") {
+        const tNodes = [...document.querySelectorAll(".match-hero .hero-team .team-name[data-team]")];
+        if (tNodes.length === 2) {
+          playMatchStinger({
+            homeId: tNodes[0].dataset.team,
+            awayId: tNodes[1].dataset.team,
+            homeName: tNodes[0].textContent.trim(),
+            awayName: tNodes[1].textContent.trim(),
+            label: "Kadro",
+            direction: 1,
+          });
+          return;
+        }
+      }
       const code = lp[0] === "lig" && lp[1] ? decodeURIComponent(lp[1]) : "__brand__";
       playLeagueStinger(code, { name: code === "__brand__" ? "Ballinc" : code, direction: 1 });
       return;
