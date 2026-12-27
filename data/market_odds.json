@@ -1,6 +1,6 @@
 {
   "fetched_at": "2026-12-27T13:04:30+00:00",
-  "quota_remaining": "349",
+  "quota_remaining": 349,
   "leagues": {
     "AUT": "2026-12-11T05:49:27+00:00",
     "SUI": "2026-12-20T04:44:18+00:00",
@@ -160,34 +160,6 @@
       ],
       "bookmakers": 19,
       "margin": 0.0604
-    },
-    "EPL|us294|us80": {
-      "market": [
-        0.1992,
-        0.2313,
-        0.5695
-      ],
-      "best_odds": [
-        5.1,
-        4.4,
-        1.74
-      ],
-      "bookmakers": 25,
-      "margin": 0.0511
-    },
-    "EPL|us89|us249": {
-      "market": [
-        0.4598,
-        0.2565,
-        0.2837
-      ],
-      "best_odds": [
-        2.16,
-        3.9,
-        3.56
-      ],
-      "bookmakers": 25,
-      "margin": 0.0532
     },
     "EPL|us78|us83": {
       "market": [
@@ -707,20 +679,6 @@
       "bookmakers": 13,
       "margin": 0.0903
     },
-    "POR|fm1567|fm1074320": {
-      "market": [
-        0.4946,
-        0.2751,
-        0.2303
-      ],
-      "best_odds": [
-        1.99,
-        3.55,
-        4.5
-      ],
-      "bookmakers": 19,
-      "margin": 0.0792
-    },
     "EPL|us82|us220": {
       "market": [
         0.3407,
@@ -916,48 +874,6 @@
       ],
       "bookmakers": 19,
       "margin": 0.097
-    },
-    "BEL|fm8635|fm9997": {
-      "market": [
-        0.5181,
-        0.2422,
-        0.2397
-      ],
-      "best_odds": [
-        1.86,
-        4.1,
-        4.3
-      ],
-      "bookmakers": 21,
-      "margin": 0.0715
-    },
-    "BEL|fm9987|fm6702": {
-      "market": [
-        0.7001,
-        0.1761,
-        0.1238
-      ],
-      "best_odds": [
-        1.39,
-        5.9,
-        8.6
-      ],
-      "bookmakers": 21,
-      "margin": 0.0738
-    },
-    "BEL|fm9991|fm9988": {
-      "market": [
-        0.5844,
-        0.2291,
-        0.1864
-      ],
-      "best_odds": [
-        1.65,
-        4.3,
-        5.6
-      ],
-      "bookmakers": 21,
-      "margin": 0.0739
     },
     "BEL|fm8203|fm10000": {
       "market": [
