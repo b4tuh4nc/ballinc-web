@@ -129,16 +129,13 @@ function extractLogoColors(src) {
 }
 
 let stingerTimer = null;
-async function playLeagueStinger(code, { name = "", direction = 1, imgSrc = "", colors = null } = {}) {
+function playLeagueStinger(code, { name = "", direction = 1, imgSrc = "", colors = null } = {}) {
   if ((!code && !imgSrc) || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-    return;
+    return Promise.resolve();
   }
   const isBrand = code === "__brand__";
-  let resolvedColors = colors;
-  if (!resolvedColors && imgSrc) {
-    resolvedColors = await extractLogoColors(imgSrc);
-  }
-  const [c1, c2] = resolvedColors
+  const cachedColors = colors ?? (imgSrc ? logoColorCache.get(imgSrc) : null);
+  const [c1, c2] = cachedColors
     ?? (isBrand ? ["#084a31", "#35c98a"] : (LEAGUE_STINGER_COLORS[code] ?? ["#0b5d3f", "#35c98a"]));
   document.getElementById("league-stinger")?.remove();
   clearTimeout(stingerTimer);
@@ -151,12 +148,12 @@ async function playLeagueStinger(code, { name = "", direction = 1, imgSrc = "", 
   elStinger.style.setProperty("--ls-c2", c2);
   let logoHtml;
   if (imgSrc) {
-    logoHtml = `<img src="${esc(imgSrc)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">`;
+    logoHtml = `<img src="${esc(imgSrc)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${FALLBACK_CREST}'">`;
   } else if (isBrand) {
-    logoHtml = `<img src="assets/logo-512.png" alt="" onerror="this.onerror=null;this.src='assets/logo.png'">`;
+    logoHtml = `<img src="assets/logo-512.png" alt="" decoding="async" onerror="this.onerror=null;this.src='assets/logo.png'">`;
   } else {
     const enc = encodeURIComponent(code);
-    logoHtml = `<img src="assets/leagues/${enc}-dark.png" alt=""
+    logoHtml = `<img src="assets/leagues/${enc}-dark.png" alt="" decoding="async"
       onerror="this.onerror=null;this.src='assets/leagues/${enc}.png'">`;
   }
   elStinger.innerHTML = `
@@ -168,13 +165,26 @@ async function playLeagueStinger(code, { name = "", direction = 1, imgSrc = "", 
     </div>`;
   document.body.appendChild(elStinger);
 
+  // Renk henüz önbellekte değilse animasyonu bekletmeden arka planda çıkarıp uygula
+  if (!cachedColors && imgSrc) {
+    extractLogoColors(imgSrc).then((pair) => {
+      if (pair && elStinger.isConnected) {
+        elStinger.style.setProperty("--ls-c1", pair[0]);
+        elStinger.style.setProperty("--ls-c2", pair[1]);
+      }
+    });
+  }
+
   stingerTimer = setTimeout(() => {
     elStinger.remove();
     stingerTimer = null;
-  }, 1050);
+  }, 840);
 
-  // Ekran şeritle tam kapandığı anda (~280ms) yeni içeriği arkada değiştir.
-  return new Promise((resolve) => setTimeout(resolve, 280));
+  // Şerit tam duraklama (hold) platosuna ulaştığında (~290ms) DOM değişimi yapılsın;
+  // hareket sıfırken yapılan DOM güncellemesi gözle görülür takılma üretmez.
+  return new Promise((resolve) => {
+    setTimeout(() => requestAnimationFrame(() => resolve()), 290);
+  });
 }
 
 const TZ = "Europe/Istanbul";
