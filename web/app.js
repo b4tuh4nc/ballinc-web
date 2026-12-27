@@ -1164,6 +1164,144 @@ const calendarHTML = (dates, selected, counts) =>
      ${calendarInner(dates, selected, counts)}
    </div>`;
 
+/** Seçili günün öne çıkan 4 maçını (favori, gol, korner, dengeli) kart şeridi olarak döner. */
+function dayHighlightsHTML(list, names) {
+  const pool = list.filter((m) => !m.score && m.markets?.result);
+  if (pool.length < 2) return "";
+
+  const used = new Set();
+  const pickBest = (candidates, scoreFn) => {
+    let best = null, bestVal = -Infinity;
+    for (const m of candidates) {
+      if (used.has(m.id)) continue;
+      const v = scoreFn(m);
+      if (v != null && Number.isFinite(v) && v > bestVal) {
+        bestVal = v;
+        best = m;
+      }
+    }
+    if (best) used.add(best.id);
+    return best ? { match: best, val: bestVal } : null;
+  };
+
+  const cards = [];
+
+  // 1) Günün Favorisi
+  const favPick = pickBest(pool, (m) => {
+    const p = m.markets.result;
+    return Math.max(p[0], p[2]);
+  });
+  if (favPick && favPick.val >= 0.45) {
+    const m = favPick.match;
+    const p = m.markets.result;
+    const isH = p[0] >= p[2];
+    const team = isH ? m.home : m.away;
+    cards.push({
+      kind: "fav",
+      kicker: "Günün Favorisi",
+      icon: "🎯",
+      match: m,
+      stat: `${team.short || team.name} %${pct(favPick.val)}`,
+      sub: names[m.league] ?? m.league,
+    });
+  }
+
+  // 2) En Gollü Beklenti
+  const goalPick = pickBest(pool, (m) => {
+    const ov = m.markets?.over_2_5?.[1];
+    const [lh, la] = m.lambdas ?? [];
+    const tot = Number.isFinite(lh) && Number.isFinite(la) ? lh + la : null;
+    if (ov == null) return null;
+    return ov + (tot ? tot * 0.01 : 0);
+  });
+  if (goalPick) {
+    const m = goalPick.match;
+    const ov = m.markets.over_2_5[1];
+    const [lh, la] = m.lambdas ?? [];
+    const tot = Number.isFinite(lh) && Number.isFinite(la) ? lh + la : null;
+    cards.push({
+      kind: "goals",
+      kicker: "En Gollü Beklenti",
+      icon: "🔥",
+      match: m,
+      stat: `2.5 Üst %${pct(ov)}`,
+      sub: tot != null ? `${tot.toFixed(1)} beklenen gol` : (names[m.league] ?? m.league),
+    });
+  }
+
+  // 3) Korner Yağmuru
+  const cornerPick = pickBest(pool, (m) => {
+    const cm = computeCornerMarkets(m);
+    return cm?.total ?? null;
+  });
+  if (cornerPick && cornerPick.val >= 8.0) {
+    const m = cornerPick.match;
+    cards.push({
+      kind: "corners",
+      kicker: "Korner Yağmuru",
+      icon: "🚩",
+      match: m,
+      stat: `${cornerPick.val.toFixed(1)} korner`,
+      sub: names[m.league] ?? m.league,
+    });
+  }
+
+  // 4) Sürpriz / Dengeli (KG Var yüksek veya en yakın 1-2 dengesi)
+  const balPick = pickBest(pool, (m) => {
+    const p = m.markets.result;
+    const diff = Math.abs(p[0] - p[2]);
+    const btts = m.markets?.btts?.[1] ?? 0;
+    return (1 - diff) * 0.65 + btts * 0.35;
+  });
+  if (balPick) {
+    const m = balPick.match;
+    const btts = m.markets?.btts?.[1];
+    const p = m.markets.result;
+    cards.push({
+      kind: "clash",
+      kicker: "Dengeli Mücadele",
+      icon: "⚡",
+      match: m,
+      stat: btts != null && btts >= 0.52 ? `KG Var %${pct(btts)}` : `1: %${pct(p[0])} · 2: %${pct(p[2])}`,
+      sub: names[m.league] ?? m.league,
+    });
+  }
+
+  if (cards.length < 2) return "";
+
+  return `
+    <section class="hl-strip" aria-label="Günün öne çıkanları">
+      <div class="hl-head">
+        <span class="hl-title">Günün öne çıkanları</span>
+      </div>
+      <div class="hl-grid">
+        ${cards.map((c) => {
+          const m = c.match;
+          const hn = m.home.short || m.home.name;
+          const an = m.away.short || m.away.name;
+          return `
+            <a class="hl-card kind-${c.kind}" href="#/mac/${encodeURIComponent(m.id)}"
+               data-clash-home="${esc(m.home.id)}" data-clash-away="${esc(m.away.id)}"
+               data-clash-hn="${esc(hn)}" data-clash-an="${esc(an)}">
+              <div class="hl-top">
+                <span class="hl-kicker"><i aria-hidden="true">${c.icon}</i>${esc(c.kicker)}</span>
+                <span class="hl-time">${esc(timeIn(m.kickoff))}</span>
+              </div>
+              <div class="hl-teams">
+                <span class="hl-team">${crest(m.home.id)}<b>${esc(hn)}</b></span>
+                <span class="hl-vs">–</span>
+                <span class="hl-team">${crest(m.away.id)}<b>${esc(an)}</b></span>
+              </div>
+              <div class="hl-foot">
+                <strong class="hl-stat">${esc(c.stat)}</strong>
+                <small>${esc(c.sub)}</small>
+              </div>
+            </a>`;
+        }).join("")}
+      </div>
+    </section>`;
+}
+
 // ─── Görünümler ────────────────────────────────────────────────────────────
 
 async function viewHome() {
@@ -1374,6 +1512,7 @@ async function viewHome() {
     ${dateStripHTML(dates, selected, start, counts)}
     ${leagueStripHTML(meta, dayLeagues(selected), hidden)}
     ${dayTabsHTML()}
+    ${dayHighlightsHTML(list, names)}
     ${carryHTML}
     ${pinnedHTML}
     <div class="date-head" data-daylabel="${esc(dayLabel(list[0].kickoff))}">${
@@ -1592,11 +1731,17 @@ function standingsHTML(data, highlight = null) {
   const arrow = (info) => {
     if (!info?.move) return "";
     const up = info.move > 0;
-    return `<span class="rank-move ${up ? "up" : "down"}" title="${Math.abs(info.move)} sıra ${up ? "yükseldi" : "geriledi"}">${up ? "▲" : "▼"}</span>`;
+    const diff = Math.abs(info.move);
+    return `<span class="rank-move ${up ? "up" : "down"}" title="${diff} sıra ${up ? "yükseldi" : "geriledi"}">${up ? "▲" : "▼"}${diff}</span>`;
   };
 
-  const rows = table.map((r) => `
-    <tr${r.team_id === highlight ? ' class="me"' : ""}>
+  const rows = table.map((r) => {
+    const rowCls = [
+      r.team_id === highlight ? "me" : "",
+      live.has(r.team_id) ? "is-live" : "",
+    ].filter(Boolean).join(" ");
+    return `
+    <tr${rowCls ? ` class="${rowCls}"` : ""}>
       <td class="rank">${r.rank}${arrow(live.get(r.team_id))}</td>
       <td><div class="stand-team"><span class="team-cell" data-team="${esc(r.team_id)}">${crest(r.team_id)}${esc(r.team)}</span>${badge(live.get(r.team_id))}</div></td>
       <td>${r.played}</td>
@@ -1604,7 +1749,8 @@ function standingsHTML(data, highlight = null) {
       <td class="c-goals">${r.gf}:${r.ga}</td><td>${r.gd > 0 ? "+" : ""}${r.gd}</td>
       ${hasXG ? `<td class="c-xg">${r.xgf ?? "—"}</td><td class="c-xg">${r.xga ?? "—"}</td>` : ""}
       <td class="c-form">${formPills(r.form)}</td><td class="pts">${r.points}</td>
-    </tr>`).join("");
+    </tr>`;
+  }).join("");
 
   return `<section class="card"><div class="table-scroll"><table>
     <thead><tr>
@@ -3243,7 +3389,10 @@ function predictionStudioHTML(match, meta, standing, info) {
       </div>
     </section>`;
 
+  const slipBar = slipQuickHTML(match, cm);
+
   const nav = `
+    ${slipBar}
     <div class="pred-nav segmented" role="tablist" aria-label="Tahmin kategorileri">
       <button type="button" class="pred-pill on" data-pred-cat="goals" aria-pressed="true">Özet & Gol</button>
       <button type="button" class="pred-pill" data-pred-cat="corners" aria-pressed="false">Korner${cm?.total != null ? ` <b>${cm.total.toFixed(1)}</b>` : ""}</button>
@@ -4715,6 +4864,49 @@ const onContentClick = (event) => {
     return;
   }
 
+  const slipPickBtn = event.target.closest("[data-slip-pick]");
+  if (slipPickBtn) {
+    const raw = slipPickBtn.dataset.slipPick;
+    if (raw) {
+      try {
+        const pick = JSON.parse(raw);
+        toggleSlipPick(pick);
+      } catch { /* ignore */ }
+    }
+    return;
+  }
+
+  const slipRemove = event.target.closest("[data-slip-remove]");
+  if (slipRemove) {
+    removeSlipPick(slipRemove.dataset.slipRemove);
+    return;
+  }
+
+  if (event.target.closest("[data-slip-clear]")) {
+    clearSlip();
+    return;
+  }
+
+  if (event.target.closest("[data-slip-close]")
+      || event.target.classList.contains("slip-scrim")) {
+    closeSlipModal();
+    return;
+  }
+
+  const copySlip = event.target.closest("[data-copy-slip]");
+  if (copySlip) {
+    const slip = loadSlip();
+    if (!slip.length) return;
+    const lines = slip.map((s) => `${s.homeName} - ${s.awayName} · ${s.marketLabel} (%${pct(s.prob)})`);
+    const combined = slip.reduce((acc, s) => acc * (s.prob || 0), 1);
+    const text = `Ballinc Kuponum (${slip.length} maç)\n${lines.join("\n")}\nBirleşik model olasılığı: %${(combined * 100).toFixed(1)}`;
+    navigator.clipboard?.writeText(text).then(() => {
+      copySlip.textContent = "Kopyalandı ✓";
+      setTimeout(() => { copySlip.textContent = "Kuponu kopyala"; }, 1600);
+    }).catch(() => {});
+    return;
+  }
+
   const copyCoupon = event.target.closest("[data-copy-coupon]");
   if (copyCoupon) {
     const card = copyCoupon.closest("[data-coupon-card]");
@@ -4801,11 +4993,20 @@ const onContentClick = (event) => {
   }
 };
 
-// Maç satırına tıklandığında iki takımın kimliğini yakala: loading ekranı yerine
-// çapraz yıldırım çarpışması hemen başlasın.
+// Maç satırına veya öne çıkan kartına tıklandığında iki takımın kimliğini yakala:
+// loading ekranı yerine çapraz yıldırım çarpışması hemen başlasın.
 document.addEventListener("click", (event) => {
-  const link = event.target.closest('a.match[href^="#/mac/"]');
+  const link = event.target.closest('a[href^="#/mac/"]');
   if (!link) return;
+  if (link.dataset.clashHome && link.dataset.clashAway) {
+    pendingMatchOpen = {
+      homeId: link.dataset.clashHome,
+      awayId: link.dataset.clashAway,
+      homeName: link.dataset.clashHn || "",
+      awayName: link.dataset.clashAn || "",
+    };
+    return;
+  }
   const tNodes = [...link.querySelectorAll(".team-name[data-team]")];
   if (tNodes.length >= 2) {
     pendingMatchOpen = {
@@ -5169,6 +5370,7 @@ function renderFlashOnNode(node, { kind = "gol", side = "home" } = {}) {
       <strong class="gf-title">${cfg.title}</strong>
     </div>`;
   host.appendChild(flash);
+  if (isSoundEnabled()) playEventSound(kind);
   const prevTitle = document.title;
   if (fullScreen) {
     const names = [...node.querySelectorAll(".hero-team .team-name")].map((n) => n.textContent.trim());
@@ -6105,6 +6307,10 @@ function setSearch(open) {
 el("search-btn").addEventListener("click", () => setSearch(el("search").hidden));
 el("notify-toggle").addEventListener("click", toggleNotify);
 syncNotifyButton();
+el("sound-toggle")?.addEventListener("click", toggleSound);
+syncSoundButton();
+el("slip-fab")?.addEventListener("click", openSlipModal);
+syncSlipUI();
 el("search-close").addEventListener("click", () => setSearch(false));
 el("search-scrim").addEventListener("click", () => setSearch(false));
 el("search-input").addEventListener("input", (e) => renderSearch(e.target.value));
@@ -6179,7 +6385,345 @@ el("drawer").addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !el("drawer").hidden) setDrawer(false);
+  if (e.key === "Escape" && document.querySelector(".slip-modal")) closeSlipModal();
 });
+
+// ─── Canlı Maç Ses Efektleri (Web Audio API) ──────────────────────────────
+
+const SOUND_KEY = "ballinc_sound";
+let audioCtx = null;
+
+function isSoundEnabled() {
+  return localStorage.getItem(SOUND_KEY) === "1";
+}
+
+function syncSoundButton() {
+  const btn = el("sound-toggle");
+  if (!btn) return;
+  const on = isSoundEnabled();
+  btn.classList.toggle("on", on);
+  btn.setAttribute("aria-pressed", String(on));
+  btn.title = on ? "Canlı ses efektleri açık (kapatmak için dokun)" : "Canlı gol ve kart seslerini aç";
+}
+
+function getAudioContext() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx) audioCtx = new Ctx();
+  if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+
+function playEventSound(kind = "gol") {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const tone = (freq, start, dur, { type = "triangle", gain = 0.14, freqEnd = null } = {}) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, start + dur);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.linearRampToValueAtTime(gain, start + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
+  };
+
+  if (kind === "gol") {
+    // Stadyum gol akoru: sıcak bas vurgu + yükselen majör arpej (C5-E5-G5-C6)
+    tone(130.81, now, 0.35, { type: "sine", gain: 0.18, freqEnd: 98 });
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      tone(f, now + i * 0.075, 0.38, { type: "triangle", gain: 0.12 });
+    });
+  } else if (kind === "iptal") {
+    // VAR iptal: iki tonlu alçalan uyarı
+    tone(392.0, now, 0.22, { type: "sine", gain: 0.13, freqEnd: 349.23 });
+    tone(311.13, now + 0.19, 0.3, { type: "sine", gain: 0.13, freqEnd: 261.63 });
+  } else if (kind === "kirmizi") {
+    // Hakem düdüğü: iki keskin kısa-uzun vuruş
+    tone(2680, now, 0.14, { type: "sine", gain: 0.09, freqEnd: 2560 });
+    tone(2740, now + 0.19, 0.26, { type: "sine", gain: 0.1, freqEnd: 2600 });
+  } else if (kind === "confirm") {
+    tone(587.33, now, 0.14, { type: "sine", gain: 0.08 });
+    tone(880.0, now + 0.08, 0.18, { type: "sine", gain: 0.08 });
+  }
+}
+
+function toggleSound() {
+  const next = !isSoundEnabled();
+  localStorage.setItem(SOUND_KEY, next ? "1" : "0");
+  syncSoundButton();
+  if (next) {
+    playEventSound("confirm");
+    toast("Canlı gol, VAR ve kırmızı kart sesleri açıldı");
+  } else {
+    toast("Canlı ses efektleri kapatıldı");
+  }
+}
+
+// ─── Kişisel Kupon Sepeti (localStorage) ──────────────────────────────────
+
+const SLIP_KEY = "ballinc_slip";
+const SLIP_MAX = 15;
+
+function loadSlip() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SLIP_KEY) || "[]");
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveSlip(items) {
+  localStorage.setItem(SLIP_KEY, JSON.stringify(items.slice(0, SLIP_MAX)));
+  syncSlipUI();
+}
+
+function syncSlipUI() {
+  const slip = loadSlip();
+  const fab = el("slip-fab");
+  if (fab) {
+    fab.hidden = slip.length === 0;
+    const cnt = fab.querySelector(".slip-fab-count");
+    if (cnt) cnt.textContent = String(slip.length);
+  }
+  const byMatch = new Map(slip.map((s) => [s.matchId, s.marketKey]));
+  document.querySelectorAll("[data-slip-pick]").forEach((btn) => {
+    const mid = btn.dataset.slipMatch;
+    const mk = btn.dataset.slipKey;
+    const on = byMatch.get(mid) === mk;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", String(on));
+  });
+}
+
+function toggleSlipPick(pick) {
+  if (!pick?.matchId || !pick?.marketKey) return;
+  const slip = loadSlip();
+  const idx = slip.findIndex((s) => s.matchId === pick.matchId);
+  if (idx >= 0 && slip[idx].marketKey === pick.marketKey) {
+    slip.splice(idx, 1);
+    saveSlip(slip);
+    toast("Seçim kupon sepetinden çıkarıldı");
+    return;
+  }
+  if (idx >= 0) {
+    slip[idx] = pick;
+    saveSlip(slip);
+    toast(`Kupon güncellendi: ${pick.marketLabel}`);
+    return;
+  }
+  if (slip.length >= SLIP_MAX) {
+    toast(`Sepete en fazla ${SLIP_MAX} maç eklenebilir`);
+    return;
+  }
+  slip.push(pick);
+  saveSlip(slip);
+  toast(`Kupona eklendi: ${pick.homeName} - ${pick.awayName} (${pick.marketLabel})`);
+}
+
+function removeSlipPick(matchId) {
+  const slip = loadSlip().filter((s) => s.matchId !== matchId);
+  saveSlip(slip);
+  if (document.querySelector(".slip-modal")) {
+    if (!slip.length) closeSlipModal();
+    else renderSlipModalBody();
+  }
+}
+
+function clearSlip() {
+  saveSlip([]);
+  closeSlipModal();
+  toast("Kupon sepeti temizlendi");
+}
+
+function closeSlipModal() {
+  if (document.querySelector(".slip-modal")) {
+    el("filter-host").innerHTML = "";
+  }
+}
+
+function slipQuickHTML(match, cm) {
+  if (!match?.markets?.result) return "";
+  const p = match.markets.result;
+  const ov = match.markets.over_2_5;
+  const bt = match.markets.btts;
+  const hn = match.home.short || match.home.name;
+  const an = match.away.short || match.away.name;
+  const base = {
+    matchId: match.id,
+    homeId: match.home.id,
+    awayId: match.away.id,
+    homeName: hn,
+    awayName: an,
+    kickoff: match.kickoff,
+    league: match.league,
+  };
+
+  const options = [
+    { key: "1", label: `MS 1 (${hn})`, short: "1", prob: p[0] },
+    { key: "X", label: "MS X (Ber.)", short: "X", prob: p[1] },
+    { key: "2", label: `MS 2 (${an})`, short: "2", prob: p[2] },
+  ];
+  if (ov) {
+    options.push({ key: "O25", label: "2.5 Üst", short: "2.5 Üst", prob: ov[1] });
+    options.push({ key: "U25", label: "2.5 Alt", short: "2.5 Alt", prob: ov[0] });
+  }
+  if (bt) {
+    options.push({ key: "BTTS1", label: "KG Var", short: "KG Var", prob: bt[1] });
+  }
+  if (cm?.total != null) {
+    const line = cm.mainLine ?? 9.5;
+    const pOver = poissonOver(cm.total, line);
+    const isOver = pOver >= 0.5;
+    options.push({
+      key: isOver ? `CO_${line}` : `CU_${line}`,
+      label: `Korner ${line} ${isOver ? "Üst" : "Alt"}`,
+      short: `🚩 ${line} ${isOver ? "Üst" : "Alt"}`,
+      prob: isOver ? pOver : Math.max(0, 1 - pOver),
+    });
+  }
+
+  const current = loadSlip().find((s) => s.matchId === match.id)?.marketKey ?? null;
+
+  return `
+    <div class="slip-quick" aria-label="Kupon sepetine hızlı ekle">
+      <span class="sq-label">🎫 Kupona ekle</span>
+      <div class="sq-pills">
+        ${options.map((opt) => {
+          const payload = JSON.stringify({ ...base, marketKey: opt.key, marketLabel: opt.label, prob: opt.prob });
+          const on = current === opt.key;
+          return `<button type="button" class="sq-pill${on ? " on" : ""}"
+            data-slip-pick="${esc(payload)}" data-slip-match="${esc(match.id)}" data-slip-key="${esc(opt.key)}"
+            aria-pressed="${on}">
+            <span>${esc(opt.short)}</span><b>%${pct(opt.prob)}</b>
+          </button>`;
+        }).join("")}
+      </div>
+    </div>`;
+}
+
+let slipIddaaEvents = null;
+
+async function openSlipModal() {
+  const slip = loadSlip();
+  if (!slip.length) {
+    toast("Sepetin boş — herhangi bir maçın Tahmin sekmesinden seçim ekleyebilirsin");
+    return;
+  }
+  const host = el("filter-host");
+  host.innerHTML = `
+    <div class="coupon-scrim slip-scrim" data-slip-close aria-hidden="true"></div>
+    <section class="coupon-modal slip-modal" role="dialog" aria-label="Kişisel kupon sepetim">
+      <div class="coupon-head">
+        <div>
+          <h2>🎫 Kuponum</h2>
+          <p class="muted">Seçtiğin tahminler · resmi İddaa 1X2 oranları ile birleşik hesap</p>
+        </div>
+        <button class="icon-btn" type="button" data-slip-close aria-label="Kapat">✕</button>
+      </div>
+      <div class="slip-body"></div>
+    </section>`;
+  renderSlipModalBody(true);
+  try {
+    slipIddaaEvents = await fetchIddaaOdds();
+  } catch {
+    slipIddaaEvents = [];
+  }
+  if (document.querySelector(".slip-modal")) {
+    renderSlipModalBody(false);
+  }
+}
+
+function renderSlipModalBody(loadingOdds = false) {
+  const body = document.querySelector(".slip-modal .slip-body");
+  if (!body) return;
+  const slip = loadSlip();
+  if (!slip.length) {
+    closeSlipModal();
+    return;
+  }
+
+  let combinedProb = 1;
+  let iddaaTotal = 1;
+  let iddaaMatched = 0;
+
+  const rowsHTML = slip.map((item) => {
+    combinedProb *= Math.max(0.01, Number(item.prob) || 0.01);
+    let oddVal = null;
+    if (slipIddaaEvents && (item.marketKey === "1" || item.marketKey === "X" || item.marketKey === "2")) {
+      const fakeMatch = {
+        home: { name: item.homeName, short: item.homeName },
+        away: { name: item.awayName, short: item.awayName },
+        kickoff: item.kickoff,
+      };
+      const odds = findIddaaOdds(fakeMatch, slipIddaaEvents);
+      if (odds) {
+        const idx = item.marketKey === "1" ? 0 : item.marketKey === "X" ? 1 : 2;
+        if (Number.isFinite(odds[idx]) && odds[idx] > 1) {
+          oddVal = odds[idx];
+          iddaaTotal *= oddVal;
+          iddaaMatched += 1;
+        }
+      }
+    }
+    const oddBadge = oddVal != null
+      ? `<span class="slip-odd" title="Resmi İddaa 1X2 oranı">${oddVal.toFixed(2)}</span>`
+      : loadingOdds && ["1", "X", "2"].includes(item.marketKey)
+        ? `<span class="slip-odd muted">…</span>`
+        : `<span class="slip-odd muted" title="Model adil oran">${(1 / Math.max(0.02, item.prob)).toFixed(2)}*</span>`;
+
+    return `
+      <div class="slip-row">
+        <a class="slip-match" href="#/mac/${encodeURIComponent(item.matchId)}" data-slip-close>
+          <div class="slip-crests">${crest(item.homeId)}${crest(item.awayId)}</div>
+          <div class="slip-info">
+            <b>${esc(item.homeName)} – ${esc(item.awayName)}</b>
+            <small>${esc(item.marketLabel)} · Model %${pct(item.prob)}</small>
+          </div>
+        </a>
+        <div class="slip-right">
+          ${oddBadge}
+          <button type="button" class="slip-del" data-slip-remove="${esc(item.matchId)}" aria-label="Çıkar">✕</button>
+        </div>
+      </div>`;
+  }).join("");
+
+  const modelFairOdds = 1 / Math.max(0.0005, combinedProb);
+  const iddaaText = iddaaMatched === slip.length && slip.length > 0
+    ? `${iddaaTotal.toFixed(2)}`
+    : iddaaMatched > 0
+      ? `${iddaaTotal.toFixed(2)} (${iddaaMatched}/${slip.length} İddaa)`
+      : `${modelFairOdds.toFixed(2)}*`;
+
+  body.innerHTML = `
+    <div class="slip-list">${rowsHTML}</div>
+    <div class="slip-summary">
+      <div class="slip-stat">
+        <span>Seçim</span>
+        <b>${slip.length} maç</b>
+      </div>
+      <div class="slip-stat">
+        <span>Birleşik olasılık</span>
+        <b class="accent">%${(combinedProb * 100).toFixed(1)}</b>
+      </div>
+      <div class="slip-stat">
+        <span>${iddaaMatched > 0 ? "İddaa oran" : "Model adil oran"}</span>
+        <b>${iddaaText}</b>
+      </div>
+    </div>
+    <div class="slip-actions">
+      <button type="button" class="slip-btn ghost" data-slip-clear>Sepeti temizle</button>
+      <button type="button" class="slip-btn primary" data-copy-slip>Kuponu kopyala</button>
+    </div>
+    <p class="slip-note">* İddaa yalnızca 1X2 pazarında eşleşir; diğer pazarlarda modelin adil karşılığı gösterilir. Bilgi amaçlıdır.</p>`;
+}
 
 /* Marka ve "Tüm maçlar" bağlantıları "en başa dön" demek, "kaldığın yere
    dön" değil. Kaydırma hafızası geri tuşu için var; oradan gelen kullanıcı
