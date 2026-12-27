@@ -6308,9 +6308,7 @@ el("search-btn").addEventListener("click", () => setSearch(el("search").hidden))
 el("notify-toggle").addEventListener("click", toggleNotify);
 syncNotifyButton();
 el("sound-toggle")?.addEventListener("click", toggleSound);
-syncSoundButton();
 el("slip-fab")?.addEventListener("click", openSlipModal);
-syncSlipUI();
 el("search-close").addEventListener("click", () => setSearch(false));
 el("search-scrim").addEventListener("click", () => setSearch(false));
 el("search-input").addEventListener("input", (e) => renderSearch(e.target.value));
@@ -6768,4 +6766,6 @@ setTimeout(() => {
   finishBootLoader("Yükleme süresi aşıldı; sayfa açılıyor");
 }, 15_000);
 
+syncSoundButton();
+syncSlipUI();
 route();
