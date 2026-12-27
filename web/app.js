@@ -1391,8 +1391,10 @@ async function viewHome() {
   all.sort((a, b) => a.kickoff.localeCompare(b.kickoff));
   const idle = meta.leagues.filter((l) => l.upcoming === 0);
   const idleNote = idle.length ? `
-    <p class="note">${idle.map((l) => esc(l.name)).join(", ")} için bu sezon
-      fikstür verisi henüz yok. Yayınlandığında otomatik olarak listeye girecek.</p>` : "";
+    <details class="idle-note">
+      <summary>${idle.length} turnuvanın fikstürü henüz açıklanmadı · yayınlandığında otomatik eklenecek</summary>
+      <p>${idle.map((l) => esc(l.name)).join(" · ")}</p>
+    </details>` : "";
 
   lastList = { href: "#/", label: "Tüm maçlar" };
 
@@ -5233,20 +5235,31 @@ async function paintNav() {
 
   const card = (l) => {
     const current = l.code === active ? ' aria-current="page"' : "";
-    return `<a class="more-card" href="#/lig/${encodeURIComponent(l.code)}"${current}>
+    const soon = !l.upcoming;
+    return `<a class="more-card${soon ? " is-soon" : ""}" href="#/lig/${encodeURIComponent(l.code)}"${current}>
       ${leagueLogo(l.code)}
       <span class="mc-name">${esc(l.name)}</span>
-      <span class="mc-count">${l.upcoming ? `${l.upcoming} maç` : "yakında"}</span>
+      <span class="mc-count${soon ? "" : " is-active"}">${l.upcoming ? `${l.upcoming} maç` : "yakında"}</span>
     </a>`;
   };
-  const section = (tier, title) => {
+  const section = (tier, title, { collapsible = false } = {}) => {
     const rows = others.filter((l) => l.tier === tier);
     if (!rows.length) return "";
+    const activeCount = rows.filter((l) => l.upcoming > 0).length;
+    if (collapsible && activeCount === 0) {
+      return `<details class="more-details">
+        <summary class="more-group more-summary">
+          <span>${esc(title)}</span>
+          <small>${rows.length} turnuva · yakında</small>
+        </summary>
+        <div class="more-grid">${rows.map(card).join("")}</div>
+      </details>`;
+    }
     return `<div class="more-group">${esc(title)}</div>
       <div class="more-grid">${rows.map(card).join("")}</div>`;
   };
   el("more-panel").innerHTML = `<div class="wrap">
-    ${section(1, "Avrupa kupaları")}${section(4, "Alt ligler")}${section(2, "Diğer ligler")}${section(3, "Milli Takımlar")}</div>`;
+    ${section(1, "Avrupa kupaları")}${section(4, "Alt ligler")}${section(2, "Diğer ligler")}${section(3, "Milli Takımlar", { collapsible: true })}</div>`;
 
   const onHome = !parts.length;
   const homeItem = `<a class="drawer-item"${onHome ? ' aria-current="page"' : ""} href="#/">
