@@ -250,39 +250,28 @@ function playMatchStinger({ homeId, awayId, homeName = "", awayName = "", label 
   };
   applyPairs();
 
-  // İnce, keskin ve şık yıldırım ayracı + hafif hız çizgileri (TV yayın estetiği)
-  const boltSvg = `<svg class="ls-bolt-svg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  // İki taraf çaprazdan gelip tam yıldırım hattında çarpışıyor (vector-effect ile her ekranda ince ve keskin)
+  const boltSvg = `<svg class="ls-clash-bolt" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
     <defs>
-      <linearGradient id="lsGradH" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#070a10"/>
-        <stop offset="55%" stop-color="var(--ls-h1)"/>
-        <stop offset="100%" stop-color="var(--ls-h2)" stop-opacity=".42"/>
-      </linearGradient>
-      <linearGradient id="lsGradA" x1="1" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#070a10"/>
-        <stop offset="55%" stop-color="var(--ls-a1)"/>
-        <stop offset="100%" stop-color="var(--ls-a2)" stop-opacity=".42"/>
-      </linearGradient>
       <linearGradient id="lsBoltLine" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="var(--ls-h2)" stop-opacity=".5"/>
-        <stop offset="35%" stop-color="#ffffff" stop-opacity=".95"/>
-        <stop offset="65%" stop-color="#ffffff" stop-opacity=".95"/>
-        <stop offset="100%" stop-color="var(--ls-a2)" stop-opacity=".5"/>
+        <stop offset="0%" stop-color="var(--ls-h2)"/>
+        <stop offset="35%" stop-color="#ffffff"/>
+        <stop offset="65%" stop-color="#ffffff"/>
+        <stop offset="100%" stop-color="var(--ls-a2)"/>
       </linearGradient>
     </defs>
-    <polygon points="0,0 648,0 582,238 626,238 558,378 598,378 548,600 0,600" fill="url(#lsGradH)"/>
-    <polygon points="648,0 1200,0 1200,600 548,600 598,378 558,378 626,238 582,238" fill="url(#lsGradA)"/>
-    <!-- Hafif diyagonal hız şeritleri -->
-    <polygon points="180,0 245,0 125,600 60,600" fill="rgba(255,255,255,.035)"/>
-    <polygon points="1030,0 1095,0 975,600 910,600" fill="rgba(255,255,255,.035)"/>
-    <!-- Sivriltilmiş zarif yıldırım çekirdeği -->
-    <polyline class="ls-bolt-glow" points="648,0 582,238 626,238 558,378 598,378 548,600" fill="none" stroke="url(#lsBoltLine)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".32"/>
-    <polyline class="ls-bolt-core" points="648,0 582,238 626,238 558,378 598,378 548,600" fill="none" stroke="url(#lsBoltLine)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline class="ls-bolt-glow" points="54,0 48.5,40 52.2,40 46.5,63 49.8,63 45.6,100"
+      fill="none" stroke="url(#lsBoltLine)" stroke-width="10" vector-effect="non-scaling-stroke"
+      stroke-linecap="round" stroke-linejoin="round" opacity=".38"/>
+    <polyline class="ls-bolt-core" points="54,0 48.5,40 52.2,40 46.5,63 49.8,63 45.6,100"
+      fill="none" stroke="url(#lsBoltLine)" stroke-width="2.8" vector-effect="non-scaling-stroke"
+      stroke-linecap="round" stroke-linejoin="round"/>
   </svg>`;
 
   elStinger.innerHTML = `
-    <div class="ls-blade ls-blade-1 is-vs"></div>
-    <div class="ls-blade ls-blade-2 is-vs">${boltSvg}</div>
+    <div class="ls-clash ls-clash-l"></div>
+    <div class="ls-clash ls-clash-r"></div>
+    ${boltSvg}
     <div class="ls-emblem ls-vs-emblem">
       <div class="ls-vs-row">
         <div class="ls-logo-ring is-home">

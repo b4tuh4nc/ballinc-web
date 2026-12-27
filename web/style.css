@@ -4752,35 +4752,96 @@ body.cal-open .datestrip { z-index: 60; }
   border-top: 1px solid rgba(255, 255, 255, .18);
 }
 
-/* Maç içi yıldırım ayraçlı çift renkli VS geçişi (Ev sahibi vs Deplasman) */
-.ls-blade-1.is-vs {
-  background: linear-gradient(108deg,
-    var(--ls-h2) 0%,
-    var(--ls-h2) 49.5%,
-    var(--ls-a2) 50.5%,
-    var(--ls-a2) 100%);
+/* Maç içi çapraz yıldırım çarpışması (iki taraf zıt çaprazdan gelip yıldırımda buluşur) */
+.ls-clash {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  backface-visibility: hidden;
 }
-.ls-blade-2.is-vs {
-  background: #070a10;
-  border-left: 2.5px solid var(--ls-h2);
-  border-right: 2.5px solid var(--ls-a2);
-  overflow: hidden;
+.ls-clash-l {
+  clip-path: polygon(0 0, 54% 0, 48.5% 40%, 52.2% 40%, 46.5% 63%, 49.8% 63%, 45.6% 100%, 0 100%);
+  background: linear-gradient(125deg,
+    #06090f 0%,
+    color-mix(in srgb, var(--ls-h1) 82%, #080c14) 55%,
+    color-mix(in srgb, var(--ls-h2) 48%, #0d1422) 100%);
+  animation: lsClashL .82s cubic-bezier(.62, 0, .26, 1) both;
 }
-.ls-bolt-svg {
-  display: block;
+.ls-clash-r {
+  clip-path: polygon(54% 0, 100% 0, 100% 100%, 45.6% 100%, 49.8% 63%, 46.5% 63%, 52.2% 40%, 48.5% 40%);
+  background: linear-gradient(305deg,
+    #06090f 0%,
+    color-mix(in srgb, var(--ls-a1) 82%, #080c14) 55%,
+    color-mix(in srgb, var(--ls-a2) 48%, #0d1422) 100%);
+  animation: lsClashR .82s cubic-bezier(.62, 0, .26, 1) both;
+}
+.ls-clash-bolt {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  animation: lsClashBolt .82s ease both;
 }
-.ls-bolt-core,
-.ls-bolt-glow {
-  animation: lsBoltFlash .78s ease both;
+
+.league-stinger.is-vs .ls-vs-emblem {
+  animation: lsVsHold .82s ease both;
 }
-@keyframes lsBoltFlash {
-  0%, 26% { opacity: .6; }
-  36%     { opacity: 1; }
-  46%     { opacity: .75; }
-  58%     { opacity: 1; }
-  100%    { opacity: .7; }
+.league-stinger.is-vs .ls-logo-ring.is-home {
+  animation: lsCrestMeetL .82s cubic-bezier(.22, .85, .28, 1) both;
+}
+.league-stinger.is-vs .ls-logo-ring.is-away {
+  animation: lsCrestMeetR .82s cubic-bezier(.22, .85, .28, 1) both;
+}
+.league-stinger.is-vs .ls-vs-badge {
+  animation: lsVsPop .82s cubic-bezier(.22, .85, .28, 1) both;
+}
+
+@keyframes lsClashL {
+  0%   { transform: translate3d(-105%, -14%, 0); }
+  30%  { transform: translate3d(0%, 0%, 0); }
+  64%  { transform: translate3d(0%, 0%, 0); }
+  100% { transform: translate3d(-105%, -14%, 0); }
+}
+@keyframes lsClashR {
+  0%   { transform: translate3d(105%, 14%, 0); }
+  30%  { transform: translate3d(0%, 0%, 0); }
+  64%  { transform: translate3d(0%, 0%, 0); }
+  100% { transform: translate3d(105%, 14%, 0); }
+}
+@keyframes lsClashBolt {
+  0%, 24%   { opacity: 0; }
+  31%       { opacity: 1; }
+  42%       { opacity: .72; }
+  52%       { opacity: 1; }
+  64%       { opacity: .9; }
+  74%, 100% { opacity: 0; }
+}
+@keyframes lsVsHold {
+  0%, 10% { opacity: 0; }
+  26%     { opacity: 1; }
+  68%     { opacity: 1; }
+  90%, 100% { opacity: 0; }
+}
+@keyframes lsCrestMeetL {
+  0%   { transform: translate3d(-120px, -20px, 0) scale(.82); opacity: 0; }
+  30%  { transform: translate3d(0, 0, 0)          scale(1.04); opacity: 1; }
+  64%  { transform: translate3d(0, 0, 0)          scale(1);    opacity: 1; }
+  100% { transform: translate3d(-110px, -18px, 0) scale(.86);  opacity: 0; }
+}
+@keyframes lsCrestMeetR {
+  0%   { transform: translate3d(120px, 20px, 0)  scale(.82); opacity: 0; }
+  30%  { transform: translate3d(0, 0, 0)         scale(1.04); opacity: 1; }
+  64%  { transform: translate3d(0, 0, 0)         scale(1);    opacity: 1; }
+  100% { transform: translate3d(110px, 18px, 0)  scale(.86);  opacity: 0; }
+}
+@keyframes lsVsPop {
+  0%, 22% { transform: skewX(-12deg) scale(.4);  opacity: 0; }
+  34%     { transform: skewX(-12deg) scale(1.14); opacity: 1; }
+  44%     { transform: skewX(-12deg) scale(1);    opacity: 1; }
+  64%     { transform: skewX(-12deg) scale(1);    opacity: 1; }
+  84%, 100% { transform: skewX(-12deg) scale(.6); opacity: 0; }
 }
 .ls-vs-row {
   display: flex;
