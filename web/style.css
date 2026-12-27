@@ -4402,6 +4402,139 @@ body.cal-open .datestrip { z-index: 60; }
   color: var(--text-muted);
 }
 
+/* ─── TV Yayın Tekrarı Tarzı Lig Geçiş Animasyonu (Broadcast Stinger) ─────── */
+
+.league-stinger {
+  --ls-c1: #0b5d3f;
+  --ls-c2: #35c98a;
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  overflow: hidden;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+
+.ls-blade {
+  position: absolute;
+  top: -12%;
+  bottom: -12%;
+  left: -18%;
+  right: -18%;
+  will-change: transform;
+}
+
+.ls-blade-1 {
+  background: linear-gradient(105deg,
+    var(--ls-c1) 0%,
+    color-mix(in srgb, var(--ls-c1) 70%, var(--ls-c2)) 60%,
+    var(--ls-c2) 100%);
+  box-shadow: 0 0 48px color-mix(in srgb, var(--ls-c2) 55%, transparent);
+}
+.ls-blade-2 {
+  background: linear-gradient(105deg,
+    rgba(10, 14, 20, .96) 0%,
+    color-mix(in srgb, var(--ls-c1) 42%, #0c1118) 52%,
+    rgba(10, 14, 20, .96) 100%);
+  border-left: 4px solid var(--ls-c2);
+  border-right: 4px solid var(--ls-c2);
+  box-shadow: 0 0 40px rgba(0, 0, 0, .55);
+}
+
+.league-stinger.dir-r .ls-blade-1 {
+  animation: lsSweepR .68s cubic-bezier(.72, 0, .28, 1) both;
+}
+.league-stinger.dir-r .ls-blade-2 {
+  animation: lsSweepR .64s cubic-bezier(.72, 0, .28, 1) .045s both;
+}
+.league-stinger.dir-l .ls-blade-1 {
+  animation: lsSweepL .68s cubic-bezier(.72, 0, .28, 1) both;
+}
+.league-stinger.dir-l .ls-blade-2 {
+  animation: lsSweepL .64s cubic-bezier(.72, 0, .28, 1) .045s both;
+}
+
+.ls-emblem {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .65rem;
+  will-change: transform, opacity;
+}
+.league-stinger.dir-r .ls-emblem {
+  animation: lsLogoR .68s cubic-bezier(.22, .8, .28, 1) both;
+}
+.league-stinger.dir-l .ls-emblem {
+  animation: lsLogoL .68s cubic-bezier(.22, .8, .28, 1) both;
+}
+
+.ls-logo-ring {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  border-radius: 26px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 40%,
+    rgba(255, 255, 255, .18) 0%,
+    rgba(255, 255, 255, .04) 70%);
+  border: 1.5px solid color-mix(in srgb, var(--ls-c2) 60%, rgba(255, 255, 255, .25));
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, .48),
+    0 0 36px color-mix(in srgb, var(--ls-c2) 45%, transparent);
+  padding: 16px;
+}
+.ls-logo-ring img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .45));
+}
+/* Koyu yayın camında daima dark-mode (açık renkli) lig logosu görünsün */
+.ls-logo-ring .logo-light { display: none; }
+.ls-logo-ring .logo-dark { display: block; }
+
+.ls-name {
+  font-size: .88rem;
+  font-weight: 800;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .55);
+}
+
+@keyframes lsSweepR {
+  0%   { transform: translateX(-115%) skewX(-14deg); }
+  38%  { transform: translateX(0%)    skewX(-14deg); }
+  58%  { transform: translateX(0%)    skewX(-14deg); }
+  100% { transform: translateX(115%)  skewX(-14deg); }
+}
+@keyframes lsSweepL {
+  0%   { transform: translateX(115%)  skewX(14deg); }
+  38%  { transform: translateX(0%)    skewX(14deg); }
+  58%  { transform: translateX(0%)    skewX(14deg); }
+  100% { transform: translateX(-115%) skewX(14deg); }
+}
+@keyframes lsLogoR {
+  0%   { transform: translateX(-90px) scale(.82); opacity: 0; }
+  30%  { transform: translateX(0)     scale(1.04); opacity: 1; }
+  62%  { transform: translateX(0)     scale(1);    opacity: 1; }
+  100% { transform: translateX(90px)  scale(.88);  opacity: 0; }
+}
+@keyframes lsLogoL {
+  0%   { transform: translateX(90px)  scale(.82); opacity: 0; }
+  30%  { transform: translateX(0)     scale(1.04); opacity: 1; }
+  62%  { transform: translateX(0)     scale(1);    opacity: 1; }
+  100% { transform: translateX(-90px) scale(.88);  opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .league-stinger { display: none; }
+}
+
 /* ─── Sade 3'lü Özet & Gol Kartları ──────────────────────────────────────── */
 
 [data-pred-panel][hidden] { display: none !important; }

@@ -7,6 +7,61 @@ function setPageTitle(label) {
   document.title = label ? `${label} · Ballinc` : SITE_TITLE;
 }
 
+/* TV yayın tekrarı tarzı lig geçiş animasyonu (broadcast stinger wipe). */
+const LEAGUE_STINGER_COLORS = {
+  EPL:          ["#3d195b", "#00ff87"],
+  La_Liga:      ["#b81d24", "#ff6b57"],
+  Serie_A:      ["#005fa3", "#4dc3ff"],
+  Bundesliga:   ["#a80512", "#ff4d5a"],
+  Ligue_1:      ["#0c234d", "#4f8cff"],
+  TSL:          ["#a80f24", "#ff5263"],
+  UCL:          ["#0e1e5b", "#59a8ff"],
+  UEL:          ["#c94d0c", "#ff9e44"],
+  UECL:         ["#0a7d3b", "#45f08d"],
+  Championship: ["#0f2c6b", "#f5c518"],
+  La_Liga_2:    ["#a82424", "#ffd166"],
+  Serie_B:      ["#0a6e46", "#52e3a4"],
+  Bundesliga_2: ["#9c1022", "#f0be3c"],
+  Ligue_2:      ["#007a6b", "#4fffe3"],
+  TFF_1:        ["#9e1124", "#f0be3c"],
+};
+
+let stingerTimer = null;
+function playLeagueStinger(code, { name = "", direction = 1 } = {}) {
+  if (!code || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    return Promise.resolve();
+  }
+  const [c1, c2] = LEAGUE_STINGER_COLORS[code] ?? ["#0b5d3f", "#35c98a"];
+  document.getElementById("league-stinger")?.remove();
+  clearTimeout(stingerTimer);
+
+  const elStinger = document.createElement("div");
+  elStinger.id = "league-stinger";
+  elStinger.className = `league-stinger ${direction < 0 ? "dir-l" : "dir-r"}`;
+  elStinger.setAttribute("aria-hidden", "true");
+  elStinger.style.setProperty("--ls-c1", c1);
+  elStinger.style.setProperty("--ls-c2", c2);
+  const enc = encodeURIComponent(code);
+  const logoHtml = `<img src="assets/leagues/${enc}-dark.png" alt=""
+    onerror="this.onerror=null;this.src='assets/leagues/${enc}.png'">`;
+  elStinger.innerHTML = `
+    <div class="ls-blade ls-blade-1"></div>
+    <div class="ls-blade ls-blade-2"></div>
+    <div class="ls-emblem">
+      <div class="ls-logo-ring">${logoHtml}</div>
+      ${name ? `<span class="ls-name">${esc(name)}</span>` : ""}
+    </div>`;
+  document.body.appendChild(elStinger);
+
+  stingerTimer = setTimeout(() => {
+    elStinger.remove();
+    stingerTimer = null;
+  }, 760);
+
+  // Ekran şeritle tam kapandığı anda (~215ms) yeni içeriği arkada değiştir.
+  return new Promise((resolve) => setTimeout(resolve, 215));
+}
+
 const TZ = "Europe/Istanbul";
 const cache = new Map();
 const DOW = ["PAZ", "PTS", "SAL", "ÇAR", "PER", "CUM", "CTS"];
@@ -3924,14 +3979,31 @@ function renderCalendar(direction = 0) {
 }
 
 let lastMatchRouteId = "";
+let pendingStinger = null;
 
 async function route() {
   const version = ++routeVersion;
   const view = el("view");
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   const isMatchRoute = parts[0] === "mac" && Boolean(parts[1]);
+  const isLeagueRoute = parts[0] === "lig" && Boolean(parts[1]);
+  const leagueRouteCode = isLeagueRoute ? decodeURIComponent(parts[1]) : "";
   const matchRouteId = isMatchRoute ? decodeURIComponent(parts[1]) : "";
   const showMatchLoader = isMatchRoute && matchRouteId !== lastMatchRouteId;
+
+  // Lig seçimi veya lig içindeki sekme/hafta etkileşimlerinde TV yayın geçişi
+  let stingerWait = null;
+  const stingerReq = pendingStinger;
+  pendingStinger = null;
+  if (view.dataset.painted) {
+    if (stingerReq?.code) {
+      stingerWait = playLeagueStinger(stingerReq.code, stingerReq);
+    } else if (isLeagueRoute && location.hash !== lastHash) {
+      const metaNow = await getJSON("meta.json").catch(() => null);
+      const lgName = metaNow?.leagues?.find((l) => l.code === leagueRouteCode)?.name ?? "";
+      stingerWait = playLeagueStinger(leagueRouteCode, { name: lgName, direction: 1 });
+    }
+  }
   if (showMatchLoader && view.dataset.painted) {
     showBootLoader("Maç verileri yükleniyor…");
   } else {
@@ -3966,6 +4038,7 @@ async function route() {
     } else {
       html = await viewHome();
     }
+    if (stingerWait) await stingerWait;
     if (version !== routeVersion) return;
     view.innerHTML = html;
     view.dataset.painted = "1";
@@ -4302,14 +4375,28 @@ const onContentClick = (event) => {
   }
 
   const chip = event.target.closest(".week-chip");
-  if (chip) { state.week = Number(chip.dataset.week); return route(); }
+  if (chip) {
+    const nextWeek = Number(chip.dataset.week);
+    const dir = state.week != null && nextWeek < state.week ? -1 : 1;
+    state.week = nextWeek;
+    const lp = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+    if (lp[0] === "lig" && lp[1]) {
+      pendingStinger = { code: decodeURIComponent(lp[1]), name: `${nextWeek}. Hafta`, direction: dir };
+    }
+    return route();
+  }
 
   const weekNav = event.target.closest("[data-weeknav]");
   if (weekNav) {
     const chips = [...document.querySelectorAll(".week-chip")].map((c) => Number(c.dataset.week));
     const current = chips.indexOf(state.week ?? chips[chips.length - 1]);
-    const next = clamp(current + Number(weekNav.dataset.weeknav), 0, chips.length - 1);
+    const dir = Number(weekNav.dataset.weeknav);
+    const next = clamp(current + dir, 0, chips.length - 1);
     state.week = chips[next];
+    const lp = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+    if (lp[0] === "lig" && lp[1]) {
+      pendingStinger = { code: decodeURIComponent(lp[1]), name: `${state.week}. Hafta`, direction: dir < 0 ? -1 : 1 };
+    }
     return route();
   }
 };
