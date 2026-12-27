@@ -4605,6 +4605,7 @@ body.cal-open .datestrip { z-index: 60; }
   pointer-events: none;
   display: grid;
   place-items: center;
+  perspective: 1150px;
   contain: strict;
   transform: translateZ(0);
 }
@@ -4651,6 +4652,7 @@ body.cal-open .datestrip { z-index: 60; }
   flex-direction: column;
   align-items: center;
   gap: .65rem;
+  transform-style: preserve-3d;
   will-change: transform, opacity;
   backface-visibility: hidden;
 }
@@ -4663,15 +4665,16 @@ body.cal-open .datestrip { z-index: 60; }
 
 .ls-logo-ring {
   position: relative;
-  width: 112px;
-  height: 112px;
+  width: 116px;
+  height: 116px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: radial-gradient(circle,
-    color-mix(in srgb, var(--ls-c2) 26%, rgba(255, 255, 255, .1)) 0%,
+    color-mix(in srgb, var(--ls-c2) 28%, rgba(255, 255, 255, .12)) 0%,
     transparent 70%);
   padding: 14px;
+  transform: translateZ(42px);
 }
 .ls-logo-ring img {
   width: 100%;
@@ -4690,9 +4693,10 @@ body.cal-open .datestrip { z-index: 60; }
   color: rgba(255, 255, 255, .94);
   padding-top: .25rem;
   border-top: 1px solid rgba(255, 255, 255, .18);
+  transform: translateZ(30px);
 }
 
-/* Maç içi yıldırım ayraçlı çift renkli VS geçişi (Ev sahibi vs Deplasman) */
+/* Maç içi yıldırım ayraçlı 3D çift renkli VS geçişi (Ev sahibi vs Deplasman) */
 .ls-blade-1.is-vs {
   background: linear-gradient(108deg,
     var(--ls-h2) 0%,
@@ -4725,20 +4729,23 @@ body.cal-open .datestrip { z-index: 60; }
 .ls-vs-row {
   display: flex;
   align-items: center;
-  gap: 1.8rem;
+  gap: 1.85rem;
+  transform-style: preserve-3d;
 }
 .ls-logo-ring.is-home {
-  width: 116px;
-  height: 116px;
+  width: 118px;
+  height: 118px;
+  transform: translateZ(36px) rotateY(18deg);
   background: radial-gradient(circle,
-    color-mix(in srgb, var(--ls-h2) 32%, rgba(255, 255, 255, .12)) 0%,
+    color-mix(in srgb, var(--ls-h2) 34%, rgba(255, 255, 255, .12)) 0%,
     transparent 68%);
 }
 .ls-logo-ring.is-away {
-  width: 116px;
-  height: 116px;
+  width: 118px;
+  height: 118px;
+  transform: translateZ(36px) rotateY(-18deg);
   background: radial-gradient(circle,
-    color-mix(in srgb, var(--ls-a2) 32%, rgba(255, 255, 255, .12)) 0%,
+    color-mix(in srgb, var(--ls-a2) 34%, rgba(255, 255, 255, .12)) 0%,
     transparent 68%);
 }
 .ls-vs-badge {
@@ -4749,15 +4756,16 @@ body.cal-open .datestrip { z-index: 60; }
   color: #fff;
   padding: .36rem .82rem;
   border-radius: 6px;
-  transform: skewX(-12deg);
-  background: rgba(7, 10, 16, .82);
-  border: 1px solid rgba(255, 255, 255, .36);
+  transform: translateZ(58px) skewX(-12deg);
+  background: linear-gradient(135deg, rgba(22, 28, 40, .92), rgba(7, 10, 16, .88));
+  border: 1px solid rgba(255, 255, 255, .42);
 }
 .ls-vs-teams {
   font-size: .72rem;
   font-weight: 600;
   color: rgba(255, 255, 255, .72);
   letter-spacing: .06em;
+  transform: translateZ(24px);
 }
 .ls-vs-teams i {
   font-style: normal;
@@ -4766,28 +4774,28 @@ body.cal-open .datestrip { z-index: 60; }
 }
 
 @keyframes lsSweepR {
-  0%   { transform: translate3d(-115%, 0, 0) skewX(-12deg); }
-  32%  { transform: translate3d(0%, 0, 0)    skewX(-12deg); }
-  62%  { transform: translate3d(0%, 0, 0)    skewX(-12deg); }
-  100% { transform: translate3d(115%, 0, 0)  skewX(-12deg); }
+  0%   { transform: translate3d(-115%, 0, -40px) rotateY(14deg)  skewX(-12deg); }
+  32%  { transform: translate3d(0%, 0, 0)        rotateY(0deg)   skewX(-12deg); }
+  62%  { transform: translate3d(0%, 0, 0)        rotateY(0deg)   skewX(-12deg); }
+  100% { transform: translate3d(115%, 0, -40px)  rotateY(-14deg) skewX(-12deg); }
 }
 @keyframes lsSweepL {
-  0%   { transform: translate3d(115%, 0, 0)  skewX(12deg); }
-  32%  { transform: translate3d(0%, 0, 0)    skewX(12deg); }
-  62%  { transform: translate3d(0%, 0, 0)    skewX(12deg); }
-  100% { transform: translate3d(-115%, 0, 0) skewX(12deg); }
+  0%   { transform: translate3d(115%, 0, -40px)  rotateY(-14deg) skewX(12deg); }
+  32%  { transform: translate3d(0%, 0, 0)        rotateY(0deg)   skewX(12deg); }
+  62%  { transform: translate3d(0%, 0, 0)        rotateY(0deg)   skewX(12deg); }
+  100% { transform: translate3d(-115%, 0, -40px) rotateY(14deg)  skewX(12deg); }
 }
 @keyframes lsLogoR {
-  0%   { transform: translate3d(-72px, 0, 0) scale(.86); opacity: 0; }
-  30%  { transform: translate3d(0, 0, 0)     scale(1);   opacity: 1; }
-  64%  { transform: translate3d(0, 0, 0)     scale(1);   opacity: 1; }
-  100% { transform: translate3d(72px, 0, 0)  scale(.9);  opacity: 0; }
+  0%   { transform: translate3d(-76px, 0, -60px) rotateY(-26deg) scale(.84); opacity: 0; }
+  30%  { transform: translate3d(0, 0, 0)         rotateY(0deg)   scale(1.02); opacity: 1; }
+  64%  { transform: translate3d(0, 0, 0)         rotateY(0deg)   scale(1);    opacity: 1; }
+  100% { transform: translate3d(76px, 0, -60px)  rotateY(26deg)  scale(.88);  opacity: 0; }
 }
 @keyframes lsLogoL {
-  0%   { transform: translate3d(72px, 0, 0)  scale(.86); opacity: 0; }
-  30%  { transform: translate3d(0, 0, 0)     scale(1);   opacity: 1; }
-  64%  { transform: translate3d(0, 0, 0)     scale(1);   opacity: 1; }
-  100% { transform: translate3d(-72px, 0, 0) scale(.9);  opacity: 0; }
+  0%   { transform: translate3d(76px, 0, -60px)  rotateY(26deg)  scale(.84); opacity: 0; }
+  30%  { transform: translate3d(0, 0, 0)         rotateY(0deg)   scale(1.02); opacity: 1; }
+  64%  { transform: translate3d(0, 0, 0)         rotateY(0deg)   scale(1);    opacity: 1; }
+  100% { transform: translate3d(-76px, 0, -60px) rotateY(-26deg) scale(.88);  opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
