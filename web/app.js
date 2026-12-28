@@ -3482,19 +3482,28 @@ function predictionStudioHTML(match, meta, standing, info) {
          ${crest(fav.id, "ps-wm-img")}
        </div>`;
 
+  const spotlightCrestHTML = tossUp
+    ? `<div class="ps-crest-dual" aria-hidden="true">${crest(match.home.id, "ps-crest")}${crest(match.away.id, "ps-crest")}</div>`
+    : crest(fav.id, "ps-crest");
+
   const spotlight = `
     <section class="pred-spotlight">
       ${watermarkHTML}
       <div class="ps-main">
         <div class="ps-kicker">Model öne çıkan tahmini${info?.reliable
-          ? ` · <span>+%${(info.skill * 100).toFixed(1)} skill</span>` : ""}</div>
-        <div class="ps-headline">
-          <strong>${tossUp ? "Dengeli / Açık Maç" : `${esc(fav.name)} ${pFav >= 0.5 ? "kazanır" : "favori"}`}</strong>
-          <span class="ps-pct">${tossUp ? `%${pct(Math.max(...p))}` : `%${pct(pFav)}`}</span>
-        </div>
-        <div class="ps-tags">
-          <span class="ps-tag accent">${esc(fav.short || fav.name)} kaybetmez <b>%${pct(doubleChance)}</b></span>
-          <span class="ps-tag">1: %${pct(p[0])} · X: %${pct(p[1])} · 2: %${pct(p[2])}</span>
+          ? ` <span class="ps-skill">+%${(info.skill * 100).toFixed(1)} skill</span>` : ""}</div>
+        <div class="ps-hero-row">
+          ${spotlightCrestHTML}
+          <div class="ps-title-wrap">
+            <div class="ps-headline">
+              <strong>${tossUp ? "Dengeli / Açık Maç" : `${esc(fav.name)} ${pFav >= 0.5 ? "kazanır" : "favori"}`}</strong>
+              <span class="ps-pct">${tossUp ? `%${pct(Math.max(...p))}` : `%${pct(pFav)}`}</span>
+            </div>
+            <div class="ps-tags">
+              <span class="ps-tag accent">${esc(fav.short || fav.name)} kaybetmez <b>%${pct(doubleChance)}</b></span>
+              <span class="ps-tag">1: %${pct(p[0])} · X: %${pct(p[1])} · 2: %${pct(p[2])}</span>
+            </div>
+          </div>
         </div>
       </div>
       <div class="ps-metrics">
