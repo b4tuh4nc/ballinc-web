@@ -1785,7 +1785,39 @@ function standingsHTML(data, highlight = null) {
     </tr>`;
   }).join("");
 
-  return `<section class="card"><div class="table-scroll"><table>
+  const podiumHTML = table.length >= 3 ? (() => {
+    const order = [
+      { row: table[1], pos: 2, cls: "p2" },
+      { row: table[0], pos: 1, cls: "p1" },
+      { row: table[2], pos: 3, cls: "p3" },
+    ];
+    return `
+      <section class="podium-stage" aria-label="Lig ilk 3 podyumu">
+        <div class="podium-floor" aria-hidden="true"></div>
+        <div class="podium-grid">
+          ${order.map(({ row, pos, cls }) => {
+            const info = live.get(row.team_id);
+            const liveBadge = badge(info);
+            return `
+              <a class="podium-col ${cls}${row.team_id === highlight ? " is-me" : ""}"
+                 href="#/takim/${encodeURIComponent(row.team_id)}">
+                <div class="podium-crest-wrap">
+                  ${pos === 1 ? '<span class="podium-crown" aria-hidden="true">👑</span>' : ""}
+                  ${crest(row.team_id, "podium-crest")}
+                </div>
+                <b class="podium-name">${esc(row.team)}</b>
+                <span class="podium-pts">${row.points} P${liveBadge ? ` ${liveBadge}` : ""}</span>
+                <div class="podium-block">
+                  <span class="podium-rank">${pos}</span>
+                  <small>${row.played}O · ${row.gd > 0 ? "+" : ""}${row.gd}</small>
+                </div>
+              </a>`;
+          }).join("")}
+        </div>
+      </section>`;
+  })() : "";
+
+  return `${podiumHTML}<section class="card"><div class="table-scroll"><table>
     <thead><tr>
       <th>#</th><th>Takım</th><th>O</th>
       <th class="c-wdl">G</th><th class="c-wdl">B</th><th class="c-wdl">M</th>
@@ -2306,7 +2338,37 @@ function cornerPredictionHTML(match) {
       </div>
     </div>` : "";
 
+  const cornerSceneHTML = cm.home != null && cm.away != null ? (() => {
+    const hShare = Math.round((cm.home / Math.max(0.1, cm.home + cm.away)) * 100);
+    const aShare = 100 - hShare;
+    return `
+      <div class="corner-3d-stage" aria-hidden="true">
+        <div class="c3d-pitch">
+          <span class="c3d-line-h"></span>
+          <span class="c3d-line-v"></span>
+          <span class="c3d-arc"></span>
+          <span class="c3d-flag"><i></i></span>
+          <span class="c3d-ball"></span>
+        </div>
+        <div class="c3d-hud">
+          <div class="c3d-side home">
+            ${crest(match.home.id)}
+            <div><b>${esc(homeName)}</b><small>${cm.home.toFixed(1)} korner · %${hShare}</small></div>
+          </div>
+          <div class="c3d-total-pill">
+            <span>TOPLAM</span>
+            <strong>${cm.total.toFixed(1)}</strong>
+          </div>
+          <div class="c3d-side away">
+            <div><b>${esc(awayName)}</b><small>${cm.away.toFixed(1)} korner · %${aShare}</small></div>
+            ${crest(match.away.id)}
+          </div>
+        </div>
+      </div>`;
+  })() : "";
+
   return `<section class="card corner-studio" data-pred-panel="corners" hidden>
+    ${cornerSceneHTML}
     <div class="cs-kpis">
       <div class="cs-kpi home">
         <span>${esc(homeName)}</span>
@@ -3319,10 +3381,35 @@ function scoreMatrixHTML(match) {
     return `<b>${h} - ${a}</b><span>%${(prob * 100).toFixed(1)}</span><em>${esc(res)} · ${ou} · ${btts}</em>`;
   };
 
+  const pillars = [
+    ...groups[0].list.map((c) => ({ ...c, key: "home" })),
+    ...groups[1].list.map((c) => ({ ...c, key: "draw" })),
+    ...groups[2].list.map((c) => ({ ...c, key: "away" })),
+  ];
+
   return `<div class="sm-wrap sb-wrap">
     <div class="cs-block-head">
       <span>Skor olasılıkları</span>
-      <small>Tekil skor olasılıkları · detayı görmek için dokun</small>
+      <div class="sm-head-right">
+        <small>Detayı görmek için dokun</small>
+        <button type="button" class="sm-3d-toggle" data-sm-3d aria-pressed="false">3D Sütunlar</button>
+      </div>
+    </div>
+    <div class="sg-3d-stage" hidden>
+      <div class="sg-3d-floor">
+        ${pillars.map((c) => {
+          const isBest = c.h === best.h && c.a === best.a;
+          const hPx = Math.max(24, Math.round((c.p / maxP) * 108));
+          return `<button type="button" class="sg-pillar ${c.key} sm-cell${isBest ? " best on" : ""}"
+            data-score-cell="${c.h}-${c.a}" data-score-prob="${c.p.toFixed(4)}"
+            data-home-name="${esc(homeName)}" data-away-name="${esc(awayName)}"
+            style="--ph:${hPx}px">
+            <span class="sgp-pct">%${(c.p * 100).toFixed(1)}</span>
+            <span class="sgp-bar"><i></i></span>
+            <span class="sgp-lbl">${c.h}-${c.a}</span>
+          </button>`;
+        }).join("")}
+      </div>
     </div>
     <div class="sg-cols">
       ${groups.map((g) => `
@@ -5073,6 +5160,23 @@ const onContentClick = (event) => {
     return;
   }
 
+  const sm3dBtn = event.target.closest("[data-sm-3d]");
+  if (sm3dBtn) {
+    const wrap = sm3dBtn.closest(".sm-wrap");
+    if (wrap) {
+      const next = !wrap.classList.contains("is-3d-mode");
+      wrap.classList.toggle("is-3d-mode", next);
+      const stage = wrap.querySelector(".sg-3d-stage");
+      const cols = wrap.querySelector(".sg-cols");
+      if (stage) stage.hidden = !next;
+      if (cols) cols.hidden = next;
+      sm3dBtn.setAttribute("aria-pressed", String(next));
+      sm3dBtn.classList.toggle("on", next);
+      sm3dBtn.textContent = next ? "2D Liste" : "3D Sütunlar";
+    }
+    return;
+  }
+
   const filterToggle = event.target.closest("[data-filter]");
   if (filterToggle) {
     event.insideFilter = true;
@@ -5168,7 +5272,7 @@ document.addEventListener("click", (event) => {
 el("view").addEventListener("click", onContentClick);
 el("filter-host").addEventListener("click", onContentClick);
 
-// 3D Holografik Tahmin Kartı fare paralaksı (kadro sahası sabit 3D açıda kalır)
+// 3D Holografik Tahmin Kartı & Günün Öne Çıkanları fare paralaksı (kadro sahası sabit 3D açıda kalır)
 (() => {
   const view = el("view");
   if (!view) return;
@@ -5176,7 +5280,7 @@ el("filter-host").addEventListener("click", onContentClick);
 
   view.addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch" || !isMotionEnabled()) return;
-    const target = e.target.closest(".pred-spotlight");
+    const target = e.target.closest(".pred-spotlight, .hl-card");
     if (activeEl && activeEl !== target) {
       activeEl.classList.remove("is-tilting");
       activeEl.style.removeProperty("--rx");
@@ -5189,8 +5293,10 @@ el("filter-host").addEventListener("click", onContentClick);
     const nx = (e.clientX - r.left) / Math.max(1, r.width);
     const ny = (e.clientY - r.top) / Math.max(1, r.height);
     target.classList.add("is-tilting");
-    const rx = (0.5 - ny) * 9;
-    const ry = (nx - 0.5) * 11;
+    const mulX = target.classList.contains("hl-card") ? 10 : 9;
+    const mulY = target.classList.contains("hl-card") ? 12 : 11;
+    const rx = (0.5 - ny) * mulX;
+    const ry = (nx - 0.5) * mulY;
     target.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
     target.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
     target.style.setProperty("--mx", `${(nx * 100).toFixed(1)}%`);
