@@ -428,10 +428,9 @@ a.match:hover { background: var(--surface-2); }
 .crest {
   width: 21px; height: 21px; flex-shrink: 0;
   object-fit: contain;
-  border-radius: 4px;
-  background: var(--crest-bg);
+  background: transparent;
 }
-.crest.lg { width: 52px; height: 52px; border-radius: 10px; padding: 3px; }
+.crest.lg { width: 52px; height: 52px; }
 
 .match-markets {
   display: flex;
