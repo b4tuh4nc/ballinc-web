@@ -5997,6 +5997,83 @@ body:has(#local-flash-dock) .slip-fab {
   .csp-team.away { flex-direction: row-reverse; }
 }
 
+/* ─── Tahmin Sayfası Sadeleştirme (Kutu-içinde-kutu kalabalığını kaldır) ── */
+
+.ps-measured {
+  margin: .45rem .15rem .85rem;
+  font-size: .76rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.ps-measured b { color: var(--text); font-weight: 650; }
+
+.pred-bar {
+  display: flex; align-items: center; gap: .55rem;
+  margin-bottom: .85rem;
+}
+.pred-bar .pred-nav {
+  flex: 1 1 auto;
+  margin-bottom: 0;
+}
+.pred-slip-btn {
+  flex: none;
+  display: inline-flex; align-items: center; gap: .38rem;
+  height: 40px; padding: 0 .85rem;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit; font-size: .78rem; font-weight: 650;
+  cursor: pointer; white-space: nowrap;
+  transition: border-color .15s ease, background .15s ease, color .15s ease;
+}
+.pred-slip-btn:hover,
+.pred-slip-btn.open {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  color: var(--accent);
+}
+.pred-slip-btn.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent);
+}
+.slip-drawer[hidden] { display: none !important; }
+.slip-drawer { margin-bottom: .85rem; }
+.slip-drawer .slip-quick { margin-bottom: 0; }
+
+/* Korner sekmesinde dıştaki fazladan .card çerçevesini kaldır */
+.card.corner-studio {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.corner-studio .cs-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: .8rem .9rem;
+}
+
+/* Özet & Gol sekmesinde daha ferah boşluk ve sakin sınırlar */
+.og-stack { gap: .95rem; }
+.og-card {
+  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+}
+.sm-wrap.sb-wrap {
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+}
+.sg-col {
+  background: color-mix(in srgb, var(--surface-2) 65%, transparent);
+  border-color: color-mix(in srgb, var(--border) 65%, transparent);
+}
+
+@media (max-width: 640px) {
+  .pred-bar { flex-direction: column; align-items: stretch; }
+  .pred-slip-btn { justify-content: center; }
+}
+
 /* ─── Site İçi Animasyon Tercihi (Windows ayarından bağımsız) ───────────── */
 
 html[data-motion="off"] *,

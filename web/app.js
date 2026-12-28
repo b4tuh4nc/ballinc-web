@@ -3512,14 +3512,20 @@ function predictionStudioHTML(match, meta, standing, info) {
     </section>`;
 
   const slipBar = slipQuickHTML(match, cm);
+  const inSlip = loadSlip().find((s) => s.matchId === match.id);
 
   const nav = `
-    ${slipBar}
-    <div class="pred-nav segmented" role="tablist" aria-label="Tahmin kategorileri">
-      <button type="button" class="pred-pill on" data-pred-cat="goals" aria-pressed="true">Özet & Gol</button>
-      <button type="button" class="pred-pill" data-pred-cat="corners" aria-pressed="false">Korner${cm?.total != null ? ` <b>${cm.total.toFixed(1)}</b>` : ""}</button>
-      <button type="button" class="pred-pill" data-pred-cat="analysis" aria-pressed="false">Analiz & Piyasa</button>
-    </div>`;
+    <div class="pred-bar">
+      <div class="pred-nav segmented" role="tablist" aria-label="Tahmin kategorileri">
+        <button type="button" class="pred-pill on" data-pred-cat="goals" aria-pressed="true">Özet & Gol</button>
+        <button type="button" class="pred-pill" data-pred-cat="corners" aria-pressed="false">Korner${cm?.total != null ? ` <b>${cm.total.toFixed(1)}</b>` : ""}</button>
+        <button type="button" class="pred-pill" data-pred-cat="analysis" aria-pressed="false">Analiz & Piyasa</button>
+      </div>
+      ${slipBar ? `<button type="button" class="pred-slip-btn${inSlip ? " on" : ""}" data-slip-drawer-toggle aria-expanded="false">
+        <span aria-hidden="true">🎫</span><span>${inSlip ? "Kuponda ✓" : "Kupona ekle"}</span>
+      </button>` : ""}
+    </div>
+    ${slipBar ? `<div class="slip-drawer" data-slip-drawer hidden>${slipBar}</div>` : ""}`;
 
   const over15 = totalXg != null ? poissonOver(totalXg, 1.5) : null;
   const over35 = totalXg != null ? poissonOver(totalXg, 3.5) : null;
@@ -3673,12 +3679,9 @@ function measuredNote(match, meta) {
   const favHome = p[0] >= p[2];
   const fav = favHome ? match.home : match.away;
   const safe = (favHome ? p[0] : p[2]) + p[1];
-  return `<p class="note measured">Geriye dönük ölçümde bu güvendeki
-    ${band.n.toLocaleString("tr-TR")} maçta tek sonuç seçmek
-    <b>%${pct(band.single)}</b> tuttu.
-    ${band.single < 0.60 ? `Model burada net konuşamıyor; söyleyebildiği en
-      güvenilir şey <b>${esc(fav.short || fav.name)} kaybetmez</b>
-      (%${pct(safe)}, ölçümde %${pct(band.double)}).` : ""}</p>`;
+  return `<p class="ps-measured">Geriye dönük ölçüm: bu güvendeki
+    ${band.n.toLocaleString("tr-TR")} maçta tek sonuç <b>%${pct(band.single)}</b> tuttu.${
+    band.single < 0.60 ? ` En güvenilir seçenek: <b>${esc(fav.short || fav.name)} kaybetmez</b> (%${pct(safe)}, ölçümde %${pct(band.double)}).` : ""}</p>`;
 }
 
 function verdictHTML(match, meta) {
@@ -5097,6 +5100,18 @@ const onContentClick = (event) => {
       || event.target.classList.contains("coupon-scrim")) {
     state.couponOpen = false;
     el("filter-host").innerHTML = "";
+    return;
+  }
+
+  const slipDrawerToggle = event.target.closest("[data-slip-drawer-toggle]");
+  if (slipDrawerToggle) {
+    const drawer = document.querySelector("[data-slip-drawer]");
+    if (drawer) {
+      const opening = drawer.hidden;
+      drawer.hidden = !opening;
+      slipDrawerToggle.setAttribute("aria-expanded", String(opening));
+      slipDrawerToggle.classList.toggle("open", opening);
+    }
     return;
   }
 
@@ -6916,6 +6931,16 @@ function syncSlipUI() {
     btn.classList.toggle("on", on);
     btn.setAttribute("aria-pressed", String(on));
   });
+  const drawerBtn = document.querySelector("[data-slip-drawer-toggle]");
+  const bar = document.querySelector("[data-slip-bar]");
+  if (drawerBtn && bar) {
+    const firstPick = bar.querySelector("[data-slip-pick]");
+    const mid = firstPick?.dataset.slipMatch;
+    const active = mid ? byMatch.has(mid) : false;
+    drawerBtn.classList.toggle("on", active);
+    const lbl = drawerBtn.querySelector("span:last-child");
+    if (lbl) lbl.textContent = active ? "Kuponda ✓" : "Kupona ekle";
+  }
 }
 
 function toggleSlipPick(pick) {
