@@ -5274,7 +5274,7 @@ document.addEventListener("click", (event) => {
 el("view").addEventListener("click", onContentClick);
 el("filter-host").addEventListener("click", onContentClick);
 
-// 3D Holografik Tahmin Kartı & Günün Öne Çıkanları fare paralaksı (kadro sahası sabit 3D açıda kalır)
+// 3D Günün Öne Çıkanları & İlk 3 kartları fare paralaksı (geniş spotlight kartları sabit kalır)
 (() => {
   const view = el("view");
   if (!view) return;
@@ -5282,7 +5282,7 @@ el("filter-host").addEventListener("click", onContentClick);
 
   view.addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch" || !isMotionEnabled()) return;
-    const target = e.target.closest(".pred-spotlight, .hl-card, .top3-card, .corner-spotlight");
+    const target = e.target.closest(".hl-card, .top3-card");
     if (activeEl && activeEl !== target) {
       activeEl.classList.remove("is-tilting");
       activeEl.style.removeProperty("--rx");
