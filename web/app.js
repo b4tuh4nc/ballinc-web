@@ -3554,21 +3554,21 @@ function predictionStudioHTML(match, meta, standing, info) {
           <b>${totalXg != null ? totalXg.toFixed(2) : "—"}</b>
           <small>${lh != null ? `${lh.toFixed(2)} – ${la.toFixed(2)}` : ""}</small>
         </div>
-        <div class="ps-metric">
-          <span>Beklenen korner</span>
+        <button type="button" class="ps-metric is-link" data-jump-pred="corners" title="Korner sekmesine git">
+          <span>Beklenen korner ↗</span>
           <b>${cm?.total != null ? cm.total.toFixed(1) : "—"}</b>
           <small>${cm?.home != null && cm?.away != null
             ? `${cm.home.toFixed(1)} – ${cm.away.toFixed(1)}` : "veri bekleniyor"}</small>
-        </div>
+        </button>
       </div>
     </section>`;
 
   const nav = `
     ${slipBar ? `<div class="slip-drawer" data-slip-drawer hidden>${slipBar}</div>` : ""}
     <div class="pred-nav segmented" role="tablist" aria-label="Tahmin kategorileri">
-      <button type="button" class="pred-pill on" data-pred-cat="goals" aria-pressed="true">Özet & Gol</button>
-      <button type="button" class="pred-pill" data-pred-cat="corners" aria-pressed="false">Korner${cm?.total != null ? ` <b>${cm.total.toFixed(1)}</b>` : ""}</button>
-      <button type="button" class="pred-pill" data-pred-cat="analysis" aria-pressed="false">Analiz & Piyasa</button>
+      <button type="button" class="pred-pill on" data-pred-cat="goals" aria-pressed="true"><span aria-hidden="true">⚽</span> Özet & Gol</button>
+      <button type="button" class="pred-pill" data-pred-cat="corners" aria-pressed="false"><span aria-hidden="true">🚩</span> Korner${cm?.total != null ? ` <b>${cm.total.toFixed(1)}</b>` : ""}</button>
+      <button type="button" class="pred-pill" data-pred-cat="analysis" aria-pressed="false"><span aria-hidden="true">📊</span> Analiz & Piyasa</button>
     </div>`;
 
   const over15 = totalXg != null ? poissonOver(totalXg, 1.5) : null;
@@ -3682,6 +3682,14 @@ function predictionStudioHTML(match, meta, standing, info) {
           })() : ""}
         </div>
       </details>
+      ${cm?.total != null ? `
+      <button type="button" class="pg-jump-card" data-jump-pred="corners">
+        <div class="pg-acc-left">
+          <strong class="pg-acc-title">🚩 Korner tahminleri</strong>
+          <span class="pg-acc-pill">Beklenen: <b>${cm.total.toFixed(1)}</b>${cm.home != null && cm.away != null ? ` (${cm.home.toFixed(1)} – ${cm.away.toFixed(1)})` : ""} · Alt/Üst & Takım kornerleri</span>
+        </div>
+        <span class="pg-acc-cta"><span>Kornerlere git</span><i aria-hidden="true">›</i></span>
+      </button>` : ""}
     </div>`;
 
   const marketBlock = marketHTML(match);
@@ -5224,6 +5232,17 @@ const onContentClick = (event) => {
       copyCoupon.textContent = "Kopyalandı ✓";
       setTimeout(() => { copyCoupon.textContent = "Kopyala"; }, 1600);
     }).catch(() => {});
+    return;
+  }
+
+  const jumpPred = event.target.closest("[data-jump-pred]");
+  if (jumpPred) {
+    const cat = jumpPred.dataset.jumpPred;
+    const targetTab = document.querySelector(`.pred-nav [data-pred-cat="${CSS.escape(cat)}"]`);
+    if (targetTab) {
+      targetTab.click();
+      targetTab.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
     return;
   }
 

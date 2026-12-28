@@ -6105,6 +6105,19 @@ body:has(#local-flash-dock) .slip-fab {
   padding: .2rem .85rem;
   text-align: center;
   box-shadow: none;
+  font: inherit;
+  color: inherit;
+}
+.pred-spotlight .ps-metric.is-link {
+  cursor: pointer;
+  border-radius: 10px;
+  transition: background .15s ease;
+}
+.pred-spotlight .ps-metric.is-link:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.pred-spotlight .ps-metric.is-link:hover span {
+  color: var(--accent);
 }
 .pred-spotlight .ps-metric + .ps-metric {
   border-left: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
@@ -6228,7 +6241,31 @@ body:has(#local-flash-dock) .slip-fab {
   padding: .75rem .95rem .95rem;
   border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
 }
-.pg-accordion.more-scores > summary { margin: 0; }
+.pg-accordion.more-scores > summary {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pg-accordion.more-scores > summary::before {
+  display: none !important;
+  content: none !important;
+}
+.pg-jump-card {
+  width: 100%;
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: .78rem .95rem;
+  border-radius: 12px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, var(--surface)) 0%, var(--surface) 65%);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+  transition: border-color .16s ease, transform .14s ease, background .16s ease;
+}
+.pg-jump-card:hover {
+  border-color: var(--accent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 16%, var(--surface)) 0%, var(--surface) 70%);
+  transform: translateY(-1px);
+}
 .slip-drawer[hidden] { display: none !important; }
 .slip-drawer { margin-bottom: .85rem; }
 .slip-drawer .slip-quick { margin-bottom: 0; }
