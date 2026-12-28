@@ -6025,8 +6025,29 @@ body:has(#local-flash-dock) .slip-fab {
   opacity: .065;
 }
 .ps-kicker {
-  display: inline-flex; align-items: center; gap: .45rem;
+  display: flex; align-items: center; gap: .45rem; flex-wrap: wrap;
   margin-bottom: .5rem;
+}
+.ps-slip-chip {
+  display: inline-flex; align-items: center; gap: .3rem;
+  padding: .18rem .58rem; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
+  color: var(--accent);
+  font: inherit; font-size: .68rem; font-weight: 750;
+  letter-spacing: .01em; text-transform: none;
+  cursor: pointer; white-space: nowrap;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.ps-slip-chip:hover,
+.ps-slip-chip.open {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+}
+.ps-slip-chip.on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
 }
 .ps-skill {
   padding: .1rem .42rem; border-radius: 999px;

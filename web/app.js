@@ -3486,12 +3486,20 @@ function predictionStudioHTML(match, meta, standing, info) {
     ? `<div class="ps-crest-dual" aria-hidden="true">${crest(match.home.id, "ps-crest")}${crest(match.away.id, "ps-crest")}</div>`
     : crest(fav.id, "ps-crest");
 
+  const slipBar = slipQuickHTML(match, cm);
+  const inSlip = loadSlip().find((s) => s.matchId === match.id);
+
   const spotlight = `
     <section class="pred-spotlight">
       ${watermarkHTML}
       <div class="ps-main">
-        <div class="ps-kicker">Model öne çıkan tahmini${info?.reliable
-          ? ` <span class="ps-skill">+%${(info.skill * 100).toFixed(1)} skill</span>` : ""}</div>
+        <div class="ps-kicker">
+          <span>Model öne çıkan tahmini</span>${info?.reliable
+            ? `<span class="ps-skill">+%${(info.skill * 100).toFixed(1)} skill</span>` : ""}
+          ${slipBar ? `<button type="button" class="ps-slip-chip${inSlip ? " on" : ""}" data-slip-drawer-toggle aria-expanded="false">
+            <span aria-hidden="true">🎫</span><span>${inSlip ? "Kuponda ✓" : "Kupona ekle"}</span>
+          </button>` : ""}
+        </div>
         <div class="ps-hero-row">
           ${spotlightCrestHTML}
           <div class="ps-title-wrap">
@@ -3528,21 +3536,13 @@ function predictionStudioHTML(match, meta, standing, info) {
       </div>
     </section>`;
 
-  const slipBar = slipQuickHTML(match, cm);
-  const inSlip = loadSlip().find((s) => s.matchId === match.id);
-
   const nav = `
-    <div class="pred-bar">
-      <div class="pred-nav segmented" role="tablist" aria-label="Tahmin kategorileri">
-        <button type="button" class="pred-pill on" data-pred-cat="goals" aria-pressed="true">Özet & Gol</button>
-        <button type="button" class="pred-pill" data-pred-cat="corners" aria-pressed="false">Korner${cm?.total != null ? ` <b>${cm.total.toFixed(1)}</b>` : ""}</button>
-        <button type="button" class="pred-pill" data-pred-cat="analysis" aria-pressed="false">Analiz & Piyasa</button>
-      </div>
-      ${slipBar ? `<button type="button" class="pred-slip-btn${inSlip ? " on" : ""}" data-slip-drawer-toggle aria-expanded="false">
-        <span aria-hidden="true">🎫</span><span>${inSlip ? "Kuponda ✓" : "Kupona ekle"}</span>
-      </button>` : ""}
-    </div>
-    ${slipBar ? `<div class="slip-drawer" data-slip-drawer hidden>${slipBar}</div>` : ""}`;
+    ${slipBar ? `<div class="slip-drawer" data-slip-drawer hidden>${slipBar}</div>` : ""}
+    <div class="pred-nav segmented" role="tablist" aria-label="Tahmin kategorileri">
+      <button type="button" class="pred-pill on" data-pred-cat="goals" aria-pressed="true">Özet & Gol</button>
+      <button type="button" class="pred-pill" data-pred-cat="corners" aria-pressed="false">Korner${cm?.total != null ? ` <b>${cm.total.toFixed(1)}</b>` : ""}</button>
+      <button type="button" class="pred-pill" data-pred-cat="analysis" aria-pressed="false">Analiz & Piyasa</button>
+    </div>`;
 
   const over15 = totalXg != null ? poissonOver(totalXg, 1.5) : null;
   const over35 = totalXg != null ? poissonOver(totalXg, 3.5) : null;
