@@ -1786,34 +1786,40 @@ function standingsHTML(data, highlight = null) {
   }).join("");
 
   const podiumHTML = table.length >= 3 ? (() => {
-    const order = [
-      { row: table[1], pos: 2, cls: "p2" },
-      { row: table[0], pos: 1, cls: "p1" },
-      { row: table[2], pos: 3, cls: "p3" },
+    const top3 = [
+      { row: table[0], pos: 1, label: "LİDER", cls: "t1" },
+      { row: table[1], pos: 2, label: "2. SIRA", cls: "t2" },
+      { row: table[2], pos: 3, label: "3. SIRA", cls: "t3" },
     ];
     return `
-      <section class="podium-stage" aria-label="Lig ilk 3 podyumu">
-        <div class="podium-floor" aria-hidden="true"></div>
-        <div class="podium-grid">
-          ${order.map(({ row, pos, cls }) => {
-            const info = live.get(row.team_id);
-            const liveBadge = badge(info);
-            return `
-              <a class="podium-col ${cls}${row.team_id === highlight ? " is-me" : ""}"
-                 href="#/takim/${encodeURIComponent(row.team_id)}">
-                <div class="podium-crest-wrap">
-                  ${pos === 1 ? '<span class="podium-crown" aria-hidden="true">👑</span>' : ""}
-                  ${crest(row.team_id, "podium-crest")}
+      <section class="top3-strip" aria-label="Lig ilk 3">
+        ${top3.map(({ row, pos, label, cls }) => {
+          const info = live.get(row.team_id);
+          const liveBadge = badge(info);
+          const gap = pos === 1
+            ? (table[1] ? `+${row.points - table[1].points} puan fark` : "")
+            : `-${table[0].points - row.points} puan`;
+          return `
+            <a class="top3-card ${cls}${row.team_id === highlight ? " is-me" : ""}"
+               href="#/takim/${encodeURIComponent(row.team_id)}">
+              <div class="t3-wm" aria-hidden="true">${crest(row.team_id, "t3-wm-img")}</div>
+              <div class="t3-top">
+                <span class="t3-rank"><b>#${pos}</b> ${label}</span>
+                <span class="t3-pts"><strong>${row.points}</strong><small>P</small></span>
+              </div>
+              <div class="t3-main">
+                ${crest(row.team_id, "t3-crest")}
+                <div class="t3-info">
+                  <b class="t3-name">${esc(row.team)}</b>
+                  <span class="t3-meta">${row.w}G · ${row.d}B · ${row.l}M · ${row.gd > 0 ? "+" : ""}${row.gd} Av</span>
                 </div>
-                <b class="podium-name">${esc(row.team)}</b>
-                <span class="podium-pts">${row.points} P${liveBadge ? ` ${liveBadge}` : ""}</span>
-                <div class="podium-block">
-                  <span class="podium-rank">${pos}</span>
-                  <small>${row.played}O · ${row.gd > 0 ? "+" : ""}${row.gd}</small>
-                </div>
-              </a>`;
-          }).join("")}
-        </div>
+              </div>
+              <div class="t3-foot">
+                <span class="t3-form">${formPills(row.form)}</span>
+                <span class="t3-gap">${liveBadge || esc(gap)}</span>
+              </div>
+            </a>`;
+        }).join("")}
       </section>`;
   })() : "";
 
@@ -5280,7 +5286,7 @@ el("filter-host").addEventListener("click", onContentClick);
 
   view.addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch" || !isMotionEnabled()) return;
-    const target = e.target.closest(".pred-spotlight, .hl-card");
+    const target = e.target.closest(".pred-spotlight, .hl-card, .top3-card");
     if (activeEl && activeEl !== target) {
       activeEl.classList.remove("is-tilting");
       activeEl.style.removeProperty("--rx");

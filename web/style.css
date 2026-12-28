@@ -5599,127 +5599,140 @@ body:has(#local-flash-dock) .slip-fab {
   margin: 0; font-size: .7rem; color: var(--text-muted); line-height: 1.4;
 }
 
-/* ─── 1. 3D Puan Durumu Podyumu ─────────────────────────────────────────── */
+/* ─── 1. 3D Puan Durumu İlk 3 Kartları (Broadcast Spotlight) ─────────────── */
 
-.podium-stage {
-  position: relative;
-  overflow: hidden;
-  margin-bottom: .9rem;
-  padding: 1.35rem 1rem 1.05rem;
-  border-radius: var(--radius);
-  background:
-    radial-gradient(ellipse 60% 55% at 50% 0%, rgba(250, 204, 21, .13) 0%, transparent 70%),
-    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(11, 125, 81, .14) 0%, transparent 72%),
-    var(--surface);
-  border: 1px solid var(--border);
-  perspective: 900px;
-}
-.podium-floor {
-  position: absolute;
-  left: 6%; right: 6%; bottom: .45rem; height: 42px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, .55) 0%, transparent 72%);
-  transform: rotateX(68deg);
-  pointer-events: none;
-}
-.podium-grid {
-  position: relative; z-index: 1;
+.top3-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: end;
-  gap: .85rem;
-  max-width: 38rem;
-  margin: 0 auto;
+  gap: .65rem;
+  margin-bottom: .85rem;
 }
-.podium-col {
-  display: flex; flex-direction: column; align-items: center;
+.top3-card {
+  position: relative;
+  overflow: hidden;
+  display: flex; flex-direction: column; gap: .62rem;
+  padding: .82rem .92rem;
+  border-radius: 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
   text-decoration: none; color: inherit;
-  transition: transform .22s cubic-bezier(.22, .85, .28, 1);
-}
-.podium-col:hover { transform: translateY(-4px); }
-.podium-crest-wrap {
-  position: relative;
-  display: grid; place-items: center;
-  margin-bottom: .42rem;
-}
-.podium-crown {
-  position: absolute; top: -18px;
-  font-size: .95rem;
-  filter: drop-shadow(0 3px 8px rgba(250, 204, 21, .55));
-  animation: podiumFloat 2.8s ease-in-out infinite;
-}
-.podium-crest {
-  width: 44px; height: 44px; object-fit: contain;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .55));
-  transition: transform .22s ease;
-}
-.podium-col.p1 .podium-crest { width: 54px; height: 54px; }
-.podium-col:hover .podium-crest { transform: scale(1.08) translateY(-2px); }
-.podium-name {
-  font-size: .8rem; font-weight: 700; text-align: center;
-  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.podium-pts {
-  display: inline-flex; align-items: center; gap: .3rem;
-  margin: .18rem 0 .48rem;
-  font-size: .74rem; font-weight: 750; color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.podium-col.p1 .podium-pts { color: #facc15; }
-.podium-block {
-  position: relative;
-  width: 100%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: .15rem;
-  border-radius: 10px 10px 6px 6px;
-  transform: perspective(500px) rotateX(8deg);
-  transform-origin: bottom center;
-  border: 1px solid rgba(255, 255, 255, .14);
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  will-change: transform;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .28),
-    inset 0 -10px 18px rgba(0, 0, 0, .35),
-    0 12px 24px rgba(0, 0, 0, .42);
+    inset 0 1px 0 rgba(255, 255, 255, .08),
+    0 8px 22px rgba(0, 0, 0, .24);
+  transition: transform .2s ease, border-color .18s ease, box-shadow .18s ease;
 }
-.podium-block::before {
+.top3-card.t1 {
+  --t3-accent: #facc15;
+  background:
+    radial-gradient(ellipse 90% 80% at 100% 0%, rgba(250, 204, 21, .11) 0%, transparent 65%),
+    var(--surface);
+  border-color: color-mix(in srgb, #facc15 34%, var(--border));
+}
+.top3-card.t2 {
+  --t3-accent: #94a3b8;
+  background:
+    radial-gradient(ellipse 90% 80% at 100% 0%, rgba(148, 163, 184, .1) 0%, transparent 65%),
+    var(--surface);
+}
+.top3-card.t3 {
+  --t3-accent: #d97706;
+  background:
+    radial-gradient(ellipse 90% 80% at 100% 0%, rgba(217, 119, 6, .1) 0%, transparent 65%),
+    var(--surface);
+}
+.top3-card::before {
   content: "";
-  position: absolute; top: 0; left: 4px; right: 4px; height: 8px;
-  border-radius: 6px 6px 0 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .26), transparent);
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--t3-accent, var(--accent));
+  opacity: .9;
+}
+.top3-card::after {
+  content: "";
+  position: absolute; inset: 0; pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle 190px at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--t3-accent, var(--accent)) 22%, rgba(255, 255, 255, .14)) 0%,
+    transparent 70%);
+  transition: opacity .2s ease;
+}
+.top3-card.is-tilting {
+  transition: border-color .15s ease, box-shadow .15s ease;
+  border-color: color-mix(in srgb, var(--t3-accent) 58%, var(--border));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .16),
+    0 16px 32px rgba(0, 0, 0, .38);
+}
+.top3-card.is-tilting::after { opacity: 1; }
+
+.t3-wm {
+  position: absolute; right: -10px; top: 50%;
+  transform: translateY(-50%) rotate(-10deg);
+  width: 96px; height: 96px;
+  opacity: .09;
   pointer-events: none;
 }
-.podium-col.p1 .podium-block {
-  height: 82px;
-  background: linear-gradient(165deg, rgba(250, 204, 21, .28) 0%, rgba(161, 98, 7, .38) 100%);
-  border-color: rgba(250, 204, 21, .45);
+.t3-wm-img { width: 100%; height: 100%; object-fit: contain; }
+
+.t3-top {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
 }
-.podium-col.p2 .podium-block {
-  height: 62px;
-  background: linear-gradient(165deg, rgba(148, 163, 184, .26) 0%, rgba(51, 65, 85, .45) 100%);
-  border-color: rgba(148, 163, 184, .38);
+.t3-rank {
+  display: inline-flex; align-items: center; gap: .28rem;
+  font-size: .66rem; font-weight: 800; letter-spacing: .06em;
+  color: var(--t3-accent);
 }
-.podium-col.p3 .podium-block {
-  height: 50px;
-  background: linear-gradient(165deg, rgba(217, 119, 6, .24) 0%, rgba(120, 53, 15, .42) 100%);
-  border-color: rgba(217, 119, 6, .38);
+.t3-rank b {
+  padding: .08rem .34rem; border-radius: 6px;
+  background: color-mix(in srgb, var(--t3-accent) 16%, transparent);
 }
-.podium-rank {
-  font-size: 1.25rem; font-weight: 900; line-height: 1;
-  color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, .45);
-}
-.podium-col.p1 .podium-rank { font-size: 1.5rem; color: #fef08a; }
-.podium-block small {
-  font-size: .64rem; color: rgba(255, 255, 255, .72);
+.t3-pts {
+  display: inline-flex; align-items: baseline; gap: .16rem;
   font-variant-numeric: tabular-nums;
 }
-@keyframes podiumFloat {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-3px); }
+.t3-pts strong {
+  font-size: 1.28rem; font-weight: 850; line-height: 1; color: var(--text);
 }
-@media (max-width: 520px) {
-  .podium-grid { gap: .45rem; }
-  .podium-crest { width: 36px; height: 36px; }
-  .podium-col.p1 .podium-crest { width: 44px; height: 44px; }
-  .podium-name { font-size: .72rem; }
+.top3-card.t1 .t3-pts strong { color: #fef08a; }
+.t3-pts small { font-size: .68rem; font-weight: 700; color: var(--text-muted); }
+
+.t3-main {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; gap: .62rem; min-width: 0;
+}
+.t3-crest {
+  width: 36px; height: 36px; object-fit: contain; flex: none;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .48));
+}
+.t3-info {
+  display: flex; flex-direction: column; gap: .12rem; min-width: 0;
+}
+.t3-name {
+  font-size: .92rem; font-weight: 750; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.t3-meta {
+  font-size: .71rem; color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.t3-foot {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: space-between; gap: .4rem;
+  padding-top: .45rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+.t3-gap {
+  font-size: .69rem; font-weight: 650; color: var(--text-muted);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.top3-card.t1 .t3-gap { color: var(--accent); }
+
+@media (max-width: 760px) {
+  .top3-strip { grid-template-columns: 1fr; }
 }
 
 /* ─── 2. 3D Maç Üst Kartı (Match Hero Stadyum Spot & Derinlik) ───────────── */
