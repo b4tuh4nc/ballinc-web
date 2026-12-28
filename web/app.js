@@ -3563,12 +3563,28 @@ function predictionStudioHTML(match, meta, standing, info) {
       </div>
     </section>`;
 
+  const icoGoals = `<img class="pred-ico-img" src="assets/logo.png" alt="" width="15" height="15">`;
+  const icoCorner = `<svg class="pred-ico-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
+    <path d="M4 20h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+    <path d="M4 15a5 5 0 0 1 5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+    <path d="M7 20V4.5" stroke="#e2e8f0" stroke-width="1.9" stroke-linecap="round"/>
+    <path d="M7.5 5l11 3.6-11 4.2V5z" fill="var(--accent)"/>
+    <path d="M7.5 5l11 3.6-11 1.6V5z" fill="#6ee7b7" opacity=".7"/>
+  </svg>`;
+  const icoAnalysis = `<svg class="pred-ico-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
+    <path d="M4 19h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".45"/>
+    <path d="M5 15l4.5-4.5 3.5 3 6-7" stroke="var(--accent)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M15.5 6.5H19V10" stroke="var(--accent)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="9.5" cy="10.5" r="1.4" fill="#6ee7b7"/>
+    <circle cx="13" cy="13.5" r="1.4" fill="#6ee7b7"/>
+  </svg>`;
+
   const nav = `
     ${slipBar ? `<div class="slip-drawer" data-slip-drawer hidden>${slipBar}</div>` : ""}
     <div class="pred-nav segmented" role="tablist" aria-label="Tahmin kategorileri">
-      <button type="button" class="pred-pill on" data-pred-cat="goals" aria-pressed="true"><span aria-hidden="true">⚽</span> Özet & Gol</button>
-      <button type="button" class="pred-pill" data-pred-cat="corners" aria-pressed="false"><span aria-hidden="true">🚩</span> Korner${cm?.total != null ? ` <b>${cm.total.toFixed(1)}</b>` : ""}</button>
-      <button type="button" class="pred-pill" data-pred-cat="analysis" aria-pressed="false"><span aria-hidden="true">📊</span> Analiz & Piyasa</button>
+      <button type="button" class="pred-pill on" data-pred-cat="goals" aria-pressed="true">${icoGoals}<span>Özet & Gol</span></button>
+      <button type="button" class="pred-pill" data-pred-cat="corners" aria-pressed="false">${icoCorner}<span>Korner</span>${cm?.total != null ? ` <b>${cm.total.toFixed(1)}</b>` : ""}</button>
+      <button type="button" class="pred-pill" data-pred-cat="analysis" aria-pressed="false">${icoAnalysis}<span>Analiz & Piyasa</span></button>
     </div>`;
 
   const over15 = totalXg != null ? poissonOver(totalXg, 1.5) : null;
@@ -3685,7 +3701,7 @@ function predictionStudioHTML(match, meta, standing, info) {
       ${cm?.total != null ? `
       <button type="button" class="pg-jump-card" data-jump-pred="corners">
         <div class="pg-acc-left">
-          <strong class="pg-acc-title">🚩 Korner tahminleri</strong>
+          <strong class="pg-acc-title pg-title-ico">${icoCorner}<span>Korner tahminleri</span></strong>
           <span class="pg-acc-pill">Beklenen: <b>${cm.total.toFixed(1)}</b>${cm.home != null && cm.away != null ? ` (${cm.home.toFixed(1)} – ${cm.away.toFixed(1)})` : ""} · Alt/Üst & Takım kornerleri</span>
         </div>
         <span class="pg-acc-cta"><span>Kornerlere git</span><i aria-hidden="true">›</i></span>

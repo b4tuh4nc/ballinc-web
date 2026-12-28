@@ -6251,6 +6251,17 @@ body:has(#local-flash-dock) .slip-fab {
   display: none !important;
   content: none !important;
 }
+.pred-pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: .38rem;
+}
+.pred-ico-img,
+.pred-ico-svg {
+  width: 15px; height: 15px; flex: none; object-fit: contain;
+  vertical-align: middle;
+}
+.pg-title-ico {
+  display: inline-flex; align-items: center; gap: .38rem;
+}
 .pg-jump-card {
   width: 100%;
   display: flex; align-items: center; justify-content: space-between; gap: .75rem;
