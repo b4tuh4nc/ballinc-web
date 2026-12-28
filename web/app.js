@@ -3389,15 +3389,22 @@ function scoreMatrixHTML(match) {
     ...groups[2].list.map((c) => ({ ...c, key: "away" })),
   ];
 
-  return `<div class="sm-wrap sb-wrap">
-    <div class="cs-block-head">
-      <span>Skor olasılıkları</span>
-      <div class="sm-head-right">
-        <small>Detayı görmek için dokun</small>
-        <button type="button" class="sm-3d-toggle" data-sm-3d aria-pressed="false">3D Sütunlar</button>
+  return `<details class="pg-accordion sm-wrap sb-wrap">
+    <summary class="pg-acc-head">
+      <div class="pg-acc-left">
+        <strong class="pg-acc-title">Skor olasılıkları</strong>
+        <span class="pg-acc-pill">En olası: <b>${best.h} - ${best.a}</b> (%${(best.p * 100).toFixed(1)})</span>
       </div>
-    </div>
-    <div class="sg-3d-stage" hidden>
+      <span class="pg-acc-cta"><span>İncele</span><i aria-hidden="true">▾</i></span>
+    </summary>
+    <div class="pg-acc-body">
+      <div class="cs-block-head">
+        <small>Tekil skor olasılıkları · detayı görmek için dokun</small>
+        <div class="sm-head-right">
+          <button type="button" class="sm-3d-toggle" data-sm-3d aria-pressed="false">3D Sütunlar</button>
+        </div>
+      </div>
+      <div class="sg-3d-stage" hidden>
       <div class="sg-3d-floor">
         ${pillars.map((c) => {
           const isBest = c.h === best.h && c.a === best.a;
@@ -3438,7 +3445,8 @@ function scoreMatrixHTML(match) {
     <div class="sm-inspector" id="score-inspector">
       ${describeScore(best.h, best.a, best.p)}
     </div>
-  </div>`;
+    </div>
+  </details>`;
 }
 
 /** Yenilenmiş interaktif Tahmin sekmesi: özet spotlight, kategori filtreleri,
@@ -3596,8 +3604,14 @@ function predictionStudioHTML(match, meta, standing, info) {
 
       ${scoreMatrixHTML(match)}
 
-      <details class="more-scores pg-details">
-        <summary>Tüm gol barajları, İY/MS & senaryo</summary>
+      <details class="pg-accordion more-scores pg-details">
+        <summary class="pg-acc-head">
+          <div class="pg-acc-left">
+            <strong class="pg-acc-title">Tüm gol barajları, İY/MS & senaryo</strong>
+            <span class="pg-acc-pill">1.5 – 4.5 Gol · 9 İY/MS kombinasyonu</span>
+          </div>
+          <span class="pg-acc-cta"><span>İncele</span><i aria-hidden="true">▾</i></span>
+        </summary>
         <div class="pg-details-body">
           <div class="cs-block" style="margin-bottom:.7rem">
             <div class="cs-block-head">

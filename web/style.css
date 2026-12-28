@@ -6008,7 +6008,7 @@ body:has(#local-flash-dock) .slip-fab {
 .ps-measured b { color: var(--text); font-weight: 650; }
 
 .pred-bar {
-  display: flex; align-items: center; gap: .55rem;
+  display: flex; align-items: stretch; gap: .55rem;
   margin-bottom: .85rem;
 }
 .pred-bar .pred-nav {
@@ -6017,26 +6017,84 @@ body:has(#local-flash-dock) .slip-fab {
 }
 .pred-slip-btn {
   flex: none;
-  display: inline-flex; align-items: center; gap: .38rem;
-  height: 40px; padding: 0 .85rem;
-  border-radius: 11px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit; font-size: .78rem; font-weight: 650;
+  display: inline-flex; align-items: center; justify-content: center; gap: .42rem;
+  align-self: stretch;
+  padding: 0 1rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--accent);
+  font: inherit; font-size: .8rem; font-weight: 700;
   cursor: pointer; white-space: nowrap;
-  transition: border-color .15s ease, background .15s ease, color .15s ease;
+  transition: border-color .15s ease, background .15s ease, color .15s ease, transform .12s ease;
 }
 .pred-slip-btn:hover,
 .pred-slip-btn.open {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
-  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  transform: translateY(-1px);
 }
 .pred-slip-btn.on {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
-  color: var(--accent);
+  background: var(--accent);
+  color: #fff;
 }
+
+/* Belirgin, kullanıcı dostu açılır/kapanır tahmin bölümleri */
+.pg-accordion {
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  overflow: hidden;
+  transition: border-color .16s ease;
+}
+.pg-accordion:hover,
+.pg-accordion[open] {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+}
+.pg-accordion.sm-wrap.sb-wrap { padding: 0; }
+.pg-acc-head {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: .78rem .95rem;
+  cursor: pointer; list-style: none; user-select: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 6%, var(--surface)) 0%, var(--surface) 60%);
+}
+.pg-acc-head::-webkit-details-marker { display: none; }
+.pg-acc-left {
+  display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; min-width: 0;
+}
+.pg-acc-title {
+  font-size: .86rem; font-weight: 750; color: var(--text);
+}
+.pg-acc-pill {
+  font-size: .72rem; color: var(--text-muted);
+  padding: .14rem .5rem; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.pg-acc-pill b { color: var(--accent); font-weight: 750; }
+.pg-acc-cta {
+  flex: none;
+  display: inline-flex; align-items: center; gap: .28rem;
+  padding: .22rem .58rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: .72rem; font-weight: 700;
+}
+.pg-acc-cta i {
+  font-style: normal; font-size: .8rem;
+  transition: transform .18s ease;
+}
+.pg-accordion[open] .pg-acc-cta i { transform: rotate(180deg); }
+.pg-acc-body {
+  padding: .15rem .95rem .95rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+.pg-accordion .pg-details-body {
+  padding: .75rem .95rem .95rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+.pg-accordion.more-scores > summary { margin: 0; }
 .slip-drawer[hidden] { display: none !important; }
 .slip-drawer { margin-bottom: .85rem; }
 .slip-drawer .slip-quick { margin-bottom: 0; }
