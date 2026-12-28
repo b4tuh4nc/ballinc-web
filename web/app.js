@@ -2344,54 +2344,50 @@ function cornerPredictionHTML(match) {
       </div>
     </div>` : "";
 
-  const cornerSceneHTML = cm.home != null && cm.away != null ? (() => {
-    const hShare = Math.round((cm.home / Math.max(0.1, cm.home + cm.away)) * 100);
-    const aShare = 100 - hShare;
-    return `
-      <div class="corner-3d-stage" aria-hidden="true">
-        <div class="c3d-pitch">
-          <span class="c3d-line-h"></span>
-          <span class="c3d-line-v"></span>
-          <span class="c3d-arc"></span>
-          <span class="c3d-flag"><i></i></span>
-          <span class="c3d-ball"></span>
-        </div>
-        <div class="c3d-hud">
-          <div class="c3d-side home">
-            ${crest(match.home.id)}
-            <div><b>${esc(homeName)}</b><small>${cm.home.toFixed(1)} korner · %${hShare}</small></div>
-          </div>
-          <div class="c3d-total-pill">
-            <span>TOPLAM</span>
-            <strong>${cm.total.toFixed(1)}</strong>
-          </div>
-          <div class="c3d-side away">
-            <div><b>${esc(awayName)}</b><small>${cm.away.toFixed(1)} korner · %${aShare}</small></div>
-            ${crest(match.away.id)}
+  const hShare = cm.home != null && cm.away != null
+    ? Math.round((cm.home / Math.max(0.1, cm.home + cm.away)) * 100)
+    : 50;
+  const aShare = 100 - hShare;
+
+  const cornerSpotlightHTML = `
+    <div class="corner-spotlight">
+      <svg class="csp-bg" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 160 A130 130 0 0 1 130 30" fill="none" stroke="rgba(53,201,138,.14)" stroke-width="1.5"/>
+        <path d="M600 160 A130 130 0 0 0 470 30" fill="none" stroke="rgba(53,201,138,.14)" stroke-width="1.5"/>
+        <path d="M24 148 Q 300 -18 576 148" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1.5" stroke-dasharray="6 6"/>
+      </svg>
+      <div class="csp-grid">
+        <div class="csp-team home">
+          ${crest(match.home.id, "csp-crest")}
+          <div class="csp-meta">
+            <span class="csp-name">${esc(homeName)}</span>
+            <strong>${cm.home != null ? cm.home.toFixed(1) : "—"}</strong>
+            <small>${cm.htHome != null ? `İY ${cm.htHome.toFixed(1)}` : "takım ort."}${cm.home != null && cm.away != null ? ` · %${hShare}` : ""}</small>
           </div>
         </div>
-      </div>`;
-  })() : "";
+        <div class="csp-center">
+          <span class="csp-kicker">BEKLENEN TOPLAM KORNER</span>
+          <strong class="csp-total">${cm.total != null ? cm.total.toFixed(1) : "—"}</strong>
+          <small>${cm.htTotal != null ? `İlk yarı beklentisi ${cm.htTotal.toFixed(1)}` : "maç toplamı"}</small>
+          ${cm.home != null && cm.away != null ? `
+            <div class="csp-bar" aria-hidden="true">
+              <i class="home" style="width:${hShare}%"></i>
+              <i class="away" style="width:${aShare}%"></i>
+            </div>` : ""}
+        </div>
+        <div class="csp-team away">
+          <div class="csp-meta">
+            <span class="csp-name">${esc(awayName)}</span>
+            <strong>${cm.away != null ? cm.away.toFixed(1) : "—"}</strong>
+            <small>${cm.htAway != null ? `İY ${cm.htAway.toFixed(1)}` : "takım ort."}${cm.home != null && cm.away != null ? ` · %${aShare}` : ""}</small>
+          </div>
+          ${crest(match.away.id, "csp-crest")}
+        </div>
+      </div>
+    </div>`;
 
   return `<section class="card corner-studio" data-pred-panel="corners" hidden>
-    ${cornerSceneHTML}
-    <div class="cs-kpis">
-      <div class="cs-kpi home">
-        <span>${esc(homeName)}</span>
-        <strong>${cm.home != null ? cm.home.toFixed(1) : "—"}</strong>
-        <small>${cm.htHome != null ? `İY ${cm.htHome.toFixed(1)}` : "takım ort."}</small>
-      </div>
-      <div class="cs-kpi total">
-        <span>Beklenen toplam</span>
-        <strong>${cm.total != null ? cm.total.toFixed(1) : "—"}</strong>
-        <small>${cm.htTotal != null ? `İY toplam ${cm.htTotal.toFixed(1)}` : "maç toplamı"}</small>
-      </div>
-      <div class="cs-kpi away">
-        <span>${esc(awayName)}</span>
-        <strong>${cm.away != null ? cm.away.toFixed(1) : "—"}</strong>
-        <small>${cm.htAway != null ? `İY ${cm.htAway.toFixed(1)}` : "takım ort."}</small>
-      </div>
-    </div>
+    ${cornerSpotlightHTML}
 
     <div class="ck-dual-grid">
       <div class="cs-block">
@@ -5286,7 +5282,7 @@ el("filter-host").addEventListener("click", onContentClick);
 
   view.addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch" || !isMotionEnabled()) return;
-    const target = e.target.closest(".pred-spotlight, .hl-card, .top3-card");
+    const target = e.target.closest(".pred-spotlight, .hl-card, .top3-card, .corner-spotlight");
     if (activeEl && activeEl !== target) {
       activeEl.classList.remove("is-tilting");
       activeEl.style.removeProperty("--rx");
