@@ -2351,10 +2351,37 @@ function cornerPredictionHTML(match) {
 
   const cornerSpotlightHTML = `
     <div class="corner-spotlight">
-      <svg class="csp-bg" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 160 A130 130 0 0 1 130 30" fill="none" stroke="rgba(53,201,138,.14)" stroke-width="1.5"/>
-        <path d="M600 160 A130 130 0 0 0 470 30" fill="none" stroke="rgba(53,201,138,.14)" stroke-width="1.5"/>
-        <path d="M24 148 Q 300 -18 576 148" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1.5" stroke-dasharray="6 6"/>
+      <svg class="csp-bg" viewBox="0 0 800 160" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="cspArcL" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stop-color="rgba(96,165,250,.55)"/>
+            <stop offset="100%" stop-color="rgba(96,165,250,0)"/>
+          </linearGradient>
+          <linearGradient id="cspArcR" x1="1" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="rgba(248,113,113,.55)"/>
+            <stop offset="100%" stop-color="rgba(248,113,113,0)"/>
+          </linearGradient>
+        </defs>
+        <!-- Taktik ceza sahası & altıpas çizgileri -->
+        <rect x="240" y="0" width="320" height="72" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1.2"/>
+        <rect x="325" y="0" width="150" height="28" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1.2"/>
+        <path d="M352 72 A 56 56 0 0 0 448 72" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1.2"/>
+        <circle cx="400" cy="48" r="2.5" fill="rgba(53,201,138,.32)"/>
+        <!-- Sol & sağ köşe yayları -->
+        <path d="M0 116 A 44 44 0 0 1 44 160" fill="none" stroke="rgba(96,165,250,.32)" stroke-width="1.6"/>
+        <path d="M800 116 A 44 44 0 0 0 756 160" fill="none" stroke="rgba(248,113,113,.32)" stroke-width="1.6"/>
+        <!-- Köşe gönderi direkleri ve bayraklar -->
+        <g class="csp-flag-l">
+          <line x1="12" y1="154" x2="12" y2="112" stroke="rgba(255,255,255,.55)" stroke-width="1.8" stroke-linecap="round"/>
+          <polygon points="13,113 30,120 13,127" fill="rgba(96,165,250,.72)"/>
+        </g>
+        <g class="csp-flag-r">
+          <line x1="788" y1="154" x2="788" y2="112" stroke="rgba(255,255,255,.55)" stroke-width="1.8" stroke-linecap="round"/>
+          <polygon points="787,113 770,120 787,127" fill="rgba(248,113,113,.72)"/>
+        </g>
+        <!-- Korner ortası yörünge yayları (soldan ve sağdan ceza sahasına) -->
+        <path class="csp-traj l" d="M22 146 Q 190 22 394 48" fill="none" stroke="url(#cspArcL)" stroke-width="1.8" stroke-dasharray="6 6"/>
+        <path class="csp-traj r" d="M778 146 Q 610 22 406 48" fill="none" stroke="url(#cspArcR)" stroke-width="1.8" stroke-dasharray="6 6"/>
       </svg>
       <div class="csp-grid">
         <div class="csp-team home">
