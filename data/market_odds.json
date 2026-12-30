@@ -1,6 +1,6 @@
 {
   "fetched_at": "2026-12-30T14:06:17+00:00",
-  "quota_remaining": "339",
+  "quota_remaining": 339,
   "leagues": {
     "AUT": "2026-12-11T05:49:27+00:00",
     "SUI": "2026-12-20T04:44:18+00:00",
@@ -664,118 +664,6 @@
       ],
       "bookmakers": 23,
       "margin": 0.0507
-    },
-    "EPL|us228|us83": {
-      "market": [
-        0.1465,
-        0.223,
-        0.6306
-      ],
-      "best_odds": [
-        7.2,
-        4.5,
-        1.57
-      ],
-      "bookmakers": 25,
-      "margin": 0.0528
-    },
-    "EPL|us78|us73": {
-      "market": [
-        0.2564,
-        0.2592,
-        0.4844
-      ],
-      "best_odds": [
-        3.9,
-        3.85,
-        2.06
-      ],
-      "bookmakers": 25,
-      "margin": 0.0506
-    },
-    "EPL|us294|us244": {
-      "market": [
-        0.2158,
-        0.2312,
-        0.553
-      ],
-      "best_odds": [
-        4.7,
-        4.35,
-        1.79
-      ],
-      "bookmakers": 25,
-      "margin": 0.0539
-    },
-    "EPL|us89|us77": {
-      "market": [
-        0.6019,
-        0.2203,
-        0.1778
-      ],
-      "best_odds": [
-        1.64,
-        4.6,
-        6.1
-      ],
-      "bookmakers": 25,
-      "margin": 0.0554
-    },
-    "EPL|us86|us249": {
-      "market": [
-        0.4648,
-        0.272,
-        0.2632
-      ],
-      "best_odds": [
-        2.17,
-        3.7,
-        3.85
-      ],
-      "bookmakers": 24,
-      "margin": 0.0498
-    },
-    "EPL|us71|us87": {
-      "market": [
-        0.3824,
-        0.2499,
-        0.3677
-      ],
-      "best_odds": [
-        2.6,
-        4.0,
-        2.72
-      ],
-      "bookmakers": 25,
-      "margin": 0.051
-    },
-    "EPL|us285|us80": {
-      "market": [
-        0.1931,
-        0.2369,
-        0.5699
-      ],
-      "best_odds": [
-        5.6,
-        4.3,
-        1.71
-      ],
-      "bookmakers": 25,
-      "margin": 0.0515
-    },
-    "POR|fm7842|fm9780": {
-      "market": [
-        0.3539,
-        0.2811,
-        0.365
-      ],
-      "best_odds": [
-        2.86,
-        3.5,
-        2.72
-      ],
-      "bookmakers": 20,
-      "margin": 0.082
     },
     "Serie_A|us265|us95": {
       "market": [
