@@ -1,36 +1,36 @@
 {
-  "generated_at": "2027-01-02T05:52:35+00:00",
-  "total": 6879,
+  "generated_at": "2027-01-02T13:31:53+00:00",
+  "total": 6882,
   "markets": {
     "result": {
       "label": "1X2",
-      "n": 2293,
-      "accuracy": 0.5382,
-      "baseline_accuracy": 0.4405,
+      "n": 2294,
+      "accuracy": 0.5384,
+      "baseline_accuracy": 0.4407,
       "logloss": 0.9701,
       "since": "2026-08-27"
     },
     "over_2_5": {
       "label": "2.5 Alt/Üst",
-      "n": 2293,
-      "accuracy": 0.5922,
-      "baseline_accuracy": 0.6058,
+      "n": 2294,
+      "accuracy": 0.592,
+      "baseline_accuracy": 0.6059,
       "logloss": 0.6679,
       "since": "2026-08-27"
     },
     "btts": {
       "label": "KG Var/Yok",
-      "n": 2293,
-      "accuracy": 0.5748,
-      "baseline_accuracy": 0.5735,
+      "n": 2294,
+      "accuracy": 0.575,
+      "baseline_accuracy": 0.5737,
       "logloss": 0.6818,
       "since": "2026-08-27"
     }
   },
   "vs_market": {
-    "n": 1627,
-    "model_logloss": 0.9669,
-    "market_logloss": 0.9365,
+    "n": 1628,
+    "model_logloss": 0.9668,
+    "market_logloss": 0.9366,
     "model_better": false,
     "since": "2026-08-27"
   }
